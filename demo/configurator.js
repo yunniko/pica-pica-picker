@@ -12,7 +12,17 @@ function hslHex(h, s, l) {
   const k = (n) => (n + h / 30) % 12;
   const a = s * Math.min(l, 1 - l);
   const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
-  return "#" + [f(0), f(8), f(4)].map((x) => Math.round(x * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+  return (
+    "#" +
+    [f(0), f(8), f(4)]
+      .map((x) =>
+        Math.round(x * 255)
+          .toString(16)
+          .padStart(2, "0")
+      )
+      .join("")
+      .toUpperCase()
+  );
 }
 
 const THREADS = {
@@ -71,9 +81,30 @@ const GROUPS = [
   {
     title: "Palettes",
     fields: [
-      { key: "paletteSet", kind: "select", attr: null, def: "default", label: "Swatches", options: Object.entries(PALETTE_SETS).map(([v, p]) => [v, p.label]) },
-      { key: "customJson", kind: "json", attr: null, def: CUSTOM_EXAMPLE, label: "Palettes JSON", showIf: (s) => s.paletteSet === "custom" },
-      { key: "defaultPalette", kind: "select", attr: "default-palette", def: "", label: "Starting palette", options: () => [["", "first"], ...paletteIds().map((id) => [id, id])] },
+      {
+        key: "paletteSet",
+        kind: "select",
+        attr: null,
+        def: "default",
+        label: "Swatches",
+        options: Object.entries(PALETTE_SETS).map(([v, p]) => [v, p.label]),
+      },
+      {
+        key: "customJson",
+        kind: "json",
+        attr: null,
+        def: CUSTOM_EXAMPLE,
+        label: "Palettes JSON",
+        showIf: (s) => s.paletteSet === "custom",
+      },
+      {
+        key: "defaultPalette",
+        kind: "select",
+        attr: "default-palette",
+        def: "",
+        label: "Starting palette",
+        options: () => [["", "first"], ...paletteIds().map((id) => [id, id])],
+      },
       { key: "marks", kind: "bool", attr: null, def: true, label: "Example in-use and chosen marks" },
       { key: "inUseMode", kind: "select", attr: "in-use-mode", def: "edit", label: "In-use marks", options: ["edit", "show", "off"] },
     ],
@@ -81,13 +112,27 @@ const GROUPS = [
   {
     title: "What is shown",
     fields: [
-      { key: "only", kind: "select", attr: "only", def: "", label: "Lock to one view", options: () => [["", "no lock"], "all", ...MODELS, "mixer", ...paletteIds()] },
+      {
+        key: "only",
+        kind: "select",
+        attr: "only",
+        def: "",
+        label: "Lock to one view",
+        options: () => [["", "no lock"], "all", ...MODELS, "mixer", ...paletteIds()],
+      },
       { key: "showTabs", kind: "bool", attr: "show-tabs", def: true, label: "Tabs" },
       { key: "showHeading", kind: "bool", attr: "show-heading", def: true, label: "Heading" },
       { key: "heading", kind: "text", attr: "heading", def: "", label: "Heading text", placeholder: "view name" },
       { key: "showHex", kind: "bool", attr: "show-hex", def: true, label: "Hex field" },
       { key: "showName", kind: "bool", attr: "show-name", def: true, label: "Color name" },
-      { key: "nameSource", kind: "select", attr: "name-source", def: "xkcd", label: "Names for free colors", options: ["xkcd", "palettes", "none"] },
+      {
+        key: "nameSource",
+        kind: "select",
+        attr: "name-source",
+        def: "xkcd",
+        label: "Names for free colors",
+        options: ["xkcd", "palettes", "none"],
+      },
       { key: "showCompare", kind: "bool", attr: "show-compare", def: true, label: "Compare readouts" },
     ],
   },
@@ -96,10 +141,27 @@ const GROUPS = [
     fields: [
       { key: "showSearch", kind: "bool", attr: "show-search", def: true, label: "Search" },
       { key: "sortOptions", kind: "chips", attr: "sort-options", def: SORTS, label: "Sort buttons", options: SORTS },
-      { key: "defaultSort", kind: "select", attr: "default-sort", def: "default", label: "Starting sort", options: SORTS.flatMap((s) => (s === "default" ? [s] : [s, "-" + s])) },
+      {
+        key: "defaultSort",
+        kind: "select",
+        attr: "default-sort",
+        def: "default",
+        label: "Starting sort",
+        options: SORTS.flatMap((s) => (s === "default" ? [s] : [s, "-" + s])),
+      },
       { key: "filterOptions", kind: "chips", attr: "filter-options", def: FILTERS, label: "Similar buttons", options: FILTERS },
       { key: "defaultSimilar", kind: "chips", attr: "default-similar", def: [], label: "Similar on at start", options: FILTERS },
-      { key: "similarMode", kind: "select", attr: "similar-mode", def: "filter", label: "Non-matching swatches", options: [["filter", "hide"], ["fade", "fade"]] },
+      {
+        key: "similarMode",
+        kind: "select",
+        attr: "similar-mode",
+        def: "filter",
+        label: "Non-matching swatches",
+        options: [
+          ["filter", "hide"],
+          ["fade", "fade"],
+        ],
+      },
       { key: "defaultTolerance", kind: "range", attr: "default-tolerance", def: 15, min: 3, max: 40, step: 1, label: "Starting tolerance" },
       { key: "similarUnits", kind: "select", attr: "similar-units", def: "oklab", label: "Similarity units", options: ["oklab", "okhsl"] },
       { key: "greyChroma", kind: "num", attr: "grey-chroma", def: 0.03, min: 0, max: 0.2, step: 0.005, label: "Grey below chroma" },
@@ -116,9 +178,38 @@ const GROUPS = [
     title: "Mixer add-on",
     fields: [
       { key: "mixer", kind: "bool", attr: null, def: true, label: "Include the Mixer", hint: "~25 KB, adds a tab" },
-      { key: "shape", kind: "select", attr: "shape", def: "triangle", label: "Shape", options: ["triangle", "square", "pentagon", "hexagon", "circle"], showIf: (s) => s.mixer },
-      { key: "mixMode", kind: "select", attr: "mix-mode", def: "light", label: "Mix like", options: [["light", "light"], ["paint", "paint"]], showIf: (s) => s.mixer },
-      { key: "lightnessBias", kind: "range", attr: "lightness-bias", def: 100, min: 0, max: 100, step: 1, label: "Mid-tone bias", showIf: (s) => s.mixer },
+      {
+        key: "shape",
+        kind: "select",
+        attr: "shape",
+        def: "triangle",
+        label: "Shape",
+        options: ["triangle", "square", "pentagon", "hexagon", "circle"],
+        showIf: (s) => s.mixer,
+      },
+      {
+        key: "mixMode",
+        kind: "select",
+        attr: "mix-mode",
+        def: "light",
+        label: "Mix like",
+        options: [
+          ["light", "light"],
+          ["paint", "paint"],
+        ],
+        showIf: (s) => s.mixer,
+      },
+      {
+        key: "lightnessBias",
+        kind: "range",
+        attr: "lightness-bias",
+        def: 100,
+        min: 0,
+        max: 100,
+        step: 1,
+        label: "Mid-tone bias",
+        showIf: (s) => s.mixer,
+      },
       { key: "lockCorners", kind: "bool", attr: "lock-corners", def: false, label: "Lock corners", showIf: (s) => s.mixer },
       { key: "lockPosition", kind: "bool", attr: "lock-position", def: false, label: "Lock position", showIf: (s) => s.mixer },
     ],
@@ -126,7 +217,17 @@ const GROUPS = [
   {
     title: "Look",
     fields: [
-      { key: "theme", kind: "select", attr: null, def: "dark", label: "Theme", options: [["dark", "dark (built in)"], ["light", "light"]] },
+      {
+        key: "theme",
+        kind: "select",
+        attr: null,
+        def: "dark",
+        label: "Theme",
+        options: [
+          ["dark", "dark (built in)"],
+          ["light", "light"],
+        ],
+      },
       { key: "accent", kind: "color", attr: "accent", def: "", label: "Accent", placeholder: "#4C8DFF" },
       { key: "width", kind: "range", attr: null, def: 300, min: 240, max: 520, step: 10, label: "Width (px)" },
       { key: "cellSize", kind: "range", attr: null, def: 20, min: 12, max: 40, step: 1, label: "Swatch size (px)" },
@@ -182,7 +283,8 @@ function customPalettes() {
     const v = JSON.parse(state.customJson);
     if (!Array.isArray(v)) throw new Error("expected an array of palettes");
     for (const p of v) {
-      if (!p || typeof p.id !== "string" || !Array.isArray(p.swatches || p.colors)) throw new Error("each palette needs an id and swatches");
+      if (!p || typeof p.id !== "string" || !Array.isArray(p.swatches || p.colors))
+        throw new Error("each palette needs an id and swatches");
     }
     jsonError = "";
     return v;
@@ -238,8 +340,13 @@ function control(f) {
         .map(([val, lab]) => `<option value="${esc(val)}" ${val === v ? "selected" : ""}>${esc(lab)}</option>`)
         .join("")}</select></div>`;
     case "chips":
-      return `<div class="field wide"><span class="lbl" id="${id}">${esc(f.label)}</span><div class="chips" role="group" aria-labelledby="${id}">${optList(f)
-        .map(([val, lab]) => `<label><input type="checkbox" data-k="${f.key}" data-v="${esc(val)}" ${v.includes(val) ? "checked" : ""}>${esc(lab)}</label>`)
+      return `<div class="field wide"><span class="lbl" id="${id}">${esc(f.label)}</span><div class="chips" role="group" aria-labelledby="${id}">${optList(
+        f
+      )
+        .map(
+          ([val, lab]) =>
+            `<label><input type="checkbox" data-k="${f.key}" data-v="${esc(val)}" ${v.includes(val) ? "checked" : ""}>${esc(lab)}</label>`
+        )
         .join("")}</div></div>`;
     case "json":
       return `<div class="field wide"><label for="${id}">${esc(f.label)}</label><textarea id="${id}" data-k="${f.key}" spellcheck="false">${esc(v)}</textarea><p class="error" id="json-err">${esc(jsonError)}</p></div>`;
@@ -251,7 +358,11 @@ function renderForm() {
   const focused = document.activeElement?.id;
   currentPalettes(); // refresh jsonError before drawing
   form.innerHTML = GROUPS.map(
-    (g) => `<fieldset><legend>${g.title}</legend>${g.fields.filter((f) => !f.showIf || f.showIf(state)).map(control).join("")}</fieldset>`
+    (g) =>
+      `<fieldset><legend>${g.title}</legend>${g.fields
+        .filter((f) => !f.showIf || f.showIf(state))
+        .map(control)
+        .join("")}</fieldset>`
   ).join("");
   if (focused) document.getElementById(focused)?.focus();
 }
@@ -285,7 +396,10 @@ function onInput(e) {
   if (f.kind === "range") el.previousElementSibling.querySelector("small").textContent = el.value;
   if (f.kind === "color") el.previousElementSibling.style.background = el.value || f.placeholder || "transparent";
   if (!typing || f.kind !== "json") {
-    if (!typing && (f.showIf || k === "paletteSet" || ["paletteSet", "mixer"].some((d) => GROUPS.some((g) => g.fields.some((x) => x.showIf && d === k)))))
+    if (
+      !typing &&
+      (f.showIf || k === "paletteSet" || ["paletteSet", "mixer"].some((d) => GROUPS.some((g) => g.fields.some((x) => x.showIf && d === k))))
+    )
       renderForm();
   }
   if (f.kind === "json") {
@@ -349,7 +463,20 @@ function say(type, detail) {
   while (log.children.length > 60) log.lastChild.remove();
 }
 
-const EVENTS = ["preview", "commit", "cancel", "inusechange", "palettechange", "eyedropper", "sortchange", "similarchange", "shapechange", "mixchange", "cornerschange", "lockchange"];
+const EVENTS = [
+  "preview",
+  "commit",
+  "cancel",
+  "inusechange",
+  "palettechange",
+  "eyedropper",
+  "sortchange",
+  "similarchange",
+  "shapechange",
+  "mixchange",
+  "cornerschange",
+  "lockchange",
+];
 
 function showCurrent(hex) {
   curSw.style.background = hex;
@@ -370,7 +497,8 @@ function buildPicker() {
   for (const t of EVENTS) el.addEventListener(t, (e) => say(t, e.detail));
   el.addEventListener("commit", (e) => showCurrent(e.detail.hex));
   el.addEventListener("eyedropper", async () => {
-    if (!("EyeDropper" in window)) return say("note", { eyedropper: "this browser has no EyeDropper API; read a color from your own canvas" });
+    if (!("EyeDropper" in window))
+      return say("note", { eyedropper: "this browser has no EyeDropper API; read a color from your own canvas" });
     try {
       el.current = (await new window.EyeDropper().open()).sRGBHex;
       showCurrent(el.current);
@@ -402,7 +530,8 @@ function codeFor() {
   js.push(`const picker = document.getElementById("picker");`);
   if (state.paletteSet === "threads") js.push(`picker.palettes = [threads]; // { id, name, swatches: [{ id, code, name, hex }] }`);
   else if (state.paletteSet === "pico8") js.push(`picker.palettes = [PICO8];`);
-  else if (state.paletteSet === "custom" && customPalettes()) js.push(`picker.palettes = ${JSON.stringify(customPalettes(), null, 2).replace(/\n/g, "\n")};`);
+  else if (state.paletteSet === "custom" && customPalettes())
+    js.push(`picker.palettes = ${JSON.stringify(customPalettes(), null, 2).replace(/\n/g, "\n")};`);
   if (state.marks) {
     const m = exampleMarks();
     js.push(`picker.inUse = ${JSON.stringify(m.inUse)};`);
@@ -412,9 +541,19 @@ function codeFor() {
   js.push(`picker.addEventListener("commit", (e) => console.log("commit", e.detail)); // { hex, id, paletteId }`);
   if (state.confirm) js.push(`picker.addEventListener("cancel", () => console.log("cancel"));`);
   if (state.eyedropper)
-    js.push(`picker.addEventListener("eyedropper", async () => {\n  if ("EyeDropper" in window) picker.current = (await new EyeDropper().open()).sRGBHex;\n});`);
+    js.push(
+      `picker.addEventListener("eyedropper", async () => {\n  if ("EyeDropper" in window) picker.current = (await new EyeDropper().open()).sRGBHex;\n});`
+    );
 
-  return [`<style>\n  #picker {\n    ${style.join(";\n    ")};\n  }\n</style>`, "", open, "", `<script type="module">`, ...js.map((l) => (l ? "  " + l.replace(/\n/g, "\n  ") : "")), `</script>`].join("\n");
+  return [
+    `<style>\n  #picker {\n    ${style.join(";\n    ")};\n  }\n</style>`,
+    "",
+    open,
+    "",
+    `<script type="module">`,
+    ...js.map((l) => (l ? "  " + l.replace(/\n/g, "\n  ") : "")),
+    `</script>`,
+  ].join("\n");
 }
 
 /* ---------- wiring ---------- */
@@ -460,4 +599,10 @@ renderForm();
 update();
 
 // Exposed for the e2e test of this page.
-window.__configurator = { get state() { return state; }, codeFor, DEFAULT_STRINGS };
+window.__configurator = {
+  get state() {
+    return state;
+  },
+  codeFor,
+  DEFAULT_STRINGS,
+};

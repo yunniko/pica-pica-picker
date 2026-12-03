@@ -3,6 +3,7 @@
 pica-pica-picker is MIT-licensed (see LICENSE). It includes or is derived from:
 
 ## andrsrxn/icons (`src/icons.js`)
+
 MIT License — Copyright (c) 2026 Andrés Raxón (andrsrxn)
 https://github.com/andrsrxn/icons — retrieved via Iconify (`@iconify-json/andrsrxn`). Icon bodies are used unchanged.
 
@@ -11,14 +12,18 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## spectral.js (`src/vendor/spectral.js`, used only by the Mixer add-on)
+
 MIT License — Copyright (c) 2025 Ronald van Wijnen — https://github.com/rvanwijnen/spectral.js
 The full licence text is kept at the top of the vendored file.
 
 ## Okhsl / OKLab (`src/color.js`)
+
 Algorithms by Björn Ottosson — https://bottosson.github.io/posts/colorpicker/ — reference code MIT License, Copyright (c) 2021 Björn Ottosson.
 
 ## XKCD color survey names (`src/xkcd.js`)
+
 https://xkcd.com/color/rgb/ — CC0 1.0 Public Domain Dedication. Data taken from the `color-name-lists` package (MIT).
 
 ## PICO-8 palette (`src/palettes.js`)
+
 Colors and names of the PICO-8 fantasy console palette by Lexaloffle Games.

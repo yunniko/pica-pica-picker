@@ -1,91 +1,188 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>pica-pica-picker demo</title>
-<style>
-  body { margin: 0; padding: 24px; background: #18191D; color: #E6E6EA; font: 12px/1.4 system-ui, sans-serif; }
-  h1 { font-size: 15px; margin: 0 0 4px; }
-  p { margin: 0 0 16px; color: #9A9AA5; }
-  .row { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
-  .col { display: flex; flex-direction: column; gap: 6px; }
-  code { color: #9A9AA5; }
-  pica-pica-picker { width: 300px; border: 1px solid #3A3B42; }
-  pica-pica-picker[touch] { width: 380px; }
-  .preview { display: flex; gap: 8px; align-items: center; }
-  .sw { width: 28px; height: 28px; border: 1px solid #3A3B42; }
-  .log { font: 11px ui-monospace, monospace; color: #9A9AA5; white-space: pre; min-height: 90px; }
-</style>
-</head>
-<body>
-<h1>pica-pica-picker</h1>
-<p>Serve this folder with any static server (ES modules don't load from file://), e.g. <code>npx serve .</code>, then open <code>/demo/</code>.</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>pica-pica-picker demo</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #18191d;
+        color: #e6e6ea;
+        font:
+          12px/1.4 system-ui,
+          sans-serif;
+      }
+      h1 {
+        font-size: 15px;
+        margin: 0 0 4px;
+      }
+      p {
+        margin: 0 0 16px;
+        color: #9a9aa5;
+      }
+      .row {
+        display: flex;
+        gap: 32px;
+        flex-wrap: wrap;
+        align-items: flex-start;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      code {
+        color: #9a9aa5;
+      }
+      pica-pica-picker {
+        width: 300px;
+        border: 1px solid #3a3b42;
+      }
+      pica-pica-picker[touch] {
+        width: 380px;
+      }
+      .preview {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .sw {
+        width: 28px;
+        height: 28px;
+        border: 1px solid #3a3b42;
+      }
+      .log {
+        font:
+          11px ui-monospace,
+          monospace;
+        color: #9a9aa5;
+        white-space: pre;
+        min-height: 90px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>pica-pica-picker</h1>
+    <p>
+      Serve this folder with any static server (ES modules don't load from file://), e.g. <code>npx serve .</code>, then open
+      <code>/demo/</code>.
+    </p>
 
-<div class="row">
-  <div class="col">
-    <code>full picker + Mixer add-on + eyedropper</code>
-    <pica-pica-picker id="main" current="#E34234" eyedropper></pica-pica-picker>
-    <div class="preview"><span class="sw" id="cur"></span>current <span class="sw" id="prev"></span>preview</div>
-    <div class="log" id="log"></div>
-  </div>
-  <div class="col">
-    <code>640 numbered swatches · confirm="false" · fade · chosen</code>
-    <pica-pica-picker id="threads" confirm="false" show-compare="false" similar-mode="fade" sort-options="default light hue name" in-use-mode="show"></pica-pica-picker>
-    <div class="log" id="log2"></div>
-  </div>
-  <div class="col">
-    <code>only="okhsl" heading="Brush colour"</code>
-    <pica-pica-picker only="okhsl" heading="Brush colour" current="#29ADFF"></pica-pica-picker>
-  </div>
-  <div class="col">
-    <code>touch</code>
-    <pica-pica-picker id="touch" touch current="#8BAC0F" palette="gameboy"></pica-pica-picker>
-  </div>
-</div>
+    <div class="row">
+      <div class="col">
+        <code>full picker + Mixer add-on + eyedropper</code>
+        <pica-pica-picker id="main" current="#E34234" eyedropper></pica-pica-picker>
+        <div class="preview"><span class="sw" id="cur"></span>current <span class="sw" id="prev"></span>preview</div>
+        <div class="log" id="log"></div>
+      </div>
+      <div class="col">
+        <code>640 numbered swatches · confirm="false" · fade · chosen</code>
+        <pica-pica-picker
+          id="threads"
+          confirm="false"
+          show-compare="false"
+          similar-mode="fade"
+          sort-options="default light hue name"
+          in-use-mode="show"
+        ></pica-pica-picker>
+        <div class="log" id="log2"></div>
+      </div>
+      <div class="col">
+        <code>only="okhsl" heading="Brush colour"</code>
+        <pica-pica-picker only="okhsl" heading="Brush colour" current="#29ADFF"></pica-pica-picker>
+      </div>
+      <div class="col">
+        <code>touch</code>
+        <pica-pica-picker id="touch" touch current="#8BAC0F" palette="gameboy"></pica-pica-picker>
+      </div>
+    </div>
 
-<script type="module">
-  import '../src/index.js';
-  import '../src/mixer.js';
-  import { BASIC, PICO8, GAMEBOY } from '../src/index.js';
+    <script type="module">
+      import "../src/index.js";
+      import "../src/mixer.js";
+      import { BASIC, PICO8, GAMEBOY } from "../src/index.js";
 
-  const say = (el, s) => { el.textContent = (s + '\n' + el.textContent).split('\n').slice(0, 7).join('\n'); };
+      const say = (el, s) => {
+        el.textContent = (s + "\n" + el.textContent).split("\n").slice(0, 7).join("\n");
+      };
 
-  // full picker
-  const picker = document.getElementById('main');
-  picker.palettes = [BASIC, PICO8, GAMEBOY];
-  picker.inUse = ['#E34234', '#1B1B2F'];
-  const cur = document.getElementById('cur'), prev = document.getElementById('prev'), log = document.getElementById('log');
-  const paint = () => { cur.style.background = picker.current; prev.style.background = picker.selected.hex; };
-  paint();
-  picker.addEventListener('preview', (e) => { prev.style.background = e.detail.hex; });
-  picker.addEventListener('commit', (e) => { paint(); say(log, 'commit ' + JSON.stringify(e.detail)); });
-  picker.addEventListener('cancel', () => { paint(); say(log, 'cancel'); });
-  picker.addEventListener('inusechange', (e) => say(log, 'inusechange ' + e.detail.id + ' ' + e.detail.inUse));
-  picker.addEventListener('palettechange', (e) => say(log, 'palettechange ' + e.detail.id));
-  picker.addEventListener('eyedropper', async () => {
-    say(log, 'eyedropper');
-    if ('EyeDropper' in window) { try { const r = await new window.EyeDropper().open(); picker.current = r.sRGBHex; paint(); } catch (err) { /* cancelled */ } }
-  });
+      // full picker
+      const picker = document.getElementById("main");
+      picker.palettes = [BASIC, PICO8, GAMEBOY];
+      picker.inUse = ["#E34234", "#1B1B2F"];
+      const cur = document.getElementById("cur"),
+        prev = document.getElementById("prev"),
+        log = document.getElementById("log");
+      const paint = () => {
+        cur.style.background = picker.current;
+        prev.style.background = picker.selected.hex;
+      };
+      paint();
+      picker.addEventListener("preview", (e) => {
+        prev.style.background = e.detail.hex;
+      });
+      picker.addEventListener("commit", (e) => {
+        paint();
+        say(log, "commit " + JSON.stringify(e.detail));
+      });
+      picker.addEventListener("cancel", () => {
+        paint();
+        say(log, "cancel");
+      });
+      picker.addEventListener("inusechange", (e) => say(log, "inusechange " + e.detail.id + " " + e.detail.inUse));
+      picker.addEventListener("palettechange", (e) => say(log, "palettechange " + e.detail.id));
+      picker.addEventListener("eyedropper", async () => {
+        say(log, "eyedropper");
+        if ("EyeDropper" in window) {
+          try {
+            const r = await new window.EyeDropper().open();
+            picker.current = r.sRGBHex;
+            paint();
+          } catch (err) {
+            /* cancelled */
+          }
+        }
+      });
 
-  // 640 numbered "threads"
-  const threads = { id: 'threads', name: 'Threads', swatches: Array.from({ length: 640 }, (_, i) => {
-    const h = (i * 137.5) % 360, l = 25 + (i % 7) * 10, s = 30 + (i % 5) * 15;
-    return { id: 'T' + i, code: String(i + 1).padStart(4, '0'), name: 'Thread ' + (i + 1), hex: hslHex(h, s, l) };
-  }) };
-  function hslHex(h, s, l) {
-    s /= 100; l /= 100;
-    const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
-    return '#' + [f(0), f(8), f(4)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
-  }
-  const tp = document.getElementById('threads'), log2 = document.getElementById('log2');
-  tp.palettes = [threads];
-  tp.chosen = ['T3', 'T10', 'T200'];
-  tp.inUse = ['T5', 'T300'];
-  tp.selectedId = 'T420';
-  tp.addEventListener('commit', (e) => say(log2, 'commit ' + JSON.stringify(e.detail)));
-  tp.addEventListener('preview', (e) => say(log2, 'preview ' + e.detail.hex));
-  window.__threads = threads;
-</script>
-</body>
+      // 640 numbered "threads"
+      const threads = {
+        id: "threads",
+        name: "Threads",
+        swatches: Array.from({ length: 640 }, (_, i) => {
+          const h = (i * 137.5) % 360,
+            l = 25 + (i % 7) * 10,
+            s = 30 + (i % 5) * 15;
+          return { id: "T" + i, code: String(i + 1).padStart(4, "0"), name: "Thread " + (i + 1), hex: hslHex(h, s, l) };
+        }),
+      };
+      function hslHex(h, s, l) {
+        s /= 100;
+        l /= 100;
+        const k = (n) => (n + h / 30) % 12,
+          a = s * Math.min(l, 1 - l),
+          f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+        return (
+          "#" +
+          [f(0), f(8), f(4)]
+            .map((x) =>
+              Math.round(x * 255)
+                .toString(16)
+                .padStart(2, "0")
+            )
+            .join("")
+        );
+      }
+      const tp = document.getElementById("threads"),
+        log2 = document.getElementById("log2");
+      tp.palettes = [threads];
+      tp.chosen = ["T3", "T10", "T200"];
+      tp.inUse = ["T5", "T300"];
+      tp.selectedId = "T420";
+      tp.addEventListener("commit", (e) => say(log2, "commit " + JSON.stringify(e.detail)));
+      tp.addEventListener("preview", (e) => say(log2, "preview " + e.detail.hex));
+      window.__threads = threads;
+    </script>
+  </body>
 </html>

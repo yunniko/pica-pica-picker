@@ -98,7 +98,10 @@ h3 {
 }
 
 .top h1 {
-  font: 600 clamp(30px, 4vw, 46px) / 1.05 Georgia, "Times New Roman", serif;
+  font:
+    600 clamp(30px, 4vw, 46px) / 1.05 Georgia,
+    "Times New Roman",
+    serif;
   letter-spacing: -0.01em;
 }
 
@@ -352,7 +355,10 @@ input[type="range"] {
   overflow: auto;
   background: var(--surface-sunken);
   border-radius: 6px;
-  font: 12px/1.5 ui-monospace, Consolas, monospace;
+  font:
+    12px/1.5 ui-monospace,
+    Consolas,
+    monospace;
   color: var(--text-muted);
 }
 
@@ -369,7 +375,10 @@ pre {
   border-radius: 6px;
   overflow: auto;
   max-height: 70vh;
-  font: 12px/1.55 ui-monospace, Consolas, monospace;
+  font:
+    12px/1.55 ui-monospace,
+    Consolas,
+    monospace;
   white-space: pre;
 }
 

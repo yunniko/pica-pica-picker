@@ -1,0 +1,9 @@
+node_modules/
+test-results/
+playwright-report/
+package-lock.json
+assets/
+# vendored third-party build and generated data tables, kept byte-for-byte
+src/vendor/
+src/xkcd.js
+src/icons.js
