@@ -1,4 +1,4 @@
-// Playwright tests for <pixel-color-picker>: keyboard paths, events, options and layout.
+// Playwright tests for <pica-pica-picker>: keyboard paths, events, options and layout.
 import { test, expect } from '@playwright/test';
 
 const P = '#p';
@@ -86,7 +86,7 @@ test.describe('touch size', () => {
     }
   });
   test('size comes from a CSS variable', async ({ page }) => {
-    await mount(page, { touch: '', style: '--pcp-touch-size:52px' }, { palettes: 'dup' });
+    await mount(page, { touch: '', style: '--ppp-touch-size:52px' }, { palettes: 'dup' });
     const h = await shadow(page, '.cell').first().evaluate((el) => el.getBoundingClientRect().height);
     expect(Math.round(h)).toBe(52);
   });

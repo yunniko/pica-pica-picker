@@ -16,7 +16,7 @@ export type InUseMode = 'edit' | 'show' | 'off';
 /** Selection details carried by preview / commit / cancel. id and paletteId are null for a freely picked colour. */
 export interface Selection { hex: string; id: string | null; paletteId: string | null }
 
-export interface PixelColorPickerEventMap {
+export interface PicaPicaPickerEventMap {
   /** Every selection change (and every drag step). */
   preview: CustomEvent<Selection>;
   /** OK pressed or commit() called; with confirm=false: every pick, a drag once on release. */
@@ -44,7 +44,7 @@ export interface PixelColorPickerEventMap {
 
 export declare const DEFAULT_STRINGS: Record<string, string>;
 
-export declare class PixelColorPicker extends HTMLElement {
+export declare class PicaPicaPicker extends HTMLElement {
   /** Applied colour "#RRGGBB". Setting it resets the selection (as a free colour). Attribute: `current`. */
   current: string;
   /** Applied swatch by id; the picker opens with it selected and scrolled into view. Attribute: `selected-id`. */
@@ -78,7 +78,7 @@ export declare class PixelColorPicker extends HTMLElement {
   showCompare: boolean;
   /** OK/Cancel step. false: every pick commits at once (a drag once, on release). Attribute: `confirm="false"`. */
   confirm: boolean;
-  /** 44 px targets (CSS variable --pcp-touch-size). Attribute: `touch`. */
+  /** 44 px targets (CSS variable --ppp-touch-size). Attribute: `touch`. */
   touch: boolean;
   accent: string | null;
   /** Show an eyedropper button that fires `eyedropper`. Attribute: `eyedropper`. */
@@ -129,16 +129,16 @@ export declare class PixelColorPicker extends HTMLElement {
   /** Exact swatch name, else "≈ nearest" per nameSource ("" for none). */
   colorName(hex: string): string;
 
-  static registerMixer(mixer: { label?: string; title?: string; mount: (picker: PixelColorPicker, host: HTMLElement) => { update(): void } }): void;
+  static registerMixer(mixer: { label?: string; title?: string; mount: (picker: PicaPicaPicker, host: HTMLElement) => { update(): void } }): void;
 
-  addEventListener<K extends keyof PixelColorPickerEventMap>(type: K, listener: (this: PixelColorPicker, ev: PixelColorPickerEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+  addEventListener<K extends keyof PicaPicaPickerEventMap>(type: K, listener: (this: PicaPicaPicker, ev: PicaPicaPickerEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
   addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
-  removeEventListener<K extends keyof PixelColorPickerEventMap>(type: K, listener: (this: PixelColorPicker, ev: PixelColorPickerEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+  removeEventListener<K extends keyof PicaPicaPickerEventMap>(type: K, listener: (this: PicaPicaPicker, ev: PicaPicaPickerEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
   removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
 }
 
 declare global {
-  interface HTMLElementTagNameMap { 'pixel-color-picker': PixelColorPicker }
+  interface HTMLElementTagNameMap { 'pica-pica-picker': PicaPicaPicker }
 }
 
 export declare const BASIC: Palette;

@@ -1,6 +1,6 @@
 # Third-party notices
 
-pixel-color-picker is MIT-licensed (see LICENSE). It includes or is derived from:
+pica-pica-picker is MIT-licensed (see LICENSE). It includes or is derived from:
 
 ## andrsrxn/icons (`src/icons.js`)
 MIT License — Copyright (c) 2026 Andrés Raxón (andrsrxn)

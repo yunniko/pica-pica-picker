@@ -1,8 +1,8 @@
-// Optional add-on: `import 'pixel-color-picker/mixer'` adds the Mixer tab (experimental).
+// Optional add-on: `import 'pica-pica-picker/mixer'` adds the Mixer tab (experimental).
 // A hue ring with a rotatable shape (triangle, square, pentagon, hexagon or circle). Corners are hues;
 // inside, they mix like light (perceptual, toward grey) or like paint (Kubelka–Munk via spectral.js).
 // Lightness is a separate slider whose distribution favours mid tones (option lightnessBias 0–100).
-import { PixelColorPicker } from './pixel-color-picker.js';
+import { PicaPicaPicker } from './pica-pica-picker.js';
 import { hexToOklab, rgbToHex } from './color.js';
 import spectral from './vendor/spectral.js';
 import { icon } from './icons.js';
@@ -172,15 +172,15 @@ function polyPoints(N, cx, cy, rad, unit) {
 const STYLE = `
 .mx-field{position:relative;margin:0 auto;touch-action:none;cursor:crosshair}
 .mx-ring{position:absolute;inset:0;border-radius:50%}
-.mx-cover{position:absolute;border-radius:50%;background:var(--pcp-bg)}
+.mx-cover{position:absolute;border-radius:50%;background:var(--ppp-bg)}
 .mx-rk{position:absolute;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #000;pointer-events:none}
 .mx-shape,.mx-over{position:absolute;transform-origin:50% 50%}
 .mx-shape canvas{width:100%;height:100%;display:block}
 .mx-over{pointer-events:none}
 .mx-mark{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border:2px solid #fff;box-shadow:0 0 0 1px #000}
 .mx-mark.free{width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border-style:dashed}
-.mx-h{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--pcp-bg);border:2px solid #fff;box-shadow:0 0 0 1px #000;box-sizing:border-box}
-.mx-field:focus-visible{outline:2px solid var(--pcp-focus);outline-offset:2px;border-radius:50%}
+.mx-h{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--ppp-bg);border:2px solid #fff;box-shadow:0 0 0 1px #000;box-sizing:border-box}
+.mx-field:focus-visible{outline:2px solid var(--ppp-focus);outline-offset:2px;border-radius:50%}
 .mx-shp svg{width:var(--ico);height:var(--ico)}
 `;
 
@@ -400,7 +400,7 @@ class Mixer {
   }
 }
 
-PixelColorPicker.registerMixer({
+PicaPicaPicker.registerMixer({
   label: 'Mixer',
   title: 'Mixer — shapes inside a hue ring (experimental)',
   mount: (picker, host) => new Mixer(picker, host),

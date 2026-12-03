@@ -1,0 +1,388 @@
+/* Configurator page styles. Colours are defined once here; the picker itself keeps its own look. */
+:root {
+  /* Paper, ink and the magpie's sheen, taken from the header illustration. */
+  --paper: #f2eddf;
+  --surface: #ebe5d5;
+  --surface-raised: #faf7ef;
+  --surface-sunken: #f2eddf;
+  --border: #d6cdb8;
+  --text: #1a1a22;
+  --text-muted: #57545f;
+  --accent: #1c5f7a;
+  --on-accent: #ffffff;
+  --focus: #2b7fa3;
+  --stage: #1d1e23;
+  --error: #a3261b;
+  --radius: 8px;
+  --gap: 16px;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--text);
+  font:
+    14px/1.45 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+}
+
+h1 {
+  font-size: 20px;
+}
+
+h2 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+h3 {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 16px 0 6px;
+}
+
+/* Header: the magpie illustration on its own paper colour, title in the empty left of the picture. */
+.top {
+  position: relative;
+  min-height: clamp(240px, 26vw, 400px);
+  background: var(--paper);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.top .hero {
+  position: absolute;
+  inset: 0 0 0 auto;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  /* the picture's left fifth is plain paper; keep the bird clear of the title */
+  right: max(-8vw, -120px);
+}
+
+.top-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 460px;
+  padding: clamp(24px, 4vw, 56px) 24px 24px;
+}
+
+.top h1 {
+  font: 600 clamp(30px, 4vw, 46px) / 1.05 Georgia, "Times New Roman", serif;
+  letter-spacing: -0.01em;
+}
+
+.tag {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-muted);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .top {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .top .hero {
+    position: static;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+  }
+  .top-text {
+    padding: 20px 16px 4px;
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(320px, 1fr) minmax(280px, 1fr);
+  gap: var(--gap);
+  padding: var(--gap) 24px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(260px, 340px) 1fr;
+  }
+  .code {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .layout {
+    grid-template-columns: 1fr;
+    padding: 12px 16px;
+  }
+  .stage {
+    order: -1;
+  }
+}
+
+.panel {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  min-width: 0;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  min-height: 30px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.btn {
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.btn:hover {
+  filter: brightness(1.1);
+}
+
+/* Options form */
+fieldset {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 0;
+  padding: 10px 0 12px;
+}
+
+legend {
+  padding: 0 6px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 150px);
+  gap: 8px;
+  align-items: center;
+  padding: 3px 0;
+}
+
+.field > label,
+.field > .lbl {
+  font-size: 13px;
+}
+
+.field small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.field.check {
+  grid-template-columns: auto 1fr;
+}
+
+.field.wide {
+  grid-template-columns: 1fr;
+}
+
+input[type="text"],
+input[type="number"],
+select,
+textarea {
+  font: inherit;
+  font-size: 13px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+
+textarea {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  min-height: 110px;
+  resize: vertical;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent);
+  margin: 0;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.chips label {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.colour-in {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.colour-in .sw {
+  flex: none;
+}
+
+.error {
+  color: var(--error);
+  font-size: 12px;
+  min-height: 1.45em;
+  margin: 2px 0 0;
+}
+
+/* Stage */
+.stage-bg {
+  display: flex;
+  justify-content: center;
+  padding: 24px 12px;
+  border-radius: 6px;
+  background: var(--stage);
+  overflow-x: auto;
+}
+
+.stage-bg.light {
+  background: var(--paper);
+}
+
+.stage-bg.checker {
+  background: repeating-conic-gradient(#20222a 0% 25%, #181a20 0% 50%) 0 0 / 20px 20px;
+}
+
+#host > * {
+  max-width: 100%;
+}
+
+.chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+}
+
+.sw {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+.log {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  height: 150px;
+  overflow: auto;
+  background: var(--surface-sunken);
+  border-radius: 6px;
+  font: 12px/1.5 ui-monospace, Consolas, monospace;
+  color: var(--text-muted);
+}
+
+.log b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Code */
+pre {
+  margin: 0;
+  padding: 12px;
+  background: var(--surface-sunken);
+  border-radius: 6px;
+  overflow: auto;
+  max-height: 70vh;
+  font: 12px/1.55 ui-monospace, Consolas, monospace;
+  white-space: pre;
+}
+
+.note {
+  margin: 6px 0 0;
+  min-height: 1.45em;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.foot {
+  padding: 8px 24px 28px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  .foot {
+    padding: 8px 16px 24px;
+  }
+}

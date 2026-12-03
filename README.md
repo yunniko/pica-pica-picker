@@ -1,6 +1,6 @@
-# pixel-color-picker
+# pica-pica-picker
 
-A compact color picker web component, `<pixel-color-picker>`, for pixel-art tools. It has no runtime dependencies and no build step, and works in plain JS, React, Vue, Svelte, Electron, Tauri and Capacitor.
+A compact color picker web component, `<pica-pica-picker>`, for pixel-art tools. It has no runtime dependencies and no build step, and works in plain JS, React, Vue, Svelte, Electron, Tauri and Capacitor.
 
 - **All colors:** a saturation/brightness field, a hue bar, a hex field and a color name. Below them are Lab / RGB / CMYK / OKHSL sliders.
 - **Swatch palettes:** one tab each. Swatches can carry ids and number codes. You can search by name or code, sort, filter by similar hue/saturation/lightness (hide or fade), and mark swatches "in use" or "chosen".
@@ -12,19 +12,19 @@ A compact color picker web component, `<pixel-color-picker>`, for pixel-art tool
 
 ## Install
 
-Copy the folder into your project, or `npm install ./pixel-color-picker`.
+Copy the folder into your project, or `npm install ./pica-pica-picker`.
 
 ```js
-import 'pixel-color-picker';          // registers <pixel-color-picker>
-import 'pixel-color-picker/mixer';    // optional: adds the Mixer tab (~25 KB incl. paint mixing)
+import 'pica-pica-picker';          // registers <pica-pica-picker>
+import 'pica-pica-picker/mixer';    // optional: adds the Mixer tab (~25 KB incl. paint mixing)
 ```
 
 ## Basic use
 
 ```html
-<pixel-color-picker id="picker" current="#E34234" style="width:300px"></pixel-color-picker>
+<pica-pica-picker id="picker" current="#E34234" style="width:300px"></pica-pica-picker>
 <script type="module">
-  import 'pixel-color-picker';
+  import 'pica-pica-picker';
   const picker = document.getElementById('picker');
   picker.addEventListener('preview', (e) => brush.preview(e.detail.hex));   // while choosing
   picker.addEventListener('commit',  (e) => brush.set(e.detail));           // { hex, id, paletteId }
@@ -70,7 +70,7 @@ Every option can be set as an attribute (kebab-case) or a property (camelCase). 
 | `nameSource` | `xkcd` | Name for colors that aren't swatches: `xkcd`, `palettes` or `none`. With `none`, no "≈" name appears. |
 | `showCompare` | `true` | Comparison chip and the lighter/darker and saturation readouts. |
 | `confirm` | `true` | `false` hides OK/Cancel; every pick fires `commit`. |
-| `touch` | `false` | 44 px controls (`--pcp-touch-size`). |
+| `touch` | `false` | 44 px controls (`--ppp-touch-size`). |
 | `eyedropper` | `false` | Shows a pipette button that fires `eyedropper`. |
 | `showSearch` | `true` | Name and code search. |
 | `sortOptions` | `default name hue sat light` | Sort buttons in display order. Entries can also be `{ id, label, compare(a, b) }`. |
@@ -89,7 +89,7 @@ Search matches names and numbers (`01` also finds `1`). Results are ranked: exac
 | `modelOptions` | `lab rgb cmyk okhsl` | Slider sets. One set shows no switcher; `[]` or `none` shows no sliders. |
 | `defaultModel` | `rgb` | Starting slider set. |
 | `strings` *(property)* | English | Replaces any visible or ARIA text. Keys are in `DEFAULT_STRINGS`. |
-| `accent` | `#4C8DFF` | Accent color (or `--pcp-accent`). |
+| `accent` | `#4C8DFF` | Accent color (or `--ppp-accent`). |
 | `shape`, `mixMode`, `lightnessBias` | `triangle`, `light`, `100` | Mixer add-on settings. |
 | `lockCorners`, `lockPosition` | `false` | Mixer: hide the corner handles; stop the shape from turning. With position locked, a color set elsewhere shows as a hollow marker where it sits on the wheel (even outside the shape), and the lightness slider takes its lightness. |
 
@@ -133,27 +133,27 @@ picker.addEventListener('eyedropper', async () => {
 
 ## Layout
 
-The picker's size doesn't change when the selection, the search or the filters change. The name line, the count and the readouts keep their space, and the grid has a fixed height (`--pcp-grid-height`) and scrolls inside itself. Grid cells are built once per palette and then only updated. Order, visibility and marks change in place, which keeps thousands of swatches smooth.
+The picker's size doesn't change when the selection, the search or the filters change. The name line, the count and the readouts keep their space, and the grid has a fixed height (`--ppp-grid-height`) and scrolls inside itself. Grid cells are built once per palette and then only updated. Order, visibility and marks change in place, which keeps thousands of swatches smooth.
 
 ## Theming
 
-CSS variables you can set: `--pcp-bg`, `--pcp-bg-sunken`, `--pcp-border`, `--pcp-button`, `--pcp-text`, `--pcp-muted`, `--pcp-accent`, `--pcp-on-accent`, `--pcp-warn`, `--pcp-focus`, `--pcp-control-size`, `--pcp-cell-size`, `--pcp-touch-size`, `--pcp-grid-height`.
+CSS variables you can set: `--ppp-bg`, `--ppp-bg-sunken`, `--ppp-border`, `--ppp-button`, `--ppp-text`, `--ppp-muted`, `--ppp-accent`, `--ppp-on-accent`, `--ppp-warn`, `--ppp-focus`, `--ppp-control-size`, `--ppp-cell-size`, `--ppp-touch-size`, `--ppp-grid-height`.
 
 ## Frameworks
 
 **React 19** passes properties and custom events directly:
 
 ```jsx
-<pixel-color-picker current={color} palettes={palettes} confirm={false} oncommit={(e) => setColor(e.detail.hex)} />
+<pica-pica-picker current={color} palettes={palettes} confirm={false} oncommit={(e) => setColor(e.detail.hex)} />
 ```
 
 In React 18, use a `ref`: set `el.palettes` and call `el.addEventListener('commit', …)` in an effect.
 
-**Vue:** `<pixel-color-picker :current="c" :palettes="p" @commit="c = $event.detail.hex" />`. Mark the tag as a custom element with `compilerOptions.isCustomElement`.
+**Vue:** `<pica-pica-picker :current="c" :palettes="p" @commit="c = $event.detail.hex" />`. Mark the tag as a custom element with `compilerOptions.isCustomElement`.
 
 ## Color math
 
-The math is exported from `pixel-color-picker/color`:
+The math is exported from `pica-pica-picker/color`:
 
 - **Comparison, sort, similarity and nearest name** use **OKLab/OKLCH**. Lighter/darker is ΔL in points (0–100). Saturation is the relative change in chroma.
 - **Sliders:**

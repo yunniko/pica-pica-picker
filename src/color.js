@@ -1,4 +1,4 @@
-// Color math for pixel-color-picker. All functions are pure and work on "#RRGGBB" strings.
+// Color math for pica-pica-picker. All functions are pure and work on "#RRGGBB" strings.
 // Perceptual comparisons use OKLab / OKLCH (Björn Ottosson, 2020).
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
