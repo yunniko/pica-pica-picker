@@ -1,0 +1,6 @@
+# Deploy log — pica-pica-picker
+
+| Date       | Commit  | What changed                                             | How verified                                                                                                        |
+| ---------- | ------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-03 | fd859be | First public release 0.7.0; configurator on GitHub Pages | Pages and CI runs green; live page loaded in Chromium: picker, Mixer, header image, commit logged, no errors or 4xx |
+| 2026-12-03 | ad9af34 | 0.7.0 published to npm, approved by the Owner            | `npm install pica-pica-picker` in a clean folder: 0.7.0, component and colour imports work; jsDelivr npm URL 200    |
