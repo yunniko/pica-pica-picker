@@ -140,8 +140,10 @@ const CPIG = {};
 // a corner pulled inward mixes its pigment toward the neutral
 function cornerPigment(h, r) {
   if (r >= 0.995) return pigment(h);
+  // Mix at the quantised distance the cache is keyed on, so a state always gives the same colour.
+  const rq = Math.round(r * 40) / 40;
   const key = (((Math.round(h) % 360) + 360) % 360) + '|' + Math.round(r * 40);
-  if (!CPIG[key]) { const col = spectral.mix([pigment(h), r], [centerPigment(), 1 - r]); col.tintingStrength = 1 / Math.sqrt(col.luminance); CPIG[key] = col; }
+  if (!CPIG[key]) { const col = spectral.mix([pigment(h), rq], [centerPigment(), 1 - rq]); col.tintingStrength = 1 / Math.sqrt(col.luminance); CPIG[key] = col; }
   return CPIG[key];
 }
 function mixHS(tri, corners, mode) {
@@ -274,7 +276,7 @@ class Mixer {
         const c = polyWeights(this.tri.x, this.tri.y, corners);
         this.tri = { phi: a, x: c.x, y: c.y };
       } else if (drag.startsWith('corner:')) {
-        const i = Number(drag.slice(7)), n = corners.length, MIN = 12;
+        const i = Number(drag.slice(7));
         this.corners = moveCorner(corners, i, lx, ly, 0.06);
         const c = polyWeights(this.tri.x, this.tri.y, this.corners);
         this.tri = { phi: this.tri.phi, x: c.x, y: c.y };
@@ -286,15 +288,23 @@ class Mixer {
       }
       this.pick(true);
     };
+    let pid = null; // one pointer drives a drag; a second finger or pen is ignored until it ends
     f.addEventListener('pointerdown', (e) => {
       e.preventDefault(); f.focus();
+      if (drag) return;
       drag = hit(e);
       if (!drag) return;
+      pid = e.pointerId; last = null;
       try { f.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
       apply(e);
     });
-    f.addEventListener('pointermove', (e) => { if (!drag) return; last = e; if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (last && drag) apply(last); }); });
-    const end = () => { if (!drag) return; drag = null; this.p._endDrag(); };
+    f.addEventListener('pointermove', (e) => { if (!drag || e.pointerId !== pid) return; last = e; if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (last && drag) apply(last); }); });
+    const end = (e) => {
+      if (!drag || (e && e.pointerId !== pid)) return;
+      drag = null; pid = null; last = null;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      this.p._endDrag();
+    };
     f.addEventListener('pointerup', end); f.addEventListener('pointercancel', end); f.addEventListener('lostpointercapture', end);
     f.addEventListener('keydown', (e) => {
       const st = e.shiftKey ? 0.1 : 0.02;
@@ -304,12 +314,15 @@ class Mixer {
       else if (e.key === 'PageUp') phi = (phi + (e.shiftKey ? 30 : 5)) % 360; else if (e.key === 'PageDown') phi = (phi + 360 - (e.shiftKey ? 30 : 5)) % 360;
       else return;
       e.preventDefault();
+      keyMoved = true;
       if (this.lockPos) phi = this.tri.phi;
       const c = polyWeights(x, y, this.cornersOf());
       this.tri = { phi, x: c.x, y: c.y };
       this.pick(true);
     });
-    f.addEventListener('keyup', () => this.p._endDrag());
+    // Only a key that moved the point ends a step; Tab arriving from elsewhere must not commit.
+    let keyMoved = false;
+    f.addEventListener('keyup', () => { if (keyMoved) { keyMoved = false; this.p._endDrag(); } });
     this.host.querySelectorAll('[data-shape]').forEach((b) => b.addEventListener('click', () => {
       // picking the active shape again resets dragged corners to the regular shape
       const changed = this.shape !== b.dataset.shape;
@@ -329,8 +342,13 @@ class Mixer {
     }));
     const lin = this.host.querySelector('.mx-l');
     lin.addEventListener('input', () => this.p._frame('mxL', () => {
-      const l = warpVal(Number(lin.value) / 1000, this.k()), cur = hexToRel(this.p._s.sel, this.tri.phi);
-      this.L = l; this.last = relToHex(cur.h, cur.s, l);
+      // Keep hue and saturation from the start of the drag: re-reading them from the rounded hex each step
+      // drifts, and at L = 0 or 1 (pure black or white) loses them for good.
+      const sel = this.p._s.sel;
+      if (!this._lhs || this._lhs.from !== sel) { const r = hexToRel(sel, this.tri.phi); this._lhs = { h: r.h, s: r.s }; }
+      const l = warpVal(Number(lin.value) / 1000, this.k());
+      this.L = l; this.last = relToHex(this._lhs.h, this._lhs.s, l);
+      this._lhs.from = this.last;
       this.p._select(this.last, {}, true);
     }));
     lin.addEventListener('change', () => { this.p._flush(); this.p._endDrag(); });
@@ -376,9 +394,9 @@ class Mixer {
     this.host.querySelector('.mx-handles').innerHTML = V && !this.lockCorners ? V.map(([x, y]) => `<div class="mx-h" style="left:${50 + 50 * x}%;top:${50 + 50 * y}%"></div>`).join('') : '';
     const lc = this.host.querySelector('[data-lock="corners"]'), lp = this.host.querySelector('[data-lock="position"]');
     lc.innerHTML = icon(this.lockCorners ? 'lock' : 'unlock'); lc.setAttribute('aria-pressed', this.lockCorners);
-    lc.title = lc.ariaLabel = this.lockCorners ? 'Corners locked' : 'Lock corners (drag corner handles to reshape)';
+    lc.title = this.lockCorners ? 'Corners locked' : 'Lock corners (drag corner handles to reshape)'; lc.setAttribute('aria-label', lc.title);
     lp.innerHTML = icon(this.lockPos ? 'pin' : 'pinOff'); lp.setAttribute('aria-pressed', this.lockPos);
-    lp.title = lp.ariaLabel = this.lockPos ? 'Position locked: colours from elsewhere show where they sit on the wheel' : 'Lock position (shape stops turning)';
+    lp.title = this.lockPos ? 'Position locked: colours from elsewhere show where they sit on the wheel' : 'Lock position (shape stops turning)'; lp.setAttribute('aria-label', lp.title);
     const shape = this.host.querySelector('.mx-shape'), over = this.host.querySelector('.mx-over');
     shape.style.transform = over.style.transform = `rotate(${this.tri.phi}deg)`;
     shape.style.clipPath = clip;

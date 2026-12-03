@@ -11,15 +11,16 @@ export function normalizeHex(input) {
   return /^[0-9a-f]{6}$/i.test(h) ? '#' + h.toUpperCase() : null;
 }
 
-/** "#RRGGBB" → [r, g, b] in 0–255 */
+/** "#RRGGBB" or "#RGB" → [r, g, b] in 0–255. Throws a TypeError naming the input when it is not a hex colour. */
 export function hexToRgb(hex) {
-  const h = hex.replace('#', '');
-  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const n = normalizeHex(hex);
+  if (!n) throw new TypeError(`pica-pica-picker: not a hex colour: ${JSON.stringify(hex)}`);
+  return [1, 3, 5].map((i) => parseInt(n.slice(i, i + 2), 16));
 }
 
-/** [r, g, b] (any range; clamped and rounded) → "#RRGGBB" */
+/** [r, g, b] (any range; clamped and rounded, non-numbers read as 0) → "#RRGGBB" */
 export function rgbToHex(rgb) {
-  return '#' + rgb.map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('').toUpperCase();
+  return '#' + rgb.map((v) => Math.round(Number.isFinite(v) ? clamp(v, 0, 255) : 0).toString(16).padStart(2, '0')).join('').toUpperCase();
 }
 
 const toLinear = (x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };

@@ -83,6 +83,9 @@ h3 {
   max-width: none;
   /* the picture's left fifth is plain paper; keep the bird clear of the title */
   right: max(-8vw, -120px);
+  /* the picture's paper is not one flat colour: fade its edge into the band instead of showing a seam */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 18%);
+  mask-image: linear-gradient(to right, transparent, #000 18%);
 }
 
 .top-text {
@@ -118,6 +121,8 @@ h3 {
     flex-direction: column-reverse;
   }
   .top .hero {
+    -webkit-mask-image: none;
+    mask-image: none;
     position: static;
     width: 100%;
     height: auto;
@@ -285,13 +290,13 @@ input[type="range"] {
   font-size: 13px;
 }
 
-.colour-in {
+.color-in {
   display: flex;
   gap: 6px;
   align-items: center;
 }
 
-.colour-in .sw {
+.color-in .sw {
   flex: none;
 }
 

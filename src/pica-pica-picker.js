@@ -127,6 +127,8 @@ function xkcdList() {
 
 // palette normalisation (cached per palette object)
 const NORM = new WeakMap();
+// Connected pickers, so a late-loaded Mixer reaches pickers inside other shadow roots too.
+const LIVE = new Set();
 function normPalette(p, pi) {
   if (NORM.has(p)) return NORM.get(p);
   const id = p.id != null ? String(p.id) : 'palette-' + pi;
@@ -158,7 +160,7 @@ const STYLE = `
   --ppp-control-size:22px;--ppp-cell-size:20px;--ppp-touch-size:44px;--ppp-grid-height:110px;
   --ctrl:var(--ppp-control-size);--cell:var(--ppp-cell-size);--fs:11px;--ico:14px;--ico-s:10px;--sv-h:112px;--hue-h:12px;--grid-h:var(--ppp-grid-height);--chip-w:48px;--chip-h:24px;
   display:block;box-sizing:border-box;background:var(--ppp-bg);color:var(--ppp-text);font:400 var(--fs)/1.3 Inter,system-ui,sans-serif;padding:8px;user-select:none;-webkit-user-select:none}
-:host([touch]){--ctrl:var(--ppp-touch-size);--cell:var(--ppp-touch-size);--fs:13px;--ico:18px;--ico-s:14px;--sv-h:150px;--hue-h:var(--ppp-touch-size);--grid-h:calc(var(--ppp-touch-size) * 4 + 14px);--chip-w:72px;--chip-h:36px}
+:host([touch]:not([touch="false"])){--ctrl:var(--ppp-touch-size);--cell:var(--ppp-touch-size);--fs:13px;--ico:18px;--ico-s:14px;--sv-h:150px;--hue-h:var(--ppp-touch-size);--grid-h:calc(var(--ppp-touch-size) * 4 + 14px);--chip-w:72px;--chip-h:36px}
 :host([hidden]){display:none}
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -241,16 +243,27 @@ footer{display:flex;align-items:center;gap:8px;border-top:1px solid var(--ppp-bo
  * <pica-pica-picker> — compact color picker for pixel-art tools.
  * See README.md for the full contract.
  */
-export class PicaPicaPicker extends HTMLElement {
+// On a server (SSR) there is no HTMLElement; the class is then inert and nothing is registered.
+const Base = typeof HTMLElement === 'undefined' ? class {} : HTMLElement;
+// Public properties a framework may set on the element before this module upgrades it.
+const UPGRADE_PROPS = ['palettes', 'inUse', 'chosen', 'strings', 'similarTest', ...Object.keys(OPTIONS), 'current'];
+
+export class PicaPicaPicker extends Base {
   static get observedAttributes() {
     return ['current', ...Object.values(OPTIONS).map((o) => o[0])];
   }
 
   /** Optional add-on: `import 'pica-pica-picker/mixer'` registers the Mixer tab. */
-  static registerMixer(mixer) { PicaPicaPicker._mixer = mixer; document.querySelectorAll('pica-pica-picker').forEach((el) => el._render()); }
+  static registerMixer(mixer) { PicaPicaPicker._mixer = mixer; LIVE.forEach((el) => el._render()); }
 
   constructor() {
     super();
+    // Values set before upgrade are own data properties that would shadow the accessors: take them out
+    // now and apply them through the accessors on first connect.
+    this._preUpgrade = [];
+    for (const k of UPGRADE_PROPS) {
+      if (Object.prototype.hasOwnProperty.call(this, k)) { this._preUpgrade.push([k, this[k]]); delete this[k]; }
+    }
     this.attachShadow({ mode: 'open' });
     this._opt = {};
     this._palettes = null;
@@ -286,6 +299,7 @@ export class PicaPicaPicker extends HTMLElement {
     const h = normalizeHex(v);
     if (!h) return;
     this._current = h; this._currentId = null; this._currentPal = null;
+    this._resolvedSelId = this._get('selectedId'); // a free colour replaces the swatch; don't snap back to it
     this._setSel(h, { id: null, paletteId: null }, false);
     this._update(); this._scrollToSelected();
   }
@@ -299,7 +313,14 @@ export class PicaPicaPicker extends HTMLElement {
 
   /** Palettes: [{ id, name, swatches|colors: [{ id?, name, hex, code? }] }]. */
   get palettes() { return this._palettes || DEFAULT_PALETTES; }
-  set palettes(v) { this._palettes = Array.isArray(v) && v.length ? v : null; this._resolveSelectedId(); this._render(); }
+  set palettes(v) {
+    this._palettes = Array.isArray(v) && v.length ? v : null;
+    // Re-normalise even when the same (mutated) array or palette objects are passed again.
+    this._normSrc = null;
+    (this._palettes || []).forEach((p) => p && typeof p === 'object' && NORM.delete(p));
+    this._s.hover = null;
+    this._resolveSelectedId(); this._render();
+  }
 
   /** Swatch ids marked "in use" (corner mark). */
   get inUse() { return [...this._inUse]; }
@@ -317,6 +338,7 @@ export class PicaPicaPicker extends HTMLElement {
   commit() {
     const s = this._s;
     this._current = s.sel; this._currentId = s.selId; this._currentPal = s.selPal;
+    this._resolvedSelId = this._get('selectedId');
     this._pendingCommit = false;
     this._update();
     this._emit('commit', this.selected);
@@ -324,6 +346,7 @@ export class PicaPicaPicker extends HTMLElement {
 
   /** Discard the selection: back to current, fires `cancel`. */
   cancel() {
+    this._pendingCommit = false; // a drag still under way must not commit on release
     this._setSel(this._current, { id: this._currentId, paletteId: this._currentPal }, false);
     this._update(); this._scrollToSelected();
     this._emit('cancel', { hex: this._current, id: this._currentId, paletteId: this._currentPal });
@@ -354,18 +377,34 @@ export class PicaPicaPicker extends HTMLElement {
   /* ---------------- lifecycle ---------------- */
 
   connectedCallback() {
-    const cur = normalizeHex(this.getAttribute('current'));
-    if (cur) { this._current = cur; this._setSel(cur, { id: null, paletteId: null }, false); }
-    const s = this._s;
-    s.pal = s.pal ?? this._get('defaultPalette');
-    this._applyStartSort();
-    this._applyStartSimilar();
-    const dm = this._get('defaultModel');
-    s.model = MODELS.includes(dm) ? dm : 'rgb';
-    this._resolveSelectedId();
+    LIVE.add(this);
+    // Starting values apply once; moving the element in the DOM keeps what the person chose.
+    if (!this._initDone) {
+      this._initDone = true;
+      const cur = normalizeHex(this.getAttribute('current'));
+      if (cur) { this._current = cur; this._setSel(cur, { id: null, paletteId: null }, false); }
+      for (const [k, v] of this._preUpgrade) this[k] = v;
+      this._preUpgrade = [];
+      const s = this._s;
+      s.pal = s.pal ?? this._get('defaultPalette');
+      this._applyStartSort();
+      this._applyStartSimilar();
+      const dm = this._get('defaultModel');
+      s.model = MODELS.includes(dm) ? dm : 'rgb';
+      this._resolveSelectedId();
+    }
     this._applyAccent();
     this._render();
     requestAnimationFrame(() => this._scrollToSelected());
+  }
+
+  disconnectedCallback() {
+    LIVE.delete(this);
+    // Nothing queued may fire events from a detached picker.
+    if (this._coRaf) { cancelAnimationFrame(this._coRaf); this._coRaf = 0; }
+    this._co = {};
+    this._dragging = false;
+    this._pendingCommit = false;
   }
 
   attributeChangedCallback(name, oldV, newV) {
@@ -391,6 +430,7 @@ export class PicaPicaPicker extends HTMLElement {
     }
   }
   _setOpt(name, v) {
+    if (OPTIONS[name][1] === 'bool' && v != null) v = v !== false && v !== 'false'; // same reading as the attribute
     if (name === 'touch') { this.toggleAttribute('touch', !!v); return; } // reflected: CSS sizes key off the attribute
     if (v === undefined) delete this._opt[name]; else this._opt[name] = v;
     this._optChanged(name);
@@ -408,6 +448,7 @@ export class PicaPicaPicker extends HTMLElement {
     this._render();
     if (name === 'selectedId' || name === 'palette' || name === 'defaultPalette') requestAnimationFrame(() => this._scrollToSelected());
   }
+  _grey() { const g = Number(this._get('greyChroma')); return Number.isFinite(g) && g >= 0 ? g : 0.03; }
   _t(key) { return this._strings[key] ?? DEFAULT_STRINGS[key] ?? key; }
   _applyAccent() { const a = this._get('accent'); a ? this.style.setProperty('--ppp-accent', a) : this.style.removeProperty('--ppp-accent'); }
   _applyStartSort() {
@@ -487,9 +528,10 @@ export class PicaPicaPicker extends HTMLElement {
   }
   _resolveSelectedId() {
     const id = this._get('selectedId');
-    if (id == null) return;
+    if (id == null || id === this._resolvedSelId) return;
     const sw = this._swatchById(String(id));
     if (!sw) return;
+    this._resolvedSelId = id;
     this._current = sw.hex; this._currentId = sw.id; this._currentPal = sw.paletteId;
     const s = this._s;
     if (sw.paletteId !== this._activePalette().id && this._get('palette') == null && !this._lock()) { s.pal = sw.paletteId; s.mode = 'sw'; }
@@ -641,7 +683,7 @@ export class PicaPicaPicker extends HTMLElement {
   _wire() {
     const root = this.shadowRoot;
     const strip = this._q('.strip');
-    if (strip) strip.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { strip.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    if (strip) strip.addEventListener('wheel', (e) => { if (strip.scrollWidth > strip.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { strip.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 
     const sv = this._q('.sv');
     if (sv) {
@@ -747,7 +789,11 @@ export class PicaPicaPicker extends HTMLElement {
   }
 
   _onKey(e) {
-    if (e.key === 'Escape' && this._get('confirm')) { e.preventDefault(); this.cancel(); return; }
+    if (e.key === 'Escape') {
+      const t = e.target;
+      if (t && t.tagName === 'INPUT' && t.type === 'search' && t.value) { e.preventDefault(); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); return; }
+      if (this._get('confirm')) { e.preventDefault(); this.cancel(); return; }
+    }
     const t = e.target;
     if (t.classList && t.classList.contains('sv')) return this._svKey(e);
     if (t.classList && t.classList.contains('cell')) return this._gridKey(e);
@@ -870,7 +916,7 @@ export class PicaPicaPicker extends HTMLElement {
 
   // matching for search + "similar"; returns Set of keys that match
   _matches(pal) {
-    const s = this._s, ref = hexToOklch(s.sel), grey = Number(this._get('greyChroma')) || 0.03;
+    const s = this._s, ref = hexToOklch(s.sel), grey = this._grey();
     const showSearch = this._get('showSearch'), fo = this._filters();
     const q = showSearch ? s.query.trim().toLowerCase() : '';
     const qDigits = /^\d+$/.test(q) ? stripZeros(q) : null;
@@ -905,9 +951,9 @@ export class PicaPicaPicker extends HTMLElement {
     return { set: out, active: !!(q || fH || fS || fL), anyFilter: !!(fH || fS || fL), q };
   }
   _sorted(pal) {
-    const s = this._s, key = s.sortKey + '|' + s.sortDir + '|' + (Number(this._get('greyChroma')) || 0.03);
+    const s = this._s, key = s.sortKey + '|' + s.sortDir + '|' + (this._grey());
     if (this._sortCache && this._sortCache.pal === pal && this._sortCache.key === key) return this._sortCache.list;
-    const grey = Number(this._get('greyChroma')) || 0.03;
+    const grey = this._grey();
     const custom = this._sorts().find((x) => x.id === s.sortKey && !x.builtin);
     const hueKey = (c) => (c.C < grey ? 400 + c.L : c.h);
     const list = pal.swatches.slice();
@@ -1070,4 +1116,4 @@ export class PicaPicaPicker extends HTMLElement {
   }
 }
 
-if (!customElements.get('pica-pica-picker')) customElements.define('pica-pica-picker', PicaPicaPicker);
+if (typeof customElements !== 'undefined' && !customElements.get('pica-pica-picker')) customElements.define('pica-pica-picker', PicaPicaPicker);

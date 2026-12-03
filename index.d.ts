@@ -14,15 +14,15 @@ export type NameSource = 'xkcd' | 'palettes' | 'none';
 export type InUseMode = 'edit' | 'show' | 'off';
 
 /** Selection details carried by preview / commit / cancel. id and paletteId are null for a freely picked colour. */
-export interface Selection { hex: string; id: string | null; paletteId: string | null }
+export interface PickerSelection { hex: string; id: string | null; paletteId: string | null }
 
 export interface PicaPicaPickerEventMap {
   /** Every selection change (and every drag step). */
-  preview: CustomEvent<Selection>;
+  preview: CustomEvent<PickerSelection>;
   /** OK pressed or commit() called; with confirm=false: every pick, a drag once on release. */
-  commit: CustomEvent<Selection>;
+  commit: CustomEvent<PickerSelection>;
   /** Cancel pressed, Escape, or cancel() called. Detail is the unchanged current. */
-  cancel: CustomEvent<Selection>;
+  cancel: CustomEvent<PickerSelection>;
   /** A swatch was marked / unmarked as in use. Fires at once, independent of OK/Cancel. */
   inusechange: CustomEvent<{ id: string; paletteId: string; hex: string; inUse: boolean; all: string[] }>;
   /** The user switched palette tab. */
@@ -50,7 +50,7 @@ export declare class PicaPicaPicker extends HTMLElement {
   /** Applied swatch by id; the picker opens with it selected and scrolled into view. Attribute: `selected-id`. */
   selectedId: string | null;
   /** The not-yet-committed selection. */
-  readonly selected: Selection;
+  readonly selected: PickerSelection;
   /** Swatch palettes, one tab each. Defaults to Basic, PICO-8, Game Boy. */
   palettes: Palette[];
   /** Swatch ids marked "in use" (corner mark). */

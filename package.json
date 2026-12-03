@@ -1,7 +1,7 @@
 {
   "name": "pica-pica-picker",
-  "version": "0.6.0",
-  "description": "Compact color picker web component for pixel-art tools: swatch palettes with ids and codes, OKLCH comparison, Lab/RGB/CMYK/OKHSL sliders, XKCD color names, keyboard support, optional Mixer.",
+  "version": "0.7.0",
+  "description": "Compact color picker web component for pixel-art and craft tools: swatch palettes with ids and codes, OKLCH comparison, Lab/RGB/CMYK/OKHSL sliders, XKCD color names, keyboard support, optional paint/light Mixer. No dependencies, no build step.",
   "type": "module",
   "main": "./src/index.js",
   "module": "./src/index.js",
@@ -12,15 +12,23 @@
       "default": "./src/index.js"
     },
     "./mixer": {
-      "types": "./index.d.ts",
+      "types": "./mixer.d.ts",
       "default": "./src/mixer.js"
     },
-    "./color": "./src/color.js",
-    "./palettes": "./src/palettes.js"
+    "./color": {
+      "types": "./index.d.ts",
+      "default": "./src/color.js"
+    },
+    "./palettes": {
+      "types": "./index.d.ts",
+      "default": "./src/palettes.js"
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "src",
     "index.d.ts",
+    "mixer.d.ts",
     "README.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md"
@@ -31,21 +39,41 @@
     "./src/mixer.js"
   ],
   "scripts": {
-    "test": "playwright test",
-    "serve": "node tests/server.mjs"
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test tests/unit/color.test.mjs tests/unit/ssr.test.mjs",
+    "test:e2e": "playwright test",
+    "serve": "node tests/server.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "@playwright/test": "^1.48.0"
+    "@playwright/test": "^1.48.0",
+    "prettier": "3.3.3"
   },
   "keywords": [
+    "color",
     "color-picker",
-    "web-component",
+    "colour",
     "custom-element",
-    "pixel-art",
-    "palette",
+    "eyedropper",
+    "okhsl",
     "oklch",
-    "okhsl"
+    "paint-mixing",
+    "palette",
+    "pixel-art",
+    "web-component"
   ],
   "license": "MIT",
-  "author": "Iuliia Nikonorova (https://web.julienika.cz)"
+  "author": "Iuliia Nikonorova (https://web.julienika.cz)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yunniko/pica-pica-picker.git"
+  },
+  "homepage": "https://yunniko.github.io/pica-pica-picker/",
+  "bugs": {
+    "url": "https://github.com/yunniko/pica-pica-picker/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  }
 }

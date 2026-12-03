@@ -60,9 +60,9 @@ const MODELS = ["lab", "rgb", "cmyk", "okhsl"];
 
 const GROUPS = [
   {
-    title: "Colour and commit",
+    title: "Color and commit",
     fields: [
-      { key: "current", kind: "colour", attr: "current", def: "#E34234", label: "Current colour" },
+      { key: "current", kind: "color", attr: "current", def: "#E34234", label: "Current color" },
       { key: "confirm", kind: "bool", attr: "confirm", def: true, label: "OK / Cancel step", hint: "Off: every pick commits at once" },
       { key: "touch", kind: "bool", attr: "touch", def: false, label: "Touch size (44 px)" },
       { key: "eyedropper", kind: "bool", attr: "eyedropper", def: false, label: "Eyedropper button" },
@@ -86,8 +86,8 @@ const GROUPS = [
       { key: "showHeading", kind: "bool", attr: "show-heading", def: true, label: "Heading" },
       { key: "heading", kind: "text", attr: "heading", def: "", label: "Heading text", placeholder: "view name" },
       { key: "showHex", kind: "bool", attr: "show-hex", def: true, label: "Hex field" },
-      { key: "showName", kind: "bool", attr: "show-name", def: true, label: "Colour name" },
-      { key: "nameSource", kind: "select", attr: "name-source", def: "xkcd", label: "Names for free colours", options: ["xkcd", "palettes", "none"] },
+      { key: "showName", kind: "bool", attr: "show-name", def: true, label: "Color name" },
+      { key: "nameSource", kind: "select", attr: "name-source", def: "xkcd", label: "Names for free colors", options: ["xkcd", "palettes", "none"] },
       { key: "showCompare", kind: "bool", attr: "show-compare", def: true, label: "Compare readouts" },
     ],
   },
@@ -127,7 +127,7 @@ const GROUPS = [
     title: "Look",
     fields: [
       { key: "theme", kind: "select", attr: null, def: "dark", label: "Theme", options: [["dark", "dark (built in)"], ["light", "light"]] },
-      { key: "accent", kind: "colour", attr: "accent", def: "", label: "Accent", placeholder: "#4C8DFF" },
+      { key: "accent", kind: "color", attr: "accent", def: "", label: "Accent", placeholder: "#4C8DFF" },
       { key: "width", kind: "range", attr: null, def: 300, min: 240, max: 520, step: 10, label: "Width (px)" },
       { key: "cellSize", kind: "range", attr: null, def: 20, min: 12, max: 40, step: 1, label: "Swatch size (px)" },
       { key: "gridHeight", kind: "range", attr: null, def: 110, min: 60, max: 400, step: 10, label: "Grid height (px)" },
@@ -227,8 +227,8 @@ function control(f) {
       return `<div class="field check"><input type="checkbox" id="${id}" data-k="${f.key}" ${v ? "checked" : ""}><label for="${id}">${esc(f.label)}${hint}</label></div>`;
     case "text":
       return `<div class="field"><label for="${id}">${esc(f.label)}</label><input type="text" id="${id}" data-k="${f.key}" value="${esc(v)}" placeholder="${esc(f.placeholder || "")}"></div>`;
-    case "colour":
-      return `<div class="field"><label for="${id}">${esc(f.label)}</label><span class="colour-in"><span class="sw" style="background:${esc(v || f.placeholder || "transparent")}"></span><input type="text" id="${id}" data-k="${f.key}" value="${esc(v)}" placeholder="${esc(f.placeholder || "")}" spellcheck="false" maxlength="7"></span></div>`;
+    case "color":
+      return `<div class="field"><label for="${id}">${esc(f.label)}</label><span class="color-in"><span class="sw" style="background:${esc(v || f.placeholder || "transparent")}"></span><input type="text" id="${id}" data-k="${f.key}" value="${esc(v)}" placeholder="${esc(f.placeholder || "")}" spellcheck="false" maxlength="7"></span></div>`;
     case "num":
       return `<div class="field"><label for="${id}">${esc(f.label)}</label><input type="number" id="${id}" data-k="${f.key}" value="${v}" min="${f.min}" max="${f.max}" step="${f.step}"></div>`;
     case "range":
@@ -281,9 +281,9 @@ function onInput(e) {
     location.reload();
     return;
   }
-  const typing = e.type === "input" && (f.kind === "text" || f.kind === "colour" || f.kind === "json");
+  const typing = e.type === "input" && (f.kind === "text" || f.kind === "color" || f.kind === "json");
   if (f.kind === "range") el.previousElementSibling.querySelector("small").textContent = el.value;
-  if (f.kind === "colour") el.previousElementSibling.style.background = el.value || f.placeholder || "transparent";
+  if (f.kind === "color") el.previousElementSibling.style.background = el.value || f.placeholder || "transparent";
   if (!typing || f.kind !== "json") {
     if (!typing && (f.showIf || k === "paletteSet" || ["paletteSet", "mixer"].some((d) => GROUPS.some((g) => g.fields.some((x) => x.showIf && d === k)))))
       renderForm();
@@ -328,7 +328,7 @@ function attrValue(f, v) {
   }
   if (v === "" || v === null || v === undefined) return null;
   if (String(v) === String(f.def)) return null;
-  if (f.kind === "colour" && !/^#[0-9a-f]{6}$/i.test(v) && !/^#[0-9a-f]{3}$/i.test(v)) return null;
+  if (f.kind === "color" && !/^#[0-9a-f]{6}$/i.test(v) && !/^#[0-9a-f]{3}$/i.test(v)) return null;
   return String(v);
 }
 
@@ -370,7 +370,7 @@ function buildPicker() {
   for (const t of EVENTS) el.addEventListener(t, (e) => say(t, e.detail));
   el.addEventListener("commit", (e) => showCurrent(e.detail.hex));
   el.addEventListener("eyedropper", async () => {
-    if (!("EyeDropper" in window)) return say("note", { eyedropper: "this browser has no EyeDropper API; read a colour from your own canvas" });
+    if (!("EyeDropper" in window)) return say("note", { eyedropper: "this browser has no EyeDropper API; read a color from your own canvas" });
     try {
       el.current = (await new window.EyeDropper().open()).sRGBHex;
       showCurrent(el.current);

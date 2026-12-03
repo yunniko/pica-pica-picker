@@ -403,3 +403,104 @@ test.describe('remembering sort and similar', () => {
     expect(await visible(page)).toEqual(before);
   });
 });
+
+test.describe('open-source review fixes (2026-12-03)', () => {
+  test('properties set before the element upgrades are applied, not shadowed', async ({ page }) => {
+    const r = await page.evaluate(() => {
+      // an element inside a template's inert content is not upgraded yet
+      const tpl = document.createElement('template');
+      tpl.innerHTML = '<pica-pica-picker></pica-pica-picker>';
+      const raw = tpl.content.firstElementChild;
+      raw.palettes = [window.palettes.dup];
+      raw.confirm = false;
+      raw.current = '#0000FF';
+      document.getElementById('host').replaceChildren(raw); // adopted and connected: upgrades now
+      return { pal: raw.palettes[0].id, confirm: raw.confirm, current: raw.current, ownPal: Object.prototype.hasOwnProperty.call(raw, 'palettes') };
+    });
+    expect(r).toEqual({ pal: 'dup', confirm: false, current: '#0000FF', ownPal: false });
+  });
+
+  test('moving the element keeps the committed colour, sort and similar choices', async ({ page }) => {
+    await mount(page, { current: '#FF0000', 'confirm': 'false' }, { palettes: 'dup' });
+    await shadow(page, '.cell[aria-label^="10"]').click();
+    await shadow(page, '[data-act="sort"][data-key="light"]').click();
+    const before = await page.evaluate(() => { const el = document.getElementById('p'); return { cur: el.current, sort: el.sort }; });
+    const after = await page.evaluate(() => { const el = document.getElementById('p'); const host = el.parentNode; host.removeChild(el); host.appendChild(el); return { cur: el.current, sort: el.sort }; });
+    expect(before.cur).toBe('#0000FF');
+    expect(after).toEqual(before);
+  });
+
+  test('selectedId does not snap back over a committed free colour when palettes change', async ({ page }) => {
+    await mount(page, { 'selected-id': 'a', confirm: 'false' }, { palettes: 'dup' });
+    expect(await page.evaluate(() => document.getElementById('p').current)).toBe('#FF0000');
+    await page.evaluate(() => { const el = document.getElementById('p'); el.current = '#123456'; el.palettes = [window.palettes.dup]; });
+    expect(await page.evaluate(() => document.getElementById('p').current)).toBe('#123456');
+  });
+
+  test('a mutated palette shows its new swatches when assigned again', async ({ page }) => {
+    await mount(page, {}, { palettes: 'dup' });
+    const n = await page.evaluate(() => {
+      const el = document.getElementById('p'), pals = el.palettes;
+      pals[0].swatches.push({ id: 'z', name: 'Green', hex: '#00FF00', code: '77' });
+      el.palettes = pals;
+      return el.shadowRoot.querySelectorAll('.cell').length;
+    });
+    expect(n).toBe(6);
+    await page.evaluate(() => window.palettes.dup.swatches.pop());
+  });
+
+  test('Escape in the search field clears it and does not cancel', async ({ page }) => {
+    await mount(page, {}, { palettes: 'dup' });
+    const q = shadow(page, 'input.q');
+    await q.fill('red');
+    await q.press('Escape');
+    await expect(q).toHaveValue('');
+    expect(await events(page, 'cancel')).toEqual([]);
+    await q.press('Escape');
+    expect((await events(page, 'cancel')).length).toBe(1);
+  });
+
+  test('touch="false" and the string "false" as a property both mean off', async ({ page }) => {
+    await mount(page, { touch: 'false' }, { confirm: 'false' });
+    const r = await page.evaluate(() => {
+      const el = document.getElementById('p');
+      return { confirm: el.confirm, ok: !!el.shadowRoot.querySelector('[data-act=ok]'), ctrl: getComputedStyle(el).getPropertyValue('--ctrl').trim() };
+    });
+    expect(r.confirm).toBe(false);
+    expect(r.ok).toBe(false);
+    expect(r.ctrl).not.toContain('touch');
+  });
+
+  test('grey-chroma="0" is honoured', async ({ page }) => {
+    await mount(page, { 'grey-chroma': '0' }, {});
+    expect(await page.evaluate(() => document.getElementById('p')._grey())).toBe(0);
+  });
+
+  test('cancel() during a drag stops the release from committing', async ({ page }) => {
+    await mount(page, { only: 'rgb', confirm: 'false' }, {});
+    const commits = await page.evaluate(async () => {
+      const el = document.getElementById('p'), sr = el.shadowRoot.querySelector('.sr[data-i="0"]');
+      window.events = [];
+      sr.value = '10'; sr.dispatchEvent(new Event('input'));
+      await new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+      el.cancel();
+      sr.dispatchEvent(new Event('change'));
+      return window.events.filter((e) => e.type === 'commit').length;
+    });
+    expect(commits).toBe(0);
+  });
+
+  test('Mixer lightness to black and back keeps the hue', async ({ page }) => {
+    await mount(page, { current: '#E34234' }, {});
+    await shadow(page, '[data-act=tab-mixer]').click();
+    const r = await page.evaluate(async () => {
+      const el = document.getElementById('p'), l = el.shadowRoot.querySelector('.mx-l');
+      const frame = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+      const start = l.value;
+      for (const v of ['0', start]) { l.value = v; l.dispatchEvent(new Event('input')); await frame(); }
+      const [r, g, b] = el.selected.hex.slice(1).match(/../g).map((x) => parseInt(x, 16));
+      return { chroma: Math.max(r, g, b) - Math.min(r, g, b) };
+    });
+    expect(r.chroma).toBeGreaterThan(60);
+  });
+});

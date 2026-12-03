@@ -1,18 +1,41 @@
-// Tiny static server for the tests (no dependencies). Serves the package root.
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// Tiny static server for the tests and the demo (no dependencies). Serves the package root on 127.0.0.1.
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = fileURLToPath(new URL('..', import.meta.url));
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css' };
+const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const types = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".json": "application/json",
+  ".css": "text/css",
+  ".jpg": "image/jpeg",
+  ".svg": "image/svg+xml",
+};
 const port = Number(process.env.PORT) || 4173;
 
 createServer(async (req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
-  if (path.includes('..')) { res.writeHead(400); return res.end(); }
-  let file = join(root, path || 'tests/fixture.html');
-  if (file.endsWith('/') || !extname(file)) file = join(file, 'index.html');
-  try { const body = await readFile(file); res.writeHead(200, { 'content-type': types[extname(file)] || 'application/octet-stream' }); res.end(body); }
-  catch { res.writeHead(404); res.end('not found'); }
-}).listen(port, () => console.log('serving on http://localhost:' + port));
+  let path;
+  try {
+    path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "");
+  } catch {
+    res.writeHead(400); // a malformed escape gets an answer instead of crashing the server
+    return res.end();
+  }
+  let file = resolve(root, path || "tests/fixture.html");
+  if (file !== root && !file.startsWith(root + sep)) {
+    res.writeHead(400);
+    return res.end();
+  }
+  if (file.endsWith(sep) || !extname(file)) file = join(file, "index.html");
+  try {
+    const body = await readFile(file);
+    res.writeHead(200, { "content-type": types[extname(file)] || "application/octet-stream" });
+    res.end(body);
+  } catch {
+    res.writeHead(404);
+    res.end("not found");
+  }
+}).listen(port, "127.0.0.1", () => console.log("serving on http://localhost:" + port));
