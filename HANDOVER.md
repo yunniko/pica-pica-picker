@@ -26,7 +26,7 @@ Last verified: 2026-12-03 at fd859be
 - No runtime dependencies and no build step: it is the package's promise in README (D001).
 - `src/vendor/`, `src/xkcd.js` and `src/icons.js` are excluded from Prettier: vendored or generated data kept byte-for-byte (`.prettierignore`).
 - Types are hand-written: an API change must update `index.d.ts` / `mixer.d.ts` and pass `tsc --noEmit --strict` on them.
-- `GOALS.md` stays out of the public repo (`.gitignore`): it holds the Owner's working notes.
+- `GOALS.md` and `docs/goals-archive.md` stay out of the public repo (`.gitignore`): it holds the Owner's working notes.
 
 ## Next steps and open questions
 
