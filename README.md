@@ -217,4 +217,4 @@ Locally: `npm run serve` and open <http://localhost:4173/demo/> (configurator) o
 
 ## Licence
 
-MIT. See `LICENSE` and `THIRD_PARTY_NOTICES.md`: andrsrxn/icons (MIT), spectral.js (MIT, Mixer only), Okhsl (MIT), XKCD color names (CC0). The magpie illustration on the configurator page was supplied by the project owner and is not covered by the MIT licence.
+MIT. See `LICENSE` and `THIRD_PARTY_NOTICES.md`: andrsrxn/icons (MIT), spectral.js (MIT, Mixer only), Okhsl (MIT), XKCD color names (CC0). The magpie illustration on the configurator page was generated with Google Gemini and is not covered by the MIT licence.

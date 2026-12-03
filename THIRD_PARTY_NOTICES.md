@@ -30,4 +30,4 @@ Colors and names of the PICO-8 fantasy console palette by Lexaloffle Games.
 
 ## Magpie illustration (`demo/img/magpie.jpg`, `assets/magpie-original.jpg`)
 
-Header picture of the configurator page, supplied by the project owner on 2026-12-03. It is not part of the MIT-licensed code and is not included in the npm package (`files` in `package.json` lists `src/` only). Its source and licence are still to be recorded here.
+Header picture of the configurator page, generated with Google Gemini by the project owner (2026-12-03). It is not part of the MIT-licensed code and is not included in the npm package (`files` in `package.json` lists `src/` only). Google's Gemini terms do not claim ownership of generated images; whether a purely AI-generated image is protected by copyright at all varies by country.

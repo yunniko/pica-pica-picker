@@ -10,7 +10,7 @@ Last verified: 2026-12-03 at fd859be
 - Tests: 10 unit (`node --test`), 50 Playwright (Chromium), all passing; Prettier check clean; `tsc --noEmit --strict` passes on `index.d.ts` and `mixer.d.ts`.
 - Code review and its deferred findings: `docs/reviews/2026-12-03-code-review.md`.
 - Public at github.com/yunniko/pica-pica-picker, tag `v0.7.0`; configurator live at https://yunniko.github.io/pica-pica-picker/. Not on the npm registry (D005); install from the tag verified.
-- The magpie illustration's source and licence are not yet recorded (`THIRD_PARTY_NOTICES.md`).
+- The configurator's magpie header is Gemini-generated, outside the MIT licence (`THIRD_PARTY_NOTICES.md`).
 
 ## How things fit together
 
@@ -30,9 +30,8 @@ Last verified: 2026-12-03 at fd859be
 
 ## Next steps and open questions
 
-- PENDING: the Owner to give the magpie illustration's source and licence for `THIRD_PARTY_NOTICES.md`.
 - Deferred review findings (performance, ARIA structure, Chromium-only tests): see the review document.
-- npm publishing, if the Owner wants it (D005).
+- npm publishing: name `pica-pica-picker` is free; waits on the Owner's npm account login (D005).
 - Projects that vendored 0.6.0 must switch to the new tag and `--ppp-*` variables when they upgrade (D002).
 
 ## Deploy log
