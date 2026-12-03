@@ -14,16 +14,14 @@ A compact color picker web component, `<pica-pica-picker>`, for pixel-art tools.
 
 ## Install
 
-The package is not on the npm registry. Install it from GitHub, pinned to a release tag:
-
 ```sh
-npm install github:yunniko/pica-pica-picker#v0.7.0
+npm install pica-pica-picker
 ```
 
-Or load it without a build step from a CDN that serves GitHub tags:
+Or load it without a build step from a CDN:
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/gh/yunniko/pica-pica-picker@v0.7.0/src/index.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/pica-pica-picker@0.7.0/src/index.js"></script>
 ```
 
 Or copy `src/` into your project. TypeScript declarations ship in `index.d.ts` and `mixer.d.ts`.
