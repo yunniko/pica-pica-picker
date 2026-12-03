@@ -1,0 +1,51 @@
+{
+  "name": "pixel-color-picker",
+  "version": "0.6.0",
+  "description": "Compact color picker web component for pixel-art tools: swatch palettes with ids and codes, OKLCH comparison, Lab/RGB/CMYK/OKHSL sliders, XKCD color names, keyboard support, optional Mixer.",
+  "type": "module",
+  "main": "./src/index.js",
+  "module": "./src/index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./mixer": {
+      "types": "./index.d.ts",
+      "default": "./src/mixer.js"
+    },
+    "./color": "./src/color.js",
+    "./palettes": "./src/palettes.js"
+  },
+  "files": [
+    "src",
+    "index.d.ts",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "sideEffects": [
+    "./src/index.js",
+    "./src/pixel-color-picker.js",
+    "./src/mixer.js"
+  ],
+  "scripts": {
+    "test": "playwright test",
+    "serve": "node tests/server.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.0"
+  },
+  "keywords": [
+    "color-picker",
+    "web-component",
+    "custom-element",
+    "pixel-art",
+    "palette",
+    "oklch",
+    "okhsl"
+  ],
+  "license": "MIT",
+  "author": "Iuliia Nikonorova (https://web.julienika.cz)"
+}

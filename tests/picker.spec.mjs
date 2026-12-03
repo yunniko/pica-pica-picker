@@ -1,0 +1,405 @@
+// Playwright tests for <pixel-color-picker>: keyboard paths, events, options and layout.
+import { test, expect } from '@playwright/test';
+
+const P = '#p';
+const mount = (page, attrs = {}, props = {}) => page.evaluate(([a, p]) => {
+  // palette references by name, so tests stay serialisable
+  if (typeof p.palettes === 'string') p.palettes = p.palettes.split(',').map((n) => (n.startsWith('big') ? window.palettes.big(Number(n.slice(3))) : window.palettes[n]));
+  return window.mount(a, p);
+}, [attrs, props]);
+const events = (page, type) => page.evaluate((t) => window.events.filter((e) => !t || e.type === t), type);
+const shadow = (page, sel) => page.locator(P).locator(sel);
+
+test.beforeEach(async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.__errors = errors;
+  await page.goto('/tests/fixture.html');
+  await page.waitForFunction(() => window.ready);
+});
+test.afterEach(async ({ page }) => { expect(page.__errors).toEqual([]); });
+
+test.describe('swatch ids', () => {
+  test('events carry hex, id and paletteId; free colours have null ids', async ({ page }) => {
+    await mount(page, {}, { palettes: 'dup' });
+    await shadow(page, '.cell[aria-label^="02"]').click();
+    let [ev] = (await events(page, 'preview')).slice(-1);
+    expect(ev.detail).toEqual({ hex: '#FF0000', id: 'b', paletteId: 'dup' });
+    await shadow(page, '[data-act=ok]').click();
+    [ev] = (await events(page, 'commit')).slice(-1);
+    expect(ev.detail).toEqual({ hex: '#FF0000', id: 'b', paletteId: 'dup' });
+    await shadow(page, '[data-act=tab-all]').click();
+    await shadow(page, '.hex').fill('#123456');
+    [ev] = (await events(page, 'preview')).slice(-1);
+    expect(ev.detail).toEqual({ hex: '#123456', id: null, paletteId: null });
+  });
+
+  test('two swatches with the same colour stay separate (selected + in use by id)', async ({ page }) => {
+    await mount(page, {}, { palettes: 'dup', inUse: ['a'] });
+    await shadow(page, '.cell[aria-label^="02"]').click();
+    await expect(shadow(page, '.cell.sel')).toHaveCount(1);
+    await expect(shadow(page, '.cell.sel')).toHaveAttribute('aria-label', /^02/);
+    await expect(shadow(page, '.cell.inuse')).toHaveCount(1);
+    await expect(shadow(page, '.cell.inuse')).toHaveAttribute('aria-label', /^01/);
+  });
+
+  test('id defaults to the hex', async ({ page }) => {
+    await mount(page, {}, { palettes: 'PICO8' });
+    await shadow(page, '.cell[aria-label^="Red"]').click();
+    const [ev] = (await events(page, 'preview')).slice(-1);
+    expect(ev.detail).toEqual({ hex: '#FF004D', id: '#FF004D', paletteId: 'pico8' });
+  });
+
+  test('inusechange sends ids', async ({ page }) => {
+    await mount(page, {}, { palettes: 'dup' });
+    await shadow(page, '.cell[aria-label^="10"]').click({ button: 'right' });
+    const [ev] = await events(page, 'inusechange');
+    expect(ev.detail).toMatchObject({ id: 'c', paletteId: 'dup', inUse: true, all: ['c'] });
+  });
+
+  test('selectedId opens with that swatch selected and scrolled to the centre', async ({ page }) => {
+    await mount(page, {}, { palettes: 'big640', selectedId: 'S500' });
+    await page.waitForTimeout(100);
+    await expect(shadow(page, '.cell.sel')).toHaveAttribute('aria-label', /^0501/);
+    const r = await page.evaluate(() => {
+      const root = document.getElementById('p').shadowRoot, grid = root.querySelector('.grid'), cell = root.querySelector('.cell.sel');
+      const g = grid.getBoundingClientRect(), c = cell.getBoundingClientRect();
+      return { center: Math.abs((c.top + c.bottom) / 2 - (g.top + g.bottom) / 2), h: g.height };
+    });
+    expect(r.center).toBeLessThan(r.h / 4);
+  });
+});
+
+test.describe('touch size', () => {
+  test('every control is at least 44 × 44 px', async ({ page }) => {
+    await mount(page, { touch: '' }, { palettes: 'dup' });
+    for (const view of ['sw', 'all']) {
+      if (view === 'all') await shadow(page, '[data-act=tab-all]').click();
+      const small = await page.evaluate(() => {
+        const root = document.getElementById('p').shadowRoot;
+        return [...root.querySelectorAll('button:not([hidden]), input, .cell, .track, .sv')]
+          .filter((el) => el.offsetParent !== null && !el.closest('.track:not(.hue) ~ *') && !(el.matches('input[type=range]')))
+          .map((el) => { const r = el.getBoundingClientRect(); return { cls: el.className, w: Math.round(r.width), h: Math.round(r.height) }; })
+          .filter((r) => r.w < 44 || r.h < 44);
+      });
+      expect(small, view).toEqual([]);
+    }
+  });
+  test('size comes from a CSS variable', async ({ page }) => {
+    await mount(page, { touch: '', style: '--pcp-touch-size:52px' }, { palettes: 'dup' });
+    const h = await shadow(page, '.cell').first().evaluate((el) => el.getBoundingClientRect().height);
+    expect(Math.round(h)).toBe(52);
+  });
+});
+
+test.describe('keyboard', () => {
+  test('colour field: arrows 1%, Shift+arrows 10%', async ({ page }) => {
+    await mount(page, { current: '#808080' }, {});
+    await shadow(page, '[data-act=tab-all]').click();
+    const sv = shadow(page, '.sv');
+    await sv.focus();
+    const now = () => sv.getAttribute('aria-valuenow');
+    await page.keyboard.press('ArrowRight');
+    expect(await now()).toBe('1');
+    await page.keyboard.press('Shift+ArrowRight');
+    expect(await now()).toBe('11');
+    await expect(sv).toHaveAttribute('role', 'slider');
+  });
+  test('hue bar and sliders: arrows, Home, End', async ({ page }) => {
+    await mount(page, { current: '#FF0000' }, {});
+    await shadow(page, '[data-act=tab-all]').click();
+    const hue = shadow(page, '.huein');
+    await hue.focus();
+    await page.keyboard.press('End');
+    expect(await hue.inputValue()).toBe('359');
+    await page.keyboard.press('Home');
+    expect(await hue.inputValue()).toBe('0');
+    const r = shadow(page, '.sr[data-i="0"]');
+    await r.focus();
+    await page.keyboard.press('ArrowLeft');
+    expect(await r.inputValue()).toBe('254');
+  });
+  test('swatch grid: one tab stop, arrows move, Enter picks', async ({ page }) => {
+    await mount(page, {}, { palettes: 'dup' });
+    expect(await shadow(page, '.cell[tabindex="0"]').count()).toBe(1);
+    await shadow(page, '.cell[tabindex="0"]').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    const [ev] = (await events(page, 'preview')).slice(-1);
+    expect(ev.detail.id).toBe('b');
+    expect(await shadow(page, '.cell[tabindex="0"]').count()).toBe(1);
+    await expect(shadow(page, '.grid')).toHaveAttribute('role', 'listbox');
+  });
+  test('Escape triggers cancel', async ({ page }) => {
+    await mount(page, { current: '#00FF00' }, { palettes: 'dup' });
+    await shadow(page, '.cell').first().click();
+    await page.keyboard.press('Escape');
+    const [ev] = await events(page, 'cancel');
+    expect(ev.detail.hex).toBe('#00FF00');
+  });
+});
+
+test.describe('confirm off (pick at once)', () => {
+  test('no OK/Cancel; a swatch commits at once', async ({ page }) => {
+    await mount(page, { confirm: 'false' }, { palettes: 'dup' });
+    await expect(shadow(page, '[data-act=ok]')).toHaveCount(0);
+    await shadow(page, '.cell').nth(2).click();
+    expect((await events(page, 'commit')).map((e) => e.detail.id)).toEqual(['c']);
+  });
+  test('a drag commits once, on release', async ({ page }) => {
+    await mount(page, { confirm: 'false' }, {});
+    await shadow(page, '[data-act=tab-all]').click();
+    const box = await shadow(page, '.sv').boundingBox();
+    await page.mouse.move(box.x + 10, box.y + 10);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++) { await page.mouse.move(box.x + 10 + i * 15, box.y + 10 + i * 5); await page.waitForTimeout(20); }
+    expect(await events(page, 'commit')).toHaveLength(0);
+    await page.mouse.up();
+    expect(await events(page, 'commit')).toHaveLength(1);
+    expect((await events(page, 'preview')).length).toBeGreaterThan(1);
+  });
+  test('keyboard steps commit on key release', async ({ page }) => {
+    await mount(page, { confirm: 'false' }, {});
+    await shadow(page, '[data-act=tab-all]').click();
+    await shadow(page, '.sv').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    expect(await events(page, 'commit')).toHaveLength(2);
+  });
+});
+
+test.describe('search', () => {
+  test('matches name and code; digits ignore leading zeros; case and spaces ignored', async ({ page }) => {
+    await mount(page, {}, { palettes: 'dup' });
+    const count = () => shadow(page, '.count').innerText();
+    await shadow(page, '.q').fill('1');
+    expect(await count()).toBe('2/5'); // '1' finds code 01 (leading zero ignored) and 10
+    await shadow(page, '.q').fill('99');
+    expect(await count()).toBe('1/5');
+    await shadow(page, '.q').fill('  RED ');
+    expect(await count()).toBe('2/5');
+    await shadow(page, '.q').fill('x7');
+    expect(await count()).toBe('1/5');
+  });
+});
+
+test.describe('marks and order', () => {
+  test('chosen ticks do not move the grid', async ({ page }) => {
+    await mount(page, {}, { palettes: 'BASIC' });
+    const order = () => page.evaluate(() => [...document.getElementById('p').shadowRoot.querySelectorAll('.cell')].map((c) => c.style.order).join());
+    const before = await order();
+    await page.evaluate(() => { document.getElementById('p').chosen = ['#DC143C', '#000000']; });
+    expect(await shadow(page, '.cell.chosen').count()).toBe(2);
+    expect(await order()).toBe(before);
+  });
+  test('default sort is the palette order; custom comparators work', async ({ page }) => {
+    await mount(page, {}, { palettes: 'dup' });
+    const order = () => page.evaluate(() => [...document.getElementById('p').shadowRoot.querySelectorAll('.cell')].sort((a, b) => a.style.order - b.style.order).map((c) => c._sw.id).join(''));
+    expect(await order()).toBe('abcde');
+    await page.evaluate(() => { document.getElementById('p').sortOptions = ['default', { id: 'rev', label: 'Z', compare: (a, b) => b.index - a.index }]; });
+    await shadow(page, '[data-key=rev]').click();
+    expect(await order()).toBe('edcba');
+  });
+});
+
+test.describe('similar', () => {
+  test('fade keeps swatches in place, dimmed', async ({ page }) => {
+    await mount(page, { 'similar-mode': 'fade', current: '#FF0000' }, { palettes: 'dup' });
+    await shadow(page, '[data-act=sim][data-key=hue]').click();
+    expect(await shadow(page, '.cell[hidden]').count()).toBe(0);
+    expect(await shadow(page, '.cell.fade').count()).toBe(3);
+  });
+  test('bands replace the tolerance slider; greyChroma decides what is grey', async ({ page }) => {
+    await mount(page, { current: '#808080' }, { palettes: 'dup', similarBands: { lightness: 0.5, hue: 20, saturation: 0.05 }, greyChroma: 0.03 });
+    await expect(shadow(page, '.tol')).toHaveCount(0);
+    await shadow(page, '[data-act=sim][data-key=hue]').click();
+    expect(await shadow(page, '.count').innerText()).toBe('2/5'); // the two greys
+  });
+});
+
+test.describe('options', () => {
+  test('strings replace visible and ARIA text', async ({ page }) => {
+    await mount(page, {}, { palettes: 'dup', strings: { ok: 'Použít', search: 'Hledat', count: '{0} z {1}' } });
+    await expect(shadow(page, '.ok')).toContainText('Použít');
+    await expect(shadow(page, '.q')).toHaveAttribute('placeholder', 'Hledat');
+    await expect(shadow(page, '.count')).toHaveText('5 z 5');
+  });
+  test('show-compare, show-tabs, model-options, name-source', async ({ page }) => {
+    await mount(page, { 'show-compare': 'false', 'show-tabs': 'false', palette: 'dup' }, { palettes: 'dup,PICO8' });
+    await expect(shadow(page, '.chip')).toHaveCount(0);
+    await expect(shadow(page, '.deltas')).toHaveCount(0);
+    await expect(shadow(page, '.tabs')).toHaveCount(0);
+    expect(await shadow(page, '.count').innerText()).toBe('5/5');
+    await mount(page, { only: 'all', 'model-options': 'rgb lab', 'name-source': 'none', current: '#123456' }, {});
+    await expect(shadow(page, '[data-act=model]')).toHaveCount(2);
+    expect(await shadow(page, '.cname').innerText()).toBe('');
+    await mount(page, { only: 'all', 'model-options': 'none' }, {});
+    await expect(shadow(page, '.slider')).toHaveCount(0);
+  });
+  test('eyedropper button only with the attribute', async ({ page }) => {
+    await mount(page, {}, {});
+    await expect(shadow(page, '[data-act=eyedropper]')).toHaveCount(0);
+    await mount(page, { eyedropper: '' }, {});
+    await shadow(page, '[data-act=eyedropper]').click();
+    expect(await events(page, 'eyedropper')).toHaveLength(1);
+  });
+});
+
+test.describe('layout', () => {
+  test('size never changes with selection, search or filters', async ({ page }) => {
+    await mount(page, {}, { palettes: 'big640' });
+    const h = () => page.locator(P).evaluate((el) => el.getBoundingClientRect().height);
+    const h0 = await h();
+    await shadow(page, '.cell').nth(5).click();
+    await shadow(page, '.q').fill('zzzz');
+    expect(await h()).toBe(h0);
+    await shadow(page, '.q').fill('');
+    await shadow(page, '[data-act=sim][data-key=light]').click();
+    await shadow(page, '.cell').nth(30).hover();
+    expect(await h()).toBe(h0);
+  });
+});
+
+test.describe('performance', () => {
+  test('3000 swatches: typing in search stays fast and cells are reused', async ({ page }) => {
+    await mount(page, {}, { palettes: 'big3000' });
+    const same = await page.evaluate(() => { window.__first = document.getElementById('p').shadowRoot.querySelector('.cell'); return true; });
+    expect(same).toBe(true);
+    const ms = await page.evaluate(async () => {
+      const el = document.getElementById('p'), q = el.shadowRoot.querySelector('.q');
+      const t0 = performance.now();
+      for (const v of ['1', '12', '123', '12', '1', '']) { q.value = v; q.dispatchEvent(new Event('input')); }
+      return (performance.now() - t0) / 6;
+    });
+    expect(ms).toBeLessThan(40);
+    const reused = await page.evaluate(() => document.getElementById('p').shadowRoot.querySelector('.cell') === window.__first);
+    expect(reused).toBe(true);
+  });
+});
+
+test.describe('mixer add-on', () => {
+  test('tab appears and picking works', async ({ page }) => {
+    await mount(page, {}, {});
+    await shadow(page, '[data-act=tab-mixer]').click();
+    const box = await shadow(page, '.mx-field').boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    const [ev] = (await events(page, 'preview')).slice(-1);
+    expect(ev.detail.id).toBeNull();
+    expect(ev.detail.hex).toMatch(/^#[0-9A-F]{6}$/);
+  });
+});
+
+test.describe('slider flood', () => {
+  test('a burst of slider input applies once per frame with the last value', async ({ page }) => {
+    await mount(page, { only: 'rgb' }, {});
+    const r = await page.evaluate(async () => {
+      const el = document.getElementById('p'), sr = el.shadowRoot.querySelector('.sr[data-i="0"]');
+      window.events = [];
+      for (let i = 0; i < 200; i++) { sr.value = String(i); sr.dispatchEvent(new Event('input')); }
+      await new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+      return { previews: window.events.filter((e) => e.type === 'preview').length, hex: el.selected.hex };
+    });
+    expect(r.previews).toBe(1);
+    expect(r.hex.slice(1, 3)).toBe('C7'); // 199
+  });
+});
+
+test.describe('mixer corners and locks', () => {
+  const openMixer = async (page, attrs = {}) => {
+    await mount(page, attrs, {});
+    await shadow(page, '[data-act=tab-mixer]').click();
+    return shadow(page, '.mx-field').boundingBox();
+  };
+  test('dragging a corner handle reshapes and fires cornerschange', async ({ page }) => {
+    const box = await openMixer(page, { current: '#E34234' });
+    await expect(shadow(page, '.mx-h')).toHaveCount(3);
+    const h = await shadow(page, '.mx-h').nth(1).boundingBox();
+    const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(cx + (h.x + h.width / 2 - cx) * 0.5, cy + (h.y + h.height / 2 - cy) * 0.5, { steps: 5 });
+    await page.mouse.up();
+    const ev = (await events(page, 'cornerschange')).slice(-1)[0];
+    expect(ev).toBeTruthy();
+    expect(ev.detail.corners[1].r).toBeLessThan(0.7);
+  });
+  test('lock corners hides the handles', async ({ page }) => {
+    await openMixer(page, { 'lock-corners': '' });
+    await expect(shadow(page, '.mx-h')).toHaveCount(0);
+  });
+  test('lock position: outside colours do not turn the shape; marker is hollow; lightness follows', async ({ page }) => {
+    await openMixer(page, { 'lock-position': '', current: '#E34234' });
+    const rot = () => shadow(page, '.mx-shape').evaluate((el) => el.style.transform);
+    const before = await rot();
+    await page.evaluate(() => { document.getElementById('p').current = '#C0FFEE'; });
+    expect(await rot()).toBe(before);
+    await expect(shadow(page, '.mx-mark')).toHaveClass(/free/);
+    const pct = await shadow(page, '.mx-l').evaluate((el) => el.parentElement.parentElement.querySelector('.mono').textContent);
+    expect(pct).toBe('95%');
+  });
+});
+
+test.describe('review: units and code ranking', () => {
+  const greys = [{ id: 'greys', name: 'Greys', swatches: [['#808080', 'A'], ['#6E6E6E', 'B'], ['#999999', 'C'], ['#5A5A5A', 'D']].map(([hex, name]) => ({ id: name, name, hex })) }];
+  const visibleNames = (page) => page.locator(P).evaluate((el) => [...el.shadowRoot.querySelectorAll('.cell')].filter((c) => !c.hidden)
+    .sort((a, b) => Number(a.style.order) - Number(b.style.order)).map((c) => c._sw.name));
+  test('similarUnits="okhsl" measures corrected lightness, not OKLab L', async ({ page }) => {
+    await mount(page, { current: '#808080' }, { palettes: greys, similarBands: { lightness: 0.065 } });
+    await shadow(page, '[data-act=sim][data-key=light]').click();
+    expect(await visibleNames(page)).toEqual(['A', 'B']); // OKLab: |0.538 − 0.600| < 0.065
+    await mount(page, { current: '#808080', 'similar-units': 'okhsl' }, { palettes: greys, similarBands: { lightness: 0.065 } });
+    await shadow(page, '[data-act=sim][data-key=light]').click();
+    expect(await visibleNames(page)).toEqual(['A']); // OKHSL: |0.465 − 0.536| > 0.065
+  });
+  test('similarTest hook decides, with OKHSL values passed in', async ({ page }) => {
+    await page.evaluate(() => { window.__calls = []; });
+    await mount(page, { current: '#808080' }, { palettes: greys });
+    await page.evaluate(() => { document.getElementById('p').similarTest = (ref, sw, f) => { window.__calls.push([ref.okhsl.l, sw.okhsl.l, f.lightness, f.hue]); return sw.name !== 'C'; }; });
+    await shadow(page, '[data-act=sim][data-key=light]').click();
+    expect(await visibleNames(page)).toEqual(['A', 'B', 'D']);
+    const call = await page.evaluate(() => window.__calls[0]);
+    expect(call[0]).toBeCloseTo(0.5357, 3);
+    expect(call[2]).toBe(true); expect(call[3]).toBe(false);
+  });
+  test('search ranks exact code, then code prefix, then the rest', async ({ page }) => {
+    const codes = ['3801', '151', '150', '601', '0100', '01'];
+    await mount(page, {}, { palettes: [{ id: 'dmc', name: 'DMC', swatches: codes.map((code, i) => ({ id: code, code, name: 'N' + code, hex: '#' + (0x102030 + i * 0x111111).toString(16) })) }] });
+    await shadow(page, '.q').fill('01');
+    expect(await visibleNames(page)).toEqual(['N01', 'N151', 'N150', 'N0100', 'N3801', 'N601']);
+  });
+});
+
+test.describe('remembering sort and similar', () => {
+  const greys = [{ id: 'greys', name: 'Greys', swatches: [['#808080', 'A'], ['#6E6E6E', 'B'], ['#999999', 'C'], ['#5A5A5A', 'D']].map(([hex, name]) => ({ id: name, name, hex })) }];
+  const visible = (page) => page.locator(P).evaluate((el) => [...el.shadowRoot.querySelectorAll('.cell')].filter((c) => !c.hidden)
+    .sort((a, b) => Number(a.style.order) - Number(b.style.order)).map((c) => c._sw.name));
+  test('default-similar and default-tolerance set the starting buttons', async ({ page }) => {
+    await mount(page, { current: '#808080', 'default-similar': 'light', 'default-tolerance': '7' }, { palettes: greys });
+    await expect(shadow(page, '[data-act=sim][data-key=light]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(shadow(page, '[data-act=sim][data-key=hue]')).toHaveAttribute('aria-pressed', 'false');
+    expect(await visible(page)).toEqual(['A', 'B']); // ±0.07 OKLab L around 0.600
+    expect(await page.locator(P).evaluate((el) => [el.similar, el.tolerance])).toEqual([['light'], 7]);
+  });
+  test('sortchange and similarchange fire with values the defaults accept', async ({ page }) => {
+    await mount(page, { current: '#808080' }, { palettes: greys });
+    await shadow(page, '[data-act=sort][data-key=light]').click();
+    await shadow(page, '[data-act=sort][data-key=light]').click();
+    expect((await events(page, 'sortchange')).map((e) => e.detail.sort)).toEqual(['light', '-light']);
+    await shadow(page, '[data-act=sim][data-key=hue]').click();
+    await shadow(page, '[data-act=sim][data-key=light]').click();
+    await shadow(page, '[data-act=sim][data-key=hue]').click();
+    expect((await events(page, 'similarchange')).map((e) => e.detail.similar)).toEqual([['hue'], ['hue', 'light'], ['light']]);
+    await shadow(page, '[data-act=clear]').click();
+    expect((await events(page, 'similarchange')).slice(-1)[0].detail).toEqual({ similar: [], tolerance: 15 });
+  });
+  test('round trip: saved values restore the same view', async ({ page }) => {
+    await mount(page, { current: '#808080' }, { palettes: greys });
+    await shadow(page, '[data-act=sort][data-key=light]').click();
+    await shadow(page, '[data-act=sort][data-key=light]').click();
+    await shadow(page, '[data-act=sim][data-key=light]').click();
+    const before = await visible(page);
+    const saved = await page.locator(P).evaluate((el) => ({ sort: el.sort, similar: el.similar.join(' '), tol: String(el.tolerance) }));
+    await mount(page, { current: '#808080', 'default-sort': saved.sort, 'default-similar': saved.similar, 'default-tolerance': saved.tol }, { palettes: greys });
+    expect(await visible(page)).toEqual(before);
+  });
+});

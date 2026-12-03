@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>pixel-color-picker test fixture</title>
+<style>body{margin:16px;background:#18191D} pixel-color-picker{width:300px} pixel-color-picker[touch]{width:400px}</style></head>
+<body>
+<div id="host"></div>
+<script type="module">
+  import { PixelColorPicker, BASIC, PICO8 } from '../src/index.js';
+  import '../src/mixer.js';
+  // Test helper: mount a picker with attributes + properties and record every event.
+  window.mount = (attrs = {}, props = {}) => {
+    const host = document.getElementById('host');
+    host.innerHTML = '';
+    const el = document.createElement('pixel-color-picker');
+    el.id = 'p';
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    for (const [k, v] of Object.entries(props)) el[k] = v;
+    window.events = [];
+    for (const t of ['preview', 'commit', 'cancel', 'inusechange', 'palettechange', 'eyedropper', 'shapechange', 'mixchange', 'cornerschange', 'lockchange', 'sortchange', 'similarchange'])
+      el.addEventListener(t, (e) => window.events.push({ type: t, detail: e.detail }));
+    host.appendChild(el);
+    return true;
+  };
+  window.palettes = {
+    BASIC, PICO8,
+    dup: { id: 'dup', name: 'Dup', swatches: [
+      { id: 'a', name: 'Red A', hex: '#FF0000', code: '01' },
+      { id: 'b', name: 'Red B', hex: '#FF0000', code: '02' },
+      { id: 'c', name: 'Blue', hex: '#0000FF', code: '10' },
+      { id: 'd', name: 'Grey', hex: '#808080', code: 'X7' },
+      { id: 'e', name: 'Dark grey', hex: '#404040', code: '0099' } ] },
+    big: (n) => ({ id: 'big', name: 'Big', swatches: Array.from({ length: n }, (_, i) => ({
+      id: 'S' + i, code: String(i + 1).padStart(4, '0'), name: 'Swatch ' + (i + 1),
+      hex: '#' + [(i * 37) % 256, (i * 91) % 256, (i * 53) % 256].map((v) => v.toString(16).padStart(2, '0')).join('') })) }),
+  };
+  window.ready = true;
+</script>
+</body>
+</html>

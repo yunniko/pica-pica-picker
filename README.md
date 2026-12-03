@@ -1,0 +1,195 @@
+# pixel-color-picker
+
+A compact color picker web component, `<pixel-color-picker>`, for pixel-art tools. It has no runtime dependencies and no build step, and works in plain JS, React, Vue, Svelte, Electron, Tauri and Capacitor.
+
+- **All colors:** a saturation/brightness field, a hue bar, a hex field and a color name. Below them are Lab / RGB / CMYK / OKHSL sliders.
+- **Swatch palettes:** one tab each. Swatches can carry ids and number codes. You can search by name or code, sort, filter by similar hue/saturation/lightness (hide or fade), and mark swatches "in use" or "chosen".
+- **Comparison:** a chip, plus perceptual (OKLCH) "x% lighter/darker" and "x% more/less saturated" readouts.
+- **Commit modes:** preview → OK/Cancel, or `confirm="false"` to apply each pick at once. A drag commits once, on release.
+- **Keyboard:** full keyboard support, with ARIA roles, a roving tabindex in the grid, and Escape to cancel.
+- **Touch:** 44 px touch mode, adjustable with a CSS variable.
+- **Optional Mixer add-on:** shapes inside a hue ring, mixing like light or like paint.
+
+## Install
+
+Copy the folder into your project, or `npm install ./pixel-color-picker`.
+
+```js
+import 'pixel-color-picker';          // registers <pixel-color-picker>
+import 'pixel-color-picker/mixer';    // optional: adds the Mixer tab (~25 KB incl. paint mixing)
+```
+
+## Basic use
+
+```html
+<pixel-color-picker id="picker" current="#E34234" style="width:300px"></pixel-color-picker>
+<script type="module">
+  import 'pixel-color-picker';
+  const picker = document.getElementById('picker');
+  picker.addEventListener('preview', (e) => brush.preview(e.detail.hex));   // while choosing
+  picker.addEventListener('commit',  (e) => brush.set(e.detail));           // { hex, id, paletteId }
+  picker.addEventListener('cancel',  ()  => brush.preview(brush.color));
+</script>
+```
+
+## Palettes and swatches
+
+```js
+picker.palettes = [{
+  id: 'threads', name: 'Threads',
+  swatches: [
+    { id: 'dmc-310', code: '310', name: 'Black', hex: '#000000' },
+    { id: 'dmc-321', code: '321', name: 'Red',   hex: '#C72B3B' },
+  ],
+}];
+picker.selectedId = 'dmc-321';     // opens with that swatch selected, scrolled to the centre
+picker.inUse  = ['dmc-310'];       // corner mark
+picker.chosen = ['dmc-321'];       // tick mark; never moves anything in the grid
+```
+
+- **`id`** is optional and defaults to the hex. Selection, "in use" and "chosen" all match by id, so two swatches with the same color stay separate.
+- **`code`** is searchable. A query of digits only also ignores leading zeros, so `1` finds `01`. Matching ignores case and surrounding spaces.
+- **`colors`** is accepted as an alias for `swatches`.
+
+## Attributes and properties
+
+Every option can be set as an attribute (kebab-case) or a property (camelCase). Lists can be given as space-separated attributes, for example `model-options="rgb lab"`, or as arrays.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `current` | `#E34234` | Applied color. Setting it resets the selection (as a free color). |
+| `selectedId` | — | Applied swatch by id. |
+| `palettes` *(property)* | Basic, PICO-8, Game Boy | `[{ id, name, swatches: [{ id?, name, hex, code? }] }]` |
+| `inUse`, `chosen` *(properties)* | `[]` | Swatch ids. |
+| `palette` | — | **Controlled** active palette id. Update it on `palettechange`. |
+| `defaultPalette` | first | **Uncontrolled** starting palette. |
+| `only` | — | Lock to one view, with no tabs: `all`, `rgb`, `lab`, `cmyk`, `okhsl`, `mixer` or a palette id. |
+| `showTabs` | `true` | `false` hides the tab row. The palette then comes from `palette`. |
+| `heading`, `showHeading` | view name, `true` | Title text, or hide the title. |
+| `showHex`, `showName` | `true` | Hex field and color name. |
+| `nameSource` | `xkcd` | Name for colors that aren't swatches: `xkcd`, `palettes` or `none`. With `none`, no "≈" name appears. |
+| `showCompare` | `true` | Comparison chip and the lighter/darker and saturation readouts. |
+| `confirm` | `true` | `false` hides OK/Cancel; every pick fires `commit`. |
+| `touch` | `false` | 44 px controls (`--pcp-touch-size`). |
+| `eyedropper` | `false` | Shows a pipette button that fires `eyedropper`. |
+| `showSearch` | `true` | Name and code search. |
+| `sortOptions` | `default name hue sat light` | Sort buttons in display order. Entries can also be `{ id, label, compare(a, b) }`. |
+| `defaultSort` | `default` | Starting sort. Prefix `-` for descending, e.g. `-light`. `default` is the palette's own order. |
+| `filterOptions` | `hue sat light` | "Similar" filter buttons. `[]` hides the row. |
+| `similarMode` | `filter` | `filter` hides non-matching swatches; `fade` keeps them in place, dimmed. |
+| `defaultSimilar` | none | Similar buttons switched on at start: any of `hue`, `sat`, `light` (attribute: `default-similar="hue light"`). |
+| `defaultTolerance` | `15` | Starting tolerance slider value (3–40). Ignored for matching while `similarBands` is set. |
+| `similarBands` | — | `{ lightness, hue, saturation }`, in the units set by `similarUnits`. Setting it replaces the tolerance slider. |
+| `similarUnits` | `oklab` | `oklab`: lightness = OKLab L (0–1), saturation = chroma, hue in degrees. `okhsl`: lightness = OKHSL corrected lightness (0–1), saturation = OKHSL relative saturation (0–1), hue in turns (0–1). |
+| `similarTest` *(property)* | — | `(ref, swatch, filter) => boolean` — your own similarity rule; replaces the built-in one. `ref` and `swatch` carry `hex`, `L`, `C`, `h` (OKLCH, degrees) and `okhsl: { h, s, l }` (all 0–1, hue in turns); swatches also carry `id`, `name`, `code`, `paletteId`. `filter` = `{ hue, saturation, lightness }` (which buttons are on), `tolerance`, `bands`, `units`. Search still applies on top. |
+| `greyChroma` | `0.03` | OKLCH chroma below which a color counts as grey (for the hue filter and hue sort). |
+
+Search matches names and numbers (`01` also finds `1`). Results are ranked: exact number first, then numbers that start with what was typed, then everything else — the chosen sort order is kept inside each group.
+| `inUseMode` | `edit` | `edit` (marks + toggle), `show` (marks only) or `off`. |
+| `modelOptions` | `lab rgb cmyk okhsl` | Slider sets. One set shows no switcher; `[]` or `none` shows no sliders. |
+| `defaultModel` | `rgb` | Starting slider set. |
+| `strings` *(property)* | English | Replaces any visible or ARIA text. Keys are in `DEFAULT_STRINGS`. |
+| `accent` | `#4C8DFF` | Accent color (or `--pcp-accent`). |
+| `shape`, `mixMode`, `lightnessBias` | `triangle`, `light`, `100` | Mixer add-on settings. |
+| `lockCorners`, `lockPosition` | `false` | Mixer: hide the corner handles; stop the shape from turning. With position locked, a color set elsewhere shows as a hollow marker where it sits on the wheel (even outside the shape), and the lightness slider takes its lightness. |
+
+## Events
+
+All events are `CustomEvent`s that bubble and are `composed`.
+
+| Event | `detail` | When |
+|---|---|---|
+| `preview` | `{ hex, id, paletteId }` | Every selection change, and every drag step |
+| `commit` | `{ hex, id, paletteId }` | OK or `commit()`. With `confirm="false"`: every pick, and a drag once on release. |
+| `cancel` | `{ hex, id, paletteId }` (unchanged current) | Cancel, Escape, or `cancel()` |
+| `inusechange` | `{ id, paletteId, hex, inUse, all }` | A swatch is marked or unmarked (bookmark button or right-click) |
+| `palettechange` | `{ id }` | Palette tab switched |
+| `eyedropper` | `{}` | The pipette button was pressed. Read a color from your image and set `current`. |
+| `shapechange`, `mixchange` | `{ shape }`, `{ mode }` | Mixer add-on |
+| `cornerschange` | `{ corners: [{ a, r }] }` | Mixer: a corner was dragged. `a` = angle (degrees) and `r` = distance from the centre, 0–1. A corner's color is the wheel color under it. Corners can move anywhere in the circle, including through the centre, but stop before the outline would cross itself. Clicking the active shape button resets the corners. |
+| `sortchange` | `{ sort, key, dir }` | A sort button was pressed. `sort` is in `defaultSort` form, e.g. `-light`. |
+| `similarchange` | `{ similar, tolerance }` | A Similar button was toggled, Clear turned them off, or the tolerance slider was released. `similar` is in `defaultSimilar` form, e.g. `['hue', 'light']`. |
+| `lockchange` | `{ lockCorners, lockPosition }` | Mixer lock buttons |
+
+`id` and `paletteId` are `null` for a color picked freely (field, sliders, hex). A typed or slid color that exactly matches a swatch keeps that swatch's id.
+
+### Eyedropper example
+
+```js
+picker.addEventListener('eyedropper', async () => {
+  if ('EyeDropper' in window) picker.current = (await new EyeDropper().open()).sRGBHex;  // or sample your own canvas
+});
+```
+
+## Keyboard
+
+| Where | Keys |
+|---|---|
+| Color field (`role="slider"`) | ←/→ saturation, ↑/↓ brightness by 1%. Hold Shift for 10%. Home/End. |
+| Hue bar, every slider | Arrows, Home, End (native range inputs) |
+| Swatch grid (`role="listbox"`, one tab stop) | Arrows move, Home/End, Enter or Space picks |
+| Anywhere | Escape cancels (when `confirm` is on) |
+| Mixer field | Arrows move the point; PageUp/PageDown turn the ring |
+
+## Layout
+
+The picker's size doesn't change when the selection, the search or the filters change. The name line, the count and the readouts keep their space, and the grid has a fixed height (`--pcp-grid-height`) and scrolls inside itself. Grid cells are built once per palette and then only updated. Order, visibility and marks change in place, which keeps thousands of swatches smooth.
+
+## Theming
+
+CSS variables you can set: `--pcp-bg`, `--pcp-bg-sunken`, `--pcp-border`, `--pcp-button`, `--pcp-text`, `--pcp-muted`, `--pcp-accent`, `--pcp-on-accent`, `--pcp-warn`, `--pcp-focus`, `--pcp-control-size`, `--pcp-cell-size`, `--pcp-touch-size`, `--pcp-grid-height`.
+
+## Frameworks
+
+**React 19** passes properties and custom events directly:
+
+```jsx
+<pixel-color-picker current={color} palettes={palettes} confirm={false} oncommit={(e) => setColor(e.detail.hex)} />
+```
+
+In React 18, use a `ref`: set `el.palettes` and call `el.addEventListener('commit', …)` in an effect.
+
+**Vue:** `<pixel-color-picker :current="c" :palettes="p" @commit="c = $event.detail.hex" />`. Mark the tag as a custom element with `compilerOptions.isCustomElement`.
+
+## Color math
+
+The math is exported from `pixel-color-picker/color`:
+
+- **Comparison, sort, similarity and nearest name** use **OKLab/OKLCH**. Lighter/darker is ΔL in points (0–100). Saturation is the relative change in chroma.
+- **Sliders:**
+  - CIELAB (D65), which is clamped and flagged when it falls outside sRGB
+  - RGB 0–255
+  - CMYK %, simple device CMYK with no profile
+  - **OKHSL** (Ottosson)
+
+## Tests
+
+```sh
+npm i -D @playwright/test
+npx playwright test                         # or CHROME_PATH=/path/to/chrome npx playwright test
+```
+
+`tests/picker.spec.mjs` covers swatch ids and events, touch sizes, keyboard paths, commit-on-release, search by code, chosen and in-use marks, sorting, fade and bands, strings, options, layout stability, performance with 3000 swatches, and the Mixer. `tests/fixture.html` provides a `window.mount(attrs, props)` helper for your own tests.
+
+## Demo
+
+Run `npm run serve` (or any static server) and open `/demo/`.
+
+## Licence
+
+MIT. See `LICENSE` and `THIRD_PARTY_NOTICES.md`: andrsrxn/icons (MIT), spectral.js (MIT, Mixer only), Okhsl (MIT), XKCD color names (CC0).
+
+### Remembering the user's sort and Similar buttons
+
+The read-only properties `sort`, `similar` and `tolerance` give the current choice at any time.
+
+```js
+const saved = JSON.parse(localStorage.getItem('pickerView') || '{}');
+if (saved.sort) picker.defaultSort = saved.sort;
+if (saved.similar) picker.defaultSimilar = saved.similar;
+if (saved.tolerance) picker.defaultTolerance = saved.tolerance;
+const save = () => localStorage.setItem('pickerView', JSON.stringify({ sort: picker.sort, similar: picker.similar, tolerance: picker.tolerance }));
+picker.addEventListener('sortchange', save);
+picker.addEventListener('similarchange', save);
+```
+
