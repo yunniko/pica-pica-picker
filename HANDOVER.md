@@ -1,6 +1,6 @@
 # Handover — pica-pica-picker
 
-Last verified: 2026-12-03 at 9fbefbc
+Last verified: 2026-12-03 at fd859be
 
 ## Current state
 
@@ -9,7 +9,7 @@ Last verified: 2026-12-03 at 9fbefbc
 - Configurator page at `demo/index.html`: every option as a form field, live preview, event log, generated code, settings in the URL hash. The original demo is `demo/examples.html`.
 - Tests: 10 unit (`node --test`), 50 Playwright (Chromium), all passing; Prettier check clean; `tsc --noEmit --strict` passes on `index.d.ts` and `mixer.d.ts`.
 - Code review and its deferred findings: `docs/reviews/2026-12-03-code-review.md`.
-- Not on the npm registry (D005). Installed from GitHub tags.
+- Public at github.com/yunniko/pica-pica-picker, tag `v0.7.0`; configurator live at https://yunniko.github.io/pica-pica-picker/. Not on the npm registry (D005); install from the tag verified.
 - The magpie illustration's source and licence are not yet recorded (`THIRD_PARTY_NOTICES.md`).
 
 ## How things fit together
@@ -37,8 +37,9 @@ Last verified: 2026-12-03 at 9fbefbc
 
 ## Deploy log
 
-| Date | Commit | What changed | How verified |
-| ---- | ------ | ------------ | ------------ |
+| Date       | Commit  | What changed                                             | How verified                                                                                                        |
+| ---------- | ------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-03 | fd859be | First public release 0.7.0; configurator on GitHub Pages | Pages and CI runs green; live page loaded in Chromium: picker, Mixer, header image, commit logged, no errors or 4xx |
 
 ## Decisions
 
