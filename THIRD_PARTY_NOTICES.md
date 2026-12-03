@@ -27,3 +27,7 @@ https://xkcd.com/color/rgb/ — CC0 1.0 Public Domain Dedication. Data taken fro
 ## PICO-8 palette (`src/palettes.js`)
 
 Colors and names of the PICO-8 fantasy console palette by Lexaloffle Games.
+
+## Magpie illustration (`demo/img/magpie.jpg`, `assets/magpie-original.jpg`)
+
+Header picture of the configurator page, supplied by the project owner on 2026-12-03. It is not part of the MIT-licensed code and is not included in the npm package (`files` in `package.json` lists `src/` only). Its source and licence are still to be recorded here.
