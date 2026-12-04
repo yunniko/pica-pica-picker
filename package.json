@@ -1,6 +1,6 @@
 {
   "name": "pica-pica-picker",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Compact color picker web component for pixel-art and craft tools: swatch palettes with ids and codes, OKLCH comparison, Lab/RGB/CMYK/OKHSL sliders, XKCD color names, keyboard support, optional paint/light Mixer. No dependencies; no build step for consumers.",
   "type": "module",
   "main": "./src/index.js",

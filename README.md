@@ -12,6 +12,8 @@ A compact color picker web component, `<pica-pica-picker>`, for pixel-art tools.
 - **Touch:** 44 px touch mode, adjustable with a CSS variable.
 - **Optional Mixer add-on:** shapes inside a hue ring, mixing like light or like paint.
 
+Upgrading from 0.8? 0.9 changes how settings behave: see [docs/migrating-to-0.9.md](docs/migrating-to-0.9.md) and the [changelog](CHANGELOG.md).
+
 ## Install
 
 **In a plain HTML page, no bundler:** load it from a CDN. This page runs as it is:
@@ -20,7 +22,7 @@ A compact color picker web component, `<pica-pica-picker>`, for pixel-art tools.
 <pica-pica-picker id="picker" current="#E34234" style="width:300px"></pica-pica-picker>
 <output id="out"></output>
 <script type="module">
-  import "https://cdn.jsdelivr.net/npm/pica-pica-picker@0.8.0/src/index.js"; // registers <pica-pica-picker>
+  import "https://cdn.jsdelivr.net/npm/pica-pica-picker@0.9.0/dist/index.min.js"; // registers <pica-pica-picker>
   const picker = document.getElementById("picker");
   const out = document.getElementById("out");
   picker.addEventListener("preview", (e) => (out.textContent = "trying " + e.detail.hex)); // while choosing
@@ -29,7 +31,7 @@ A compact color picker web component, `<pica-pica-picker>`, for pixel-art tools.
 </script>
 ```
 
-The optional Mixer is `https://cdn.jsdelivr.net/npm/pica-pica-picker@0.8.0/src/mixer.js`.
+The optional Mixer is `https://cdn.jsdelivr.net/npm/pica-pica-picker@0.9.0/dist/mixer.min.js`. The files in `dist/` are minified bundles made for CDNs; with npm you import the readable sources in `src/`, and no build step is needed either way.
 
 **With npm and a bundler** (Vite, webpack, esbuild…):
 
@@ -50,7 +52,9 @@ import "pica-pica-picker/mixer"; // optional: adds the Mixer tab (about 16 KB gz
 </script>
 ```
 
-Or copy `src/` into your project. TypeScript declarations ship with the package.
+Or copy `src/` into your project. TypeScript declarations and a [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (`custom-elements.json`, for editor completion) ship with the package.
+
+**Colour names:** the "≈ name" of a free colour comes from the XKCD colour survey list, about 12 KB gzipped. It loads on its own the first time a picker shows names; `await picker.namesReady` waits for it, and `import "pica-pica-picker/xkcd"` bundles it with your code instead.
 
 ## Palettes and swatches
 
@@ -66,11 +70,11 @@ picker.palettes = [
   },
 ];
 picker.selectedId = "dmc-321"; // opens with that swatch selected, scrolled to the centre
-picker.inUse = ["dmc-310"]; // corner mark
-picker.chosen = ["dmc-321"]; // tick mark; never moves anything in the grid
+picker.inUse = ["dmc-310"]; // corner mark on dmc-310 in every palette
+picker.chosen = [{ id: "dmc-321", paletteId: "threads" }]; // tick mark on one palette's swatch; never moves anything in the grid
 ```
 
-- **`id`** is optional and defaults to the hex. Selection, "in use" and "chosen" all match by id, so two swatches with the same color stay separate.
+- **`id`** is optional and defaults to the hex; **`name`** defaults to the hex too. A palette's `id` defaults to `palette-<position>` and its `name` to its id. A swatch is identified by its palette and its id, so two swatches with the same color stay separate, and the same id in two palettes names two swatches.
 - **`code`** is searchable. A query of digits only also ignores leading zeros, so `1` finds `01`. Matching ignores case and surrounding spaces.
 - **`colors`** is accepted as an alias for `swatches`.
 - **Duplicate colors need ids.** Two swatches with the same hex and no `id` get the same default id, so they select and mark together.
@@ -78,18 +82,20 @@ picker.chosen = ["dmc-321"]; // tick mark; never moves anything in the grid
 
 ## Attributes and properties
 
-Every option can be set as an attribute (kebab-case) or a property (camelCase). Lists can be given as space-separated attributes, for example `model-options="rgb lab"`, or as arrays.
+Every option can be set as an attribute (kebab-case) or a property (camelCase). Both write the same value: whichever was set last wins, and removing the attribute or assigning `undefined` restores the default. The picker never writes attributes back. Lists can be given as space-separated attributes, for example `model-options="rgb lab"`, or as arrays.
+
+Assignments made in one go are applied together, as soon as the code that made them finishes. To read the picker's DOM after changing it, `await picker.updateComplete` first.
 
 | Option                              | Default                      | Meaning                                                                                                                                                                                                                                                                                                                                                                                           |
 | ----------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `current`                           | `#E34234`                    | Applied color. Setting it resets the selection to that color; a color that is a swatch selects that swatch, and writing back the committed color keeps the swatch that was picked.                                                                                                                                                                                                                |
-| `selectedId`                        | —                            | Applied swatch by id.                                                                                                                                                                                                                                                                                                                                                                             |
-| `palettes` _(property)_             | Basic, PICO-8, Game Boy      | `[{ id, name, swatches: [{ id?, name, hex, code? }] }]`                                                                                                                                                                                                                                                                                                                                           |
-| `inUse`, `chosen` _(properties)_    | `[]`                         | Swatch ids.                                                                                                                                                                                                                                                                                                                                                                                       |
-| `palette`                           | —                            | **Controlled** active palette id. Update it on `palettechange`.                                                                                                                                                                                                                                                                                                                                   |
-| `defaultPalette`                    | first                        | **Uncontrolled** starting palette.                                                                                                                                                                                                                                                                                                                                                                |
+| `current`                           | `#E34234`                    | Applied color. Like `<input>.value`: assigning it applies at once, fires no event, and the person may change it later. A color that is a swatch selects that swatch; writing back the color just committed keeps the swatch that was picked.                                                                                                                                                      |
+| `selectedId`                        | —                            | Applied swatch by id. An id no palette has yet applies when its palette arrives. Assigned together with `current`, `selectedId` wins.                                                                                                                                                                                                                                                             |
+| `palettes` _(property)_             | Basic, PICO-8, Game Boy      | `[{ id?, name?, swatches: [{ id?, name?, hex, code? }] }]`. `[]` shows no palettes; `null` brings back the built-ins.                                                                                                                                                                                                                                                                             |
+| `inUse`, `chosen` _(properties)_    | `[]`                         | Marked swatches: an id marks that id in every palette, `{ id, paletteId }` marks one swatch.                                                                                                                                                                                                                                                                                                      |
+| `palette`                           | —                            | The palette tab shown. Assigning one shows it; the person may switch tabs later. `null` returns to `defaultPalette`. To keep one palette, use `only`.                                                                                                                                                                                                                                             |
+| `defaultPalette`                    | first                        | Starting palette, used until `palette` is assigned or the person switches tab.                                                                                                                                                                                                                                                                                                                    |
 | `only`                              | —                            | Lock to one view, with no tabs: `all`, `rgb`, `lab`, `cmyk`, `okhsl`, `mixer` or a palette id.                                                                                                                                                                                                                                                                                                    |
-| `showTabs`                          | `true`                       | `false` hides the tab row. The palette then comes from `palette`.                                                                                                                                                                                                                                                                                                                                 |
+| `showTabs`                          | `true`                       | `false` hides the tab row; the palette shown then comes from `palette`.                                                                                                                                                                                                                                                                                                                           |
 | `heading`, `showHeading`            | view name, `true`            | Title text, or hide the title.                                                                                                                                                                                                                                                                                                                                                                    |
 | `showHex`, `showName`               | `true`                       | Hex field and color name.                                                                                                                                                                                                                                                                                                                                                                         |
 | `nameSource`                        | `xkcd`                       | Name for colors that aren't swatches: `xkcd`, `palettes` or `none`. With `none`, no "≈" name appears.                                                                                                                                                                                                                                                                                             |
@@ -99,7 +105,7 @@ Every option can be set as an attribute (kebab-case) or a property (camelCase). 
 | `eyedropper`                        | `false`                      | Shows a pipette button that fires `eyedropper`.                                                                                                                                                                                                                                                                                                                                                   |
 | `showSearch`                        | `true`                       | Name and code search.                                                                                                                                                                                                                                                                                                                                                                             |
 | `sortOptions`                       | `default name hue sat light` | Sort buttons in display order. Entries can also be `{ id, label, compare(a, b) }`.                                                                                                                                                                                                                                                                                                                |
-| `defaultSort`                       | `default`                    | Starting sort. Prefix `-` for descending, e.g. `-light`. `default` is the palette's own order.                                                                                                                                                                                                                                                                                                    |
+| `defaultSort`                       | `default`                    | Starting sort, used until `sort` is assigned or the person picks one. Prefix `-` for descending, e.g. `-light`. `default` is the palette's own order.                                                                                                                                                                                                                                             |
 | `filterOptions`                     | `hue sat light`              | "Similar" filter buttons. `[]` hides the row.                                                                                                                                                                                                                                                                                                                                                     |
 | `similarMode`                       | `filter`                     | `filter` hides non-matching swatches; `fade` keeps them in place, dimmed.                                                                                                                                                                                                                                                                                                                         |
 | `defaultSimilar`                    | none                         | Similar buttons switched on at start: any of `hue`, `sat`, `light` (attribute: `default-similar="hue light"`).                                                                                                                                                                                                                                                                                    |
@@ -111,7 +117,7 @@ Every option can be set as an attribute (kebab-case) or a property (camelCase). 
 | `inUseMode`                         | `edit`                       | `edit` (marks + toggle), `show` (marks only) or `off`.                                                                                                                                                                                                                                                                                                                                            |
 | `modelOptions`                      | `lab rgb cmyk okhsl`         | Slider sets. One set shows no switcher; `[]` or `none` shows no sliders.                                                                                                                                                                                                                                                                                                                          |
 | `defaultModel`                      | `rgb`                        | Starting slider set.                                                                                                                                                                                                                                                                                                                                                                              |
-| `strings` _(property)_              | English                      | Replaces any visible or ARIA text. Keys are in `DEFAULT_STRINGS`; the Mixer's keys start with `mixer_` (for example `mixer_lightness`, `mixer_corner`).                                                                                                                                                                                                                                           |
+| `strings` _(property)_              | English                      | Replaces any visible or ARIA text; unset keys keep the English default. Keys are typed as `PickerStrings` (defaults in `DEFAULT_STRINGS`); the Mixer adds keys starting with `mixer_`. Each slider label is its own key, e.g. `ch_rgb_g` or `ch_okhsl_l`.                                                                                                                                         |
 | `theme`                             | `auto`                       | `auto` follows the page's `prefers-color-scheme`; `dark` or `light` fixes it. On a dark page that does not declare a dark color scheme, set `theme="dark"`.                                                                                                                                                                                                                                       |
 | `accent`                            | `#4C8DFF`                    | Accent color (or `--ppp-accent`). A hex accent also sets a readable `--ppp-on-accent`.                                                                                                                                                                                                                                                                                                            |
 | `shape`, `mixMode`, `lightnessBias` | `triangle`, `light`, `100`   | Mixer add-on settings.                                                                                                                                                                                                                                                                                                                                                                            |
@@ -119,11 +125,13 @@ Every option can be set as an attribute (kebab-case) or a property (camelCase). 
 
 An option given a value it does not know (for example `similar-mode="blur"`) behaves as its default and logs one console warning.
 
+**Current values.** `current`, `selectedId`, `palette`, `sort`, `similar`, `tolerance` and `model` are what the person has chosen. Read them at any time; assign one to change it (no event fires), or assign `null` to hand it back to its `default*` option. A `default*` option changes only a setting that nobody has assigned or changed yet.
+
 Search matches names and numbers (`01` also finds `1`). Results are ranked: exact number first, then numbers that start with what was typed, then everything else — the chosen sort order is kept inside each group.
 
 ## Events
 
-All events are `CustomEvent`s that bubble and are `composed`.
+All events are `CustomEvent`s that bubble and are `composed`, except `cancel`, which does not bubble: listen for it on the picker.
 
 | Event                      | `detail`                                     | When                                                                                                                                                                                                                                                                                                                  |
 | -------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -139,7 +147,7 @@ All events are `CustomEvent`s that bubble and are `composed`.
 | `similarchange`            | `{ similar, tolerance }`                     | A Similar button was toggled, Clear turned them off, or the tolerance slider was released. `similar` is in `defaultSimilar` form, e.g. `['hue', 'light']`.                                                                                                                                                            |
 | `lockchange`               | `{ lockCorners, lockPosition }`              | Mixer lock buttons                                                                                                                                                                                                                                                                                                    |
 
-**Inside a `<dialog>`:** the picker's `cancel` event bubbles and is composed, so a listener for the dialog's own `cancel` event also receives it (with `event.target` set to the picker); check `e.target === dialog` there. Escape inside the picker is not swallowed, so the dialog closes as usual; the one exception is Escape in a search field with text, which only clears the text.
+**Inside a `<dialog>`:** the picker's `cancel` event does not bubble, so it never reaches the dialog's own `cancel` listener. Escape inside the picker is not swallowed, so the dialog closes as usual; the one exception is Escape in a search field with text, which only clears the text.
 
 `id` and `paletteId` are `null` for a color picked freely (field, sliders, hex). A typed or slid color that exactly matches a swatch keeps that swatch's id.
 
@@ -178,13 +186,13 @@ CSS variables you can set on the element to adjust either theme: `--ppp-bg`, `--
 
 ## Remembering the user's sort and Similar buttons
 
-The read-only properties `sort`, `similar` and `tolerance` give the current choice at any time.
+`sort`, `similar` and `tolerance` give the current choice at any time, and can be assigned to restore it.
 
 ```js
 const saved = JSON.parse(localStorage.getItem("pickerView") || "{}");
-if (saved.sort) picker.defaultSort = saved.sort;
-if (saved.similar) picker.defaultSimilar = saved.similar;
-if (saved.tolerance) picker.defaultTolerance = saved.tolerance;
+if (saved.sort) picker.sort = saved.sort;
+if (saved.similar) picker.similar = saved.similar;
+if (saved.tolerance) picker.tolerance = saved.tolerance;
 const save = () =>
   localStorage.setItem("pickerView", JSON.stringify({ sort: picker.sort, similar: picker.similar, tolerance: picker.tolerance }));
 picker.addEventListener("sortchange", save);
@@ -198,6 +206,8 @@ picker.addEventListener("similarchange", save);
 ```jsx
 <pica-pica-picker current={color} palettes={palettes} confirm={false} oncommit={(e) => setColor(e.detail.hex)} />
 ```
+
+For TypeScript, `import type {} from "pica-pica-picker/react"` once to type the tag, its properties and its `on<event>` handlers (event props are lower case, as React 19 passes them on: `oncommit`, `onpreview`).
 
 In React 18, use a `ref`: set `el.palettes` and call `el.addEventListener('commit', …)` in an effect.
 

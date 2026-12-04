@@ -2,11 +2,39 @@
 
 All notable changes to `pica-pica-picker`. Versions follow [semantic versioning](https://semver.org/); before 1.0, a minor version may change the API.
 
-## Unreleased
+## 0.9.0 — 2026-12-04
+
+The picker now holds its settings like a native form control. **This release changes the API**; [docs/migrating-to-0.9.md](docs/migrating-to-0.9.md) lists every change and what to do.
+
+### Changed
+
+- An attribute and its property are one value: whichever was written last wins, and removing the attribute or assigning `undefined` restores the default. The picker no longer writes `theme` or `touch` attributes on itself; style it with `:state(dark)`, `:state(light)` and `:state(touch)`.
+- `current`, `selectedId`, `palette`, `sort`, `similar`, `tolerance` and `model` behave like `<input>.value`: assigning one applies it and fires no event, the person may change it later, and `null` hands it back to its `default*` option. `sort`, `similar` and `tolerance` can now be assigned. A `default*` option no longer overrides what the person has chosen.
+- `palette` no longer locks the tab: the person can switch palettes. Use `only` to keep one.
+- `palettes = []` shows no palettes; `null` brings back the built-ins.
+- `inUse` and `chosen` also accept `{ id, paletteId }` to mark one palette's swatch, and a swatch the person marks is reported that way.
+- When `selectedId` and `current` are assigned together, `selectedId` wins, in either order. An id no palette has yet applies when its palette arrives.
+- `cancel` no longer bubbles; listen for it on the picker.
+- Each slider label is its own `strings` key (`ch_rgb_g`, `ch_okhsl_l`…). The packed 0.8 keys (`ch_rgb: "R|G|B"`) still work with a warning until 0.10.
+- The XKCD colour names load on their own the first time a picker shows names, so pages that never show them no longer download them.
+- `rgbToHex` throws a `TypeError` unless it is given three channels.
+
+### Removed
+
+- The `Mixer` export and `registerMixer`. `import "pica-pica-picker/mixer"` still adds the Mixer tab.
+
+### Added
+
+- `updateComplete`: resolves once the picker's DOM shows every change made so far.
+- `namesReady`: resolves once colour names can be shown. `pica-pica-picker/xkcd` bundles the names instead of loading them later.
+- Minified bundles for CDNs in `dist/` (`dist/index.min.js`, `dist/mixer.min.js`).
+- `custom-elements.json`, for editor completion of the tag's attributes, properties, events and CSS variables.
+- TypeScript: `PickerStrings` types every `strings` key; `pica-pica-picker/react` types the tag for React 19; `ResolvedSwatch` has `okhsl`; `id` and `name` are optional on palettes and swatches.
 
 ### Fixed
 
 - At 300 px and narrower, the OK and Cancel buttons move to their own line, so the compare readouts are never cut off, whatever the font.
+- Moving a slider while the picker redraws for another reason no longer undoes the move.
 
 ## 0.8.0 — 2026-12-04
 

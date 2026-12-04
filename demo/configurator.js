@@ -3,8 +3,9 @@
 import { BASIC, PICO8, GAMEBOY, DEFAULT_STRINGS } from "../src/index.js";
 
 const TAG = "pica-pica-picker";
-// The release the generated code loads from the CDN; keep in step with package.json.
-const CDN = "https://cdn.jsdelivr.net/npm/pica-pica-picker@0.8.0/src/";
+// The release the generated code loads from the CDN, as minified bundles (tests/snippets.spec.mjs keeps it
+// in step with package.json).
+const CDN = "https://cdn.jsdelivr.net/npm/pica-pica-picker@0.9.0/dist/";
 
 /* ---------- demo palettes ---------- */
 
@@ -575,8 +576,8 @@ function codeFor() {
   const js = [];
   // Runs as pasted in a plain page: the import map resolves the package names from the CDN.
   // With a bundler, drop the import map; the imports stay the same.
-  const map = { "pica-pica-picker": CDN + "index.js" };
-  if (state.mixer) map["pica-pica-picker/mixer"] = CDN + "mixer.js";
+  const map = { "pica-pica-picker": CDN + "index.min.js" };
+  if (state.mixer) map["pica-pica-picker/mixer"] = CDN + "mixer.min.js";
   const importMap = [
     '<script type="importmap">',
     "  " + JSON.stringify({ imports: map }, null, 2).replace(/\n/g, "\n  "),

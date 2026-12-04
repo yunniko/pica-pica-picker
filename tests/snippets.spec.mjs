@@ -3,11 +3,15 @@
 import { test, expect } from "./helpers/test.mjs";
 import { readFileSync } from "node:fs";
 
-const CDN = /^https:\/\/cdn\.jsdelivr\.net\/npm\/pica-pica-picker@[^/]+\/src\/(.+)$/;
+// The snippets load dist/ bundles. With PPP_DIST=1 (scripts/e2e-dist.mjs) the built dist/ answers; otherwise
+// each bundle is answered by its source entry, so the source run needs no build.
+const CDN = /^https:\/\/cdn\.jsdelivr\.net\/npm\/pica-pica-picker@[^/]+\/((?:src|dist)\/.+)$/;
 const serveCdnFromCheckout = (page) =>
   page.route(CDN, (route) => {
-    const file = route.request().url().match(CDN)[1];
-    route.fulfill({ contentType: "text/javascript", body: readFileSync(new URL("../src/" + file, import.meta.url)) });
+    let file = route.request().url().match(CDN)[1];
+    // A bundle and the modules its source entry imports, which resolve under dist/ too, come from src/.
+    if (!process.env.PPP_DIST) file = file.replace(/^dist\/(.+?)(\.min)?\.js$/, "src/$1.js");
+    route.fulfill({ contentType: "text/javascript", body: readFileSync(new URL("../" + file, import.meta.url)) });
   });
 
 async function runInBlankPage(page, html) {
@@ -40,10 +44,14 @@ for (const set of ["threads", "pico8", "custom"])
     expect(n).toBeGreaterThan(0);
   });
 
-test("the README and the configurator load the version in package.json", async () => {
+test("the README and the configurator load the dist/ bundles of the version in package.json", async () => {
   const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   const conf = readFileSync(new URL("../demo/configurator.js", import.meta.url), "utf8");
-  for (const v of [...readme.matchAll(/pica-pica-picker@([\d.]+)/g), ...conf.matchAll(/pica-pica-picker@([\d.]+)/g)].map((m) => m[1]))
-    expect(v).toBe(version);
+  const links = [...readme.matchAll(/pica-pica-picker@([\d.]+)\/(\S*)/g), ...conf.matchAll(/pica-pica-picker@([\d.]+)\/(\S*)/g)];
+  expect(links.length).toBeGreaterThan(0);
+  for (const [link, v, path] of links) {
+    expect(v, link).toBe(version);
+    expect(path, link).toMatch(/^dist\//);
+  }
 });
