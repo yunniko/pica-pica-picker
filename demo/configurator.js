@@ -4,7 +4,7 @@ import { BASIC, PICO8, GAMEBOY, DEFAULT_STRINGS } from "../src/index.js";
 
 const TAG = "pica-pica-picker";
 // The release the generated code loads from the CDN; keep in step with package.json.
-const CDN = "https://cdn.jsdelivr.net/npm/pica-pica-picker@0.7.1/src/";
+const CDN = "https://cdn.jsdelivr.net/npm/pica-pica-picker@0.8.0/src/";
 
 /* ---------- demo palettes ---------- */
 

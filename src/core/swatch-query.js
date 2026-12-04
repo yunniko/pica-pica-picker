@@ -122,6 +122,9 @@ export function matchSwatches(swatches, o) {
   return { set: out, hits, active: !!(q || fH || fS || fL), anyFilter: !!(fH || fS || fL), q };
 }
 
+/** One collator for name sorts: same order as `localeCompare`, without building one per comparison. */
+const NAMES = new Intl.Collator();
+
 /**
  * Sort a palette's swatches. Ties keep palette order; dir -1 reverses everything.
  * @param {NormSwatch[]} swatches
@@ -132,23 +135,26 @@ export function matchSwatches(swatches, o) {
  */
 export function sortSwatches(swatches, key, dir, grey, custom) {
   const list = swatches.slice();
-  const hueKey = (/** @type {NormSwatch} */ c) => (c.C < grey ? 400 + c.L : c.h);
   if (custom && custom.compare) {
     const cmp = custom.compare;
     list.sort((a, b) => (cmp(a, b) || a.index - b.index) * dir);
-  } else if (key !== "default" || dir === -1)
-    list.sort((a, b) => {
-      const d =
-        key === "default"
-          ? a.index - b.index
-          : key === "name"
-            ? a.name.localeCompare(b.name)
-            : key === "hue"
-              ? hueKey(a) - hueKey(b)
-              : key === "sat"
-                ? a.C - b.C
-                : a.L - b.L;
-      return (d || a.index - b.index) * dir;
-    });
+  } else if (key === "name") list.sort((a, b) => (NAMES.compare(a.name, b.name) || a.index - b.index) * dir);
+  else if (key !== "default" || dir === -1) {
+    // numeric keys are computed once per swatch, not once per comparison; ties keep palette order
+    /** @type {(c: NormSwatch) => number} */
+    const keyOf =
+      key === "hue" ? (c) => (c.C < grey ? 400 + c.L : c.h) : key === "sat" ? (c) => c.C : key === "light" ? (c) => c.L : () => 0;
+    const n = list.length,
+      k = new Float64Array(n),
+      at = new Float64Array(n),
+      order = new Uint32Array(n);
+    for (let i = 0; i < n; i++) {
+      k[i] = keyOf(list[i]);
+      at[i] = list[i].index;
+      order[i] = i;
+    }
+    order.sort((i, j) => (k[i] - k[j] || at[i] - at[j]) * dir);
+    return Array.from(order, (i) => list[i]);
+  }
   return list;
 }

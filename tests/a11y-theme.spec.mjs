@@ -4,30 +4,30 @@ import { P, openFixture, mount, events, shadow } from "./helpers/picker.mjs";
 
 test.beforeEach(async ({ page }) => openFixture(page));
 
-/** A custom property's computed value on the picker. */
+/** A custom property's computed value on the picker (polled: a media change restyles asynchronously). */
 const token = (page, name) => page.locator(P).evaluate((el, n) => getComputedStyle(el).getPropertyValue(n).trim(), name);
 
 test.describe("theme", () => {
   test("auto follows the colour scheme; dark and light fix it; the property reflects", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await mount(page);
-    expect(await token(page, "--ppp-bg")).toBe("#FFFFFF");
+    await expect.poll(() => token(page, "--ppp-bg")).toBe("#FFFFFF");
     await page.emulateMedia({ colorScheme: "dark" });
-    expect(await token(page, "--ppp-bg")).toBe("#26272D");
+    await expect.poll(() => token(page, "--ppp-bg")).toBe("#26272D");
     await page.locator(P).evaluate((el) => (el.theme = "light"));
     await expect(page.locator(P)).toHaveAttribute("theme", "light");
-    expect(await token(page, "--ppp-bg")).toBe("#FFFFFF");
+    await expect.poll(() => token(page, "--ppp-bg")).toBe("#FFFFFF");
     await page.emulateMedia({ colorScheme: "light" });
     await page.locator(P).evaluate((el) => el.setAttribute("theme", "dark"));
     expect(await page.locator(P).evaluate((el) => el.theme)).toBe("dark");
-    expect(await token(page, "--ppp-bg")).toBe("#26272D");
+    await expect.poll(() => token(page, "--ppp-bg")).toBe("#26272D");
   });
 
   test("a hex accent gets a readable on-accent colour; unsetting it keeps the host's own tokens", async ({ page }) => {
     await mount(page, { accent: "#FFE000" });
-    expect(await token(page, "--ppp-on-accent")).toBe("#0B1020");
+    await expect.poll(() => token(page, "--ppp-on-accent")).toBe("#0B1020");
     await page.locator(P).evaluate((el) => (el.accent = "#1E3A8A"));
-    expect(await token(page, "--ppp-on-accent")).toBe("#FFFFFF");
+    await expect.poll(() => token(page, "--ppp-on-accent")).toBe("#FFFFFF");
     await page.locator(P).evaluate((el) => (el.accent = null));
     expect(await page.locator(P).evaluate((el) => el.style.getPropertyValue("--ppp-accent"))).toBe("");
     // a token the host set inline itself survives an accent that was never set

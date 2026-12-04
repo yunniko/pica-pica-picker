@@ -232,3 +232,34 @@ test("colour names: nearest xkcd name, and swatch names with their palette", () 
   assert.equal(nearestSwatchName("#B02020", pals), "Brick · P1");
   assert.equal(nearestSwatchName("#B02020", pals.slice(0, 1)), "Brick");
 });
+
+test("nearest swatch name: precomputed OKLab on normalised swatches gives the same answer as converting", () => {
+  const rnd = (s) => () => (s = (s * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
+  const r = rnd(7),
+    hex = () =>
+      "#" +
+      Array.from({ length: 3 }, () =>
+        Math.floor(r() * 256)
+          .toString(16)
+          .padStart(2, "0")
+      )
+        .join("")
+        .toUpperCase();
+  const raw = [{ id: "x", name: "X", swatches: Array.from({ length: 300 }, (_, i) => ({ name: "s" + i, hex: hex() })) }];
+  const norm = normalizePalettes(raw);
+  for (let i = 0; i < 50; i++) {
+    const q = hex();
+    assert.equal(nearestSwatchName(q, norm), nearestSwatchName(q, raw));
+  }
+});
+
+test("swatch by hex: the first swatch with a repeated hex wins, through the per-palette map", () => {
+  const [p] = normalizePalettes([
+    pal("d", [
+      { id: "one", hex: "#123456" },
+      { id: "two", hex: "#123456" },
+    ]),
+  ]);
+  assert.equal(swatchByHex([p], p, "#123456")?.id, "one");
+  assert.equal(swatchByHex([p], p, "#123456"), swatchByHex([p], p, "#123456"));
+});

@@ -272,7 +272,7 @@ test.describe("layout", () => {
 });
 
 test.describe("performance", () => {
-  test("3000 swatches: typing in search stays fast and cells are reused", async ({ page, browserName }, testInfo) => {
+  test("3000 swatches: typing in search stays fast and cells are reused", async ({ page }, testInfo) => {
     await mount(page, {}, { palettes: "big3000" });
     const before = await page.evaluate(() => {
       window.__cells = new Set(document.getElementById("p").shadowRoot.querySelectorAll(".cell"));
@@ -290,16 +290,81 @@ test.describe("performance", () => {
       }
       return (performance.now() - t0) / 6;
     });
+    // time is recorded, not asserted (D018): the counts below are what the windowed grid guarantees
     testInfo.annotations.push({ type: "ms per keystroke", description: ms.toFixed(1) });
-    // The budget was calibrated in Chromium; Firefox and WebKit measured 41-57 ms and get their own budgets
-    // when the windowed grid (D012) lands. Until then their time is recorded, not asserted.
-    // eslint-disable-next-line playwright/no-conditional-in-test, playwright/no-conditional-expect
-    if (browserName === "chromium") expect(ms).toBeLessThan(40);
     // back at the empty query, every cell on screen is one that was there before: pooled, not rebuilt
     const reused = await page.evaluate(() =>
       [...document.getElementById("p").shadowRoot.querySelectorAll(".cell")].every((c) => window.__cells.has(c))
     );
     expect(reused).toBe(true);
+  });
+});
+
+test.describe("performance at 10,000 swatches (D012, D018)", () => {
+  test("node count and the work of a sort or an option change follow the window, not the palette", async ({ page }, testInfo) => {
+    await mount(page, {}, { palettes: "big10000" });
+    const r = await page.evaluate(async () => {
+      const el = document.getElementById("p"),
+        sr = el.shadowRoot,
+        frame = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+      let n = 0;
+      const mo = new MutationObserver((l) => (n += l.length));
+      mo.observe(sr, { subtree: true, childList: true, attributes: true, characterData: true });
+      const sorts = [],
+        ms = [];
+      for (const b of sr.querySelectorAll("[data-act=sort]")) {
+        n = 0;
+        const t = performance.now();
+        b.click();
+        el.getBoundingClientRect();
+        ms.push(performance.now() - t);
+        await frame();
+        sorts.push(n);
+      }
+      n = 0;
+      el.heading = "Threads";
+      await frame();
+      const option = n;
+      mo.disconnect();
+      return { sorts, ms, option, nodes: sr.querySelectorAll("*").length, cells: sr.querySelectorAll(".cell").length };
+    });
+    testInfo.annotations.push({ type: "ms per sort", description: r.ms.map((x) => x.toFixed(0)).join(", ") });
+    // measured 2026-12-04: 303 nodes, 168 cells, 1,000–1,320 mutations per sort, 28 per option change
+    expect(r.nodes).toBeLessThan(400);
+    for (const m of r.sorts) expect(m).toBeLessThan(r.cells * 10);
+    expect(r.option).toBeLessThan(60);
+  });
+
+  test("pickers that are removed are collected", async ({ page, browserName }) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- heap measurement needs the Chromium DevTools protocol
+    test.skip(browserName !== "chromium", "Chromium only");
+    const cdp = await page.context().newCDPSession(page);
+    const heap = async () => {
+      await cdp.send("HeapProfiler.collectGarbage");
+      await cdp.send("HeapProfiler.collectGarbage");
+      return (await cdp.send("Runtime.getHeapUsage")).usedSize / 1e6;
+    };
+    const cycle = (n) =>
+      page.evaluate(async (n) => {
+        const frame = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+        for (let i = 0; i < n; i++) {
+          const el = document.createElement("pica-pica-picker");
+          el.palettes = [window.palettes.big(10000)];
+          document.body.appendChild(el);
+          await frame();
+          el.shadowRoot.querySelector("[data-act=tab-mixer]").click();
+          await frame();
+          el.shadowRoot.querySelectorAll("[data-act=sort]")[2].click();
+          await frame();
+          el.remove();
+          await frame();
+        }
+      }, n);
+    await cycle(3); // first use builds the shared tables (names, gamut)
+    const before = await heap();
+    await cycle(10);
+    // measured 2026-12-04: no growth over ten cycles; one retained picker would be several MB
+    expect(await heap()).toBeLessThan(before + 1);
   });
 });
 

@@ -107,6 +107,23 @@ export function normalizePalettes(src) {
   });
 }
 
+/** @type {WeakMap<NormPalette, Map<string, NormSwatch>>} */
+const BY_HEX = new WeakMap();
+/**
+ * The first swatch with this hex in one palette, through a map built once per normalised palette.
+ * @param {NormPalette} p
+ * @param {string} hex
+ */
+function inPalette(p, hex) {
+  let m = BY_HEX.get(p);
+  if (!m) {
+    m = new Map();
+    for (const c of p.swatches) if (!m.has(c.hex)) m.set(c.hex, c);
+    BY_HEX.set(p, m);
+  }
+  return m.get(hex) || null;
+}
+
 /**
  * The swatch with this hex: the active palette first, then the others in order.
  * @param {NormPalette[]} all
@@ -115,10 +132,10 @@ export function normalizePalettes(src) {
  * @returns {NormSwatch | null}
  */
 export function swatchByHex(all, active, hex) {
-  const act = active.swatches.find((c) => c.hex === hex);
+  const act = inPalette(active, hex);
   if (act) return act;
   for (const p of all) {
-    const c = p.swatches.find((x) => x.hex === hex);
+    const c = inPalette(p, hex);
     if (c) return c;
   }
   return null;

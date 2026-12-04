@@ -20,7 +20,7 @@ A compact color picker web component, `<pica-pica-picker>`, for pixel-art tools.
 <pica-pica-picker id="picker" current="#E34234" style="width:300px"></pica-pica-picker>
 <output id="out"></output>
 <script type="module">
-  import "https://cdn.jsdelivr.net/npm/pica-pica-picker@0.7.1/src/index.js"; // registers <pica-pica-picker>
+  import "https://cdn.jsdelivr.net/npm/pica-pica-picker@0.8.0/src/index.js"; // registers <pica-pica-picker>
   const picker = document.getElementById("picker");
   const out = document.getElementById("out");
   picker.addEventListener("preview", (e) => (out.textContent = "trying " + e.detail.hex)); // while choosing
@@ -29,7 +29,7 @@ A compact color picker web component, `<pica-pica-picker>`, for pixel-art tools.
 </script>
 ```
 
-The optional Mixer is `https://cdn.jsdelivr.net/npm/pica-pica-picker@0.7.1/src/mixer.js`.
+The optional Mixer is `https://cdn.jsdelivr.net/npm/pica-pica-picker@0.8.0/src/mixer.js`.
 
 **With npm and a bundler** (Vite, webpack, esbuild…):
 
@@ -111,10 +111,13 @@ Every option can be set as an attribute (kebab-case) or a property (camelCase). 
 | `inUseMode`                         | `edit`                       | `edit` (marks + toggle), `show` (marks only) or `off`.                                                                                                                                                                                                                                                                                                                                            |
 | `modelOptions`                      | `lab rgb cmyk okhsl`         | Slider sets. One set shows no switcher; `[]` or `none` shows no sliders.                                                                                                                                                                                                                                                                                                                          |
 | `defaultModel`                      | `rgb`                        | Starting slider set.                                                                                                                                                                                                                                                                                                                                                                              |
-| `strings` _(property)_              | English                      | Replaces any visible or ARIA text. Keys are in `DEFAULT_STRINGS`.                                                                                                                                                                                                                                                                                                                                 |
-| `accent`                            | `#4C8DFF`                    | Accent color (or `--ppp-accent`).                                                                                                                                                                                                                                                                                                                                                                 |
+| `strings` _(property)_              | English                      | Replaces any visible or ARIA text. Keys are in `DEFAULT_STRINGS`; the Mixer's keys start with `mixer_` (for example `mixer_lightness`, `mixer_corner`).                                                                                                                                                                                                                                           |
+| `theme`                             | `auto`                       | `auto` follows the page's `prefers-color-scheme`; `dark` or `light` fixes it. On a dark page that does not declare a dark color scheme, set `theme="dark"`.                                                                                                                                                                                                                                       |
+| `accent`                            | `#4C8DFF`                    | Accent color (or `--ppp-accent`). A hex accent also sets a readable `--ppp-on-accent`.                                                                                                                                                                                                                                                                                                            |
 | `shape`, `mixMode`, `lightnessBias` | `triangle`, `light`, `100`   | Mixer add-on settings.                                                                                                                                                                                                                                                                                                                                                                            |
-| `lockCorners`, `lockPosition`       | `false`                      | Mixer: hide the corner handles; stop the shape from turning. With position locked, a color set elsewhere shows as a hollow marker where it sits on the wheel (even outside the shape), and the lightness slider takes its lightness.                                                                                                                                                              |
+| `lockCorners`, `lockPosition`       | `false`                      | Mixer: hide the corner handles; stop the shape from turning. With position locked, a color set elsewhere shows as a hollow marker where it sits on the wheel (even outside the shape), and the lightness slider takes its lightness. The shape, lock and mix buttons change the view only; they never pick a color.                                                                               |
+
+An option given a value it does not know (for example `similar-mode="blur"`) behaves as its default and logs one console warning.
 
 Search matches names and numbers (`01` also finds `1`). Results are ranked: exact number first, then numbers that start with what was typed, then everything else — the chosen sort order is kept inside each group.
 
@@ -136,7 +139,7 @@ All events are `CustomEvent`s that bubble and are `composed`.
 | `similarchange`            | `{ similar, tolerance }`                     | A Similar button was toggled, Clear turned them off, or the tolerance slider was released. `similar` is in `defaultSimilar` form, e.g. `['hue', 'light']`.                                                                                                                                                            |
 | `lockchange`               | `{ lockCorners, lockPosition }`              | Mixer lock buttons                                                                                                                                                                                                                                                                                                    |
 
-**Inside a `<dialog>`:** the picker's `cancel` event bubbles and is composed, so a listener for the dialog's own `cancel` event also receives it (with `event.target` set to the picker); check `e.target === dialog` there. While `confirm` is on, or the search field has text, Escape inside the picker is handled by the picker and does not close the dialog; close it from your `cancel` listener if you want that.
+**Inside a `<dialog>`:** the picker's `cancel` event bubbles and is composed, so a listener for the dialog's own `cancel` event also receives it (with `event.target` set to the picker); check `e.target === dialog` there. Escape inside the picker is not swallowed, so the dialog closes as usual; the one exception is Escape in a search field with text, which only clears the text.
 
 `id` and `paletteId` are `null` for a color picked freely (field, sliders, hex). A typed or slid color that exactly matches a swatch keeps that swatch's id.
 
@@ -150,21 +153,28 @@ picker.addEventListener("eyedropper", async () => {
 
 ## Keyboard
 
-| Where                                        | Keys                                                                                        |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Color field (`role="slider"`)                | ←/→ saturation, ↑/↓ brightness by 1%. Hold Shift for 10%. Home/End.                         |
-| Hue bar, every slider                        | Arrows, Home, End (native range inputs)                                                     |
-| Swatch grid (`role="listbox"`, one tab stop) | Arrows move, Home/End, Enter or Space picks                                                 |
-| Anywhere                                     | Escape cancels (when `confirm` is on); in a search field with text it clears the text first |
-| Mixer field                                  | Arrows move the point; PageUp/PageDown turn the ring                                        |
+| Where                                        | Keys                                                                                                                       |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Tabs, sort buttons, Mixer shapes and mixing  | One tab stop per group. Arrows move focus, Enter or Space activates.                                                       |
+| Color field (`role="slider"`)                | ←/→ saturation, ↑/↓ brightness by 1%. Hold Shift for 10%. Home/End.                                                        |
+| Hue bar, every slider                        | Arrows, Home, End (native range inputs)                                                                                    |
+| Swatch grid (`role="listbox"`, one tab stop) | Arrows move, Home/End, Enter or Space picks; Enter on the swatch already picked confirms it                                |
+| Hex field                                    | Enter applies the color and confirms. Text that is not a color stays, marked "Not a color".                                |
+| Anywhere                                     | Ctrl+Enter (⌘+Enter) confirms. Escape cancels (when `confirm` is on); in a search field with text it clears the text first |
+| Mixer field                                  | Arrows move the point; PageUp/PageDown turn the ring                                                                       |
+| Mixer corner handles (`role="slider"`)       | Arrows move that corner; hold Shift for bigger steps                                                                       |
 
 ## Layout
 
-The picker's size doesn't change when the selection, the search or the filters change. The name line, the count and the readouts keep their space, and the grid has a fixed height (`--ppp-grid-height`) and scrolls inside itself. Grid cells are built once per palette and then only updated. Order, visibility and marks change in place, which keeps thousands of swatches smooth.
+The picker's size doesn't change when the selection, the search or the filters change. The name line, the count and the readouts keep their space, and the grid has a fixed height (`--ppp-grid-height`) and scrolls inside itself. The grid only builds the rows in view and reuses their cells as you scroll, sort or search, so a palette of 10,000 swatches keeps about 300 elements in the picker. Option changes update only the part of the picker they affect.
+
+Minimum width: 240 px, or 300 px with `touch`.
 
 ## Theming
 
-CSS variables you can set: `--ppp-bg`, `--ppp-bg-sunken`, `--ppp-border`, `--ppp-button`, `--ppp-text`, `--ppp-muted`, `--ppp-accent`, `--ppp-on-accent`, `--ppp-warn`, `--ppp-focus`, `--ppp-control-size`, `--ppp-cell-size`, `--ppp-touch-size`, `--ppp-grid-height`.
+The picker has a dark and a light theme, chosen by `theme` (`auto` by default, following `prefers-color-scheme`). Both meet WCAG AA contrast for text (4.5:1) and controls (3:1). In Windows high-contrast (forced colors) mode, swatches and color surfaces keep their real colors.
+
+CSS variables you can set on the element to adjust either theme: `--ppp-bg`, `--ppp-bg-sunken`, `--ppp-button`, `--ppp-button-text`, `--ppp-border`, `--ppp-rule`, `--ppp-selected`, `--ppp-text`, `--ppp-muted`, `--ppp-accent`, `--ppp-on-accent`, `--ppp-warn`, `--ppp-cell-edge`, `--ppp-focus`, `--ppp-control-size`, `--ppp-cell-size`, `--ppp-touch-size`, `--ppp-grid-height`.
 
 ## Remembering the user's sort and Similar buttons
 

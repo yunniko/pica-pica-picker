@@ -4,6 +4,8 @@ import { OPTIONS, parseAttribute, coerceProperty } from "../core/options.js";
 export class OptionStore {
   /** @type {Record<string, unknown>} */
   #set = {};
+  /** The last attribute text parsed per option, so list and JSON attributes are parsed once per change. @type {Map<string, { raw: string, v: unknown }>} */
+  #parsed = new Map();
 
   /** @param {HTMLElement} el */
   constructor(el) {
@@ -18,7 +20,12 @@ export class OptionStore {
     const [attr, type, def] = OPTIONS[name];
     if (Object.prototype.hasOwnProperty.call(this.#set, name)) return this.#set[name];
     const raw = this.el.getAttribute(attr);
-    return raw == null ? def : parseAttribute(type, raw, def);
+    if (raw == null) return def;
+    const memo = this.#parsed.get(name);
+    if (memo && memo.raw === raw) return memo.v;
+    const v = parseAttribute(type, raw, def);
+    this.#parsed.set(name, { raw, v });
+    return v;
   }
 
   /**

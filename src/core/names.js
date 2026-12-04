@@ -35,10 +35,30 @@ export function nearestXkcd(hex) {
   return best;
 }
 
+/** @type {WeakMap<object, Oklab>} */
+const LAB = new WeakMap();
+/**
+ * A swatch's OKLab, from the OKLCH its palette normalisation already computed (cached per swatch).
+ * @param {{ hex: string, L?: number, C?: number, h?: number }} c
+ * @returns {Oklab}
+ */
+function labOf(c) {
+  let lab = LAB.get(c);
+  if (!lab) {
+    if (c.L == null || c.C == null || c.h == null) lab = hexToOklab(c.hex);
+    else {
+      const r = (c.h * Math.PI) / 180;
+      lab = { L: c.L, a: c.C * Math.cos(r), b: c.C * Math.sin(r) };
+    }
+    LAB.set(c, lab);
+  }
+  return lab;
+}
+
 /**
  * Nearest swatch name across palettes; with more than one palette the palette name is appended.
  * @param {string} hex normalised "#RRGGBB"
- * @param {{ name: string, swatches: { name: string, hex: string }[] }[]} palettes
+ * @param {{ name: string, swatches: { name: string, hex: string, L?: number, C?: number, h?: number }[] }[]} palettes
  * @returns {string}
  */
 export function nearestSwatchName(hex, palettes) {
@@ -48,7 +68,7 @@ export function nearestSwatchName(hex, palettes) {
     bd = Infinity;
   for (const p of palettes)
     for (const c of p.swatches) {
-      const d = oklabDistance2(a, hexToOklab(c.hex));
+      const d = oklabDistance2(a, labOf(c));
       if (d < bd) {
         bd = d;
         best = c.name + (many ? " · " + p.name : "");
