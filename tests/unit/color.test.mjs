@@ -18,6 +18,11 @@ test("hexToRgb reads short hex and names the bad input", () => {
   assert.throws(() => C.hexToRgb(null), TypeError);
 });
 
+test("rgbToHex needs exactly three channels", () => {
+  for (const bad of [[1, 2], [1, 2, 3, 4], [], "#123456", null, undefined])
+    assert.throws(() => C.rgbToHex(bad), TypeError, JSON.stringify(bad));
+});
+
 test("rgbToHex clamps and treats non-numbers as 0", () => {
   assert.equal(C.rgbToHex([300, -5, 127.6]), "#FF0080");
   assert.equal(C.rgbToHex([NaN, 0, Infinity]), "#000000");

@@ -9,3 +9,4 @@ src/xkcd.js
 src/icons.js
 src/mixer/icons.js
 dist/
+custom-elements.json

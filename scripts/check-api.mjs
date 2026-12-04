@@ -3,16 +3,20 @@
 // 2. <pica-pica-picker>: the element's public members (class members, the OPTIONS accessors and the
 //    current values installed on its prototype)
 //    equal the members of the declared PicaPicaPicker class.
+// 3. The declared PickerStrings keys equal DEFAULT_STRINGS, and the Mixer's augmentation equals MIXER_STRINGS.
 // Run: npm run check:api. Exits 1 and lists each difference.
 import ts from "typescript";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { OPTIONS } from "../src/core/options.js";
 import { CURRENT_VALUES } from "../src/view/current-values.js";
+import { DEFAULT_STRINGS } from "../src/core/strings.js";
+import { MIXER_STRINGS } from "../src/mixer/strings.js";
 
 const root = resolve(import.meta.dirname, "..");
 const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
-const entries = Object.entries(pkg.exports).filter(([, v]) => typeof v === "object");
+// Types-only entries ("./react") have no runtime module to compare.
+const entries = Object.entries(pkg.exports).filter(([, v]) => typeof v === "object" && v.default);
 
 const files = entries.flatMap(([, v]) => [resolve(root, v.default), resolve(root, v.types)]);
 const program = ts.createProgram(files, {
@@ -83,8 +87,26 @@ const code = new Set(
 const decl = new Set([...classMembers("index.d.ts", "PicaPicaPicker")].filter((n) => !TYPING_ONLY.has(n)));
 diff("PicaPicaPicker", code, decl);
 
+/** Member names of every `interface <name>` in a declaration file, including module augmentations. */
+function interfaceMembers(file, name) {
+  const sf =
+    program.getSourceFile(resolve(root, file)) ??
+    ts.createSourceFile(file, readFileSync(resolve(root, file), "utf8"), ts.ScriptTarget.ES2022);
+  const out = new Set();
+  const visit = (n) => {
+    if (ts.isInterfaceDeclaration(n) && n.name.text === name) for (const m of n.members) if (m.name) out.add(m.name.getText(sf));
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return out;
+}
+diff("PickerStrings", new Set(Object.keys(DEFAULT_STRINGS)), interfaceMembers("index.d.ts", "PickerStrings"));
+diff("PickerStrings (Mixer)", new Set(Object.keys(MIXER_STRINGS)), interfaceMembers("mixer.d.ts", "PickerStrings"));
+
 if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log(`API matches its declarations: ${entries.length} entries, ${code.size} element members.`);
+console.log(
+  `API matches its declarations: ${entries.length} entries, ${code.size} element members, ${Object.keys(DEFAULT_STRINGS).length} + ${Object.keys(MIXER_STRINGS).length} string keys.`
+);

@@ -6,3 +6,4 @@ GOALS.md
 docs/goals-archive.md
 *.tgz
 dist/
+custom-elements.json

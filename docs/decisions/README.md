@@ -16,4 +16,5 @@
 - D014 — The Mixer extension point is withdrawn; the Mixer talks to a narrow host — active
 - D015 — Colours are tokens; dark, light and auto themes; forced colours honoured — active
 - D016 — Roving keyboard groups, Escape not swallowed, one warning per host mistake — active
+- D017 — Typed string keys, generated element manifest, types-only React subpath — active
 - D018 — Testing: unit per pure module, seeded fuzz, three browser engines — active

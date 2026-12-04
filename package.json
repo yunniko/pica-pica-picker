@@ -6,6 +6,7 @@
   "main": "./src/index.js",
   "module": "./src/index.js",
   "types": "./index.d.ts",
+  "customElements": "custom-elements.json",
   "unpkg": "./dist/index.min.js",
   "jsdelivr": "./dist/index.min.js",
   "exports": {
@@ -29,6 +30,9 @@
       "types": "./xkcd.d.ts",
       "default": "./src/xkcd-names.js"
     },
+    "./react": {
+      "types": "./react.d.ts"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -39,6 +43,8 @@
     "color.d.ts",
     "palettes.d.ts",
     "xkcd.d.ts",
+    "react.d.ts",
+    "custom-elements.json",
     "CHANGELOG.md",
     "README.md",
     "LICENSE",
@@ -69,13 +75,22 @@
     "build": "node scripts/build.mjs --size",
     "gen": "node scripts/gen-icons.mjs && node scripts/gen-xkcd.mjs",
     "check:gen": "node scripts/gen-icons.mjs --check && node scripts/gen-xkcd.mjs --check",
-    "prepack": "node scripts/build.mjs"
+    "prepack": "node scripts/build.mjs && node scripts/gen-cem.mjs"
+  },
+  "peerDependencies": {
+    "@types/react": ">=19"
+  },
+  "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",
     "@eslint/js": "9.39.5",
     "@iconify-json/andrsrxn": "1.2.6",
     "@playwright/test": "^1.48.0",
+    "@types/react": "19.3.3",
     "color-name-lists": "3.34.0",
     "esbuild": "0.28.2",
     "eslint": "9.39.5",

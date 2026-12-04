@@ -3,7 +3,7 @@
 // by the update functions, never here. `mount` wires what a fresh copy of the region needs.
 import { html, ico } from "./html.js";
 import { attachGrid } from "./grid.js";
-import { fmt } from "../core/strings.js";
+import { fmt, channelLabels } from "../core/strings.js";
 import { CHANNELS } from "../core/color-models.js";
 import { registry, hostFor } from "./context.js";
 
@@ -119,8 +119,8 @@ export function allPanel(ctx) {
   return {
     sig,
     markup: () => {
-      const labels = model ? ctx.t("ch_" + model).split("|") : [];
       const short = (model && CHANNELS[model]) || [];
+      const labels = model ? channelLabels(ctx.t, model, short) : [];
       return html`<div class="sv" tabindex="0" role="slider" aria-label="${ctx.t("svField")}" aria-valuemin="0" aria-valuemax="100">
           <div class="svk"></div>
         </div>

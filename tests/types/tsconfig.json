@@ -5,7 +5,8 @@
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "lib": ["es2022", "dom"],
-    "types": []
+    "types": [],
+    "jsx": "react-jsx"
   },
-  "files": ["subpaths.ts"]
+  "include": ["*.test-d.ts", "*.test-d.tsx"]
 }

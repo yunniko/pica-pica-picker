@@ -1,4 +1,5 @@
 // Interface text: the English defaults every visible or ARIA string falls back to, and the formatter.
+import { warnOnce } from "./diagnostics.js";
 
 export const DEFAULT_STRINGS = {
   dialog: "Choose color",
@@ -52,11 +53,37 @@ export const DEFAULT_STRINGS = {
   model_rgb: "RGB",
   model_cmyk: "CMYK",
   model_okhsl: "OKHSL",
-  ch_rgb: "Red|Green|Blue",
-  ch_lab: "Lab lightness|Lab a (green–red)|Lab b (blue–yellow)",
-  ch_cmyk: "Cyan %|Magenta %|Yellow %|Black %",
-  ch_okhsl: "Hue|Saturation|Lightness",
+  ch_rgb_r: "Red",
+  ch_rgb_g: "Green",
+  ch_rgb_b: "Blue",
+  ch_lab_l: "Lab lightness",
+  ch_lab_a: "Lab a (green–red)",
+  ch_lab_b: "Lab b (blue–yellow)",
+  ch_cmyk_c: "Cyan %",
+  ch_cmyk_m: "Magenta %",
+  ch_cmyk_y: "Yellow %",
+  ch_cmyk_k: "Black %",
+  ch_okhsl_h: "Hue",
+  ch_okhsl_s: "Saturation",
+  ch_okhsl_l: "Lightness",
 };
+
+/**
+ * A colour model's slider labels, one string per channel ("ch_rgb_g"). The packed 0.8 form a host may
+ * still give ("ch_rgb": "Red|Green|Blue") is read, with a warning, until 0.10 (D017).
+ * @param {(key: string) => string} t the picker's lookup, which returns the key itself when nothing is set
+ * @param {string} model
+ * @param {string[]} channels the model's short channel names, e.g. ["R", "G", "B"]
+ * @returns {string[]}
+ */
+export function channelLabels(t, model, channels) {
+  const keys = channels.map((c) => `ch_${model}_${c.toLowerCase()}`),
+    packedKey = "ch_" + model,
+    packed = t(packedKey);
+  if (packed === packedKey) return keys.map(t);
+  warnOnce(packedKey, `strings.${packedKey} is deprecated and goes in 0.10: give ${keys.join(", ")} instead`);
+  return packed.split("|");
+}
 
 /**
  * Fill "{0}", "{1}" … with the arguments; a missing argument becomes "".

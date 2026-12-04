@@ -235,6 +235,16 @@ test.describe("options", () => {
     await expect(shadow(page, ".q")).toHaveAttribute("placeholder", "Hledat");
     await expect(shadow(page, ".count")).toHaveText("5 z 5");
   });
+  test("each slider label is its own string; the packed 0.8 form still works and warns", async ({ page }) => {
+    const labels = () => shadow(page, ".sr").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+    await mount(page, { only: "rgb" }, { strings: { ch_rgb_g: "Vert" } });
+    expect(await labels()).toEqual(["Red", "Vert", "Blue"]);
+    const warnings = [];
+    page.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
+    await mount(page, { only: "rgb" }, { strings: { ch_rgb: "R1|G1|B1" } });
+    expect(await labels()).toEqual(["R1", "G1", "B1"]);
+    expect(warnings.join(" ")).toContain("ch_rgb_r");
+  });
   test("show-compare, show-tabs, model-options, name-source", async ({ page }) => {
     await mount(page, { "show-compare": "false", "show-tabs": "false", palette: "dup" }, { palettes: "dup,PICO8" });
     await expect(shadow(page, ".chip")).toHaveCount(0);

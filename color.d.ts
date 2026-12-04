@@ -2,7 +2,8 @@
 
 export declare function normalizeHex(input: string): string | null;
 export declare function hexToRgb(hex: string): [number, number, number];
-export declare function rgbToHex(rgb: number[]): string;
+/** [r, g, b] in 0–255 (clamped, rounded; non-numbers read as 0) → "#RRGGBB". Throws a TypeError unless given three channels. */
+export declare function rgbToHex(rgb: readonly number[]): string;
 export declare function hexToHsv(hex: string): { h: number; s: number; v: number };
 export declare function hsvToHex(hsv: { h: number; s: number; v: number }): string;
 export declare function hexToOklab(hex: string): { L: number; a: number; b: number };

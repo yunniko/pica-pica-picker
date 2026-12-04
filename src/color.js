@@ -34,8 +34,10 @@ export function hexToRgb(hex) {
  * [r, g, b] (any range; clamped and rounded, non-numbers read as 0) → "#RRGGBB"
  * @param {number[]} rgb
  * @returns {string}
+ * @throws {TypeError} unless given an array of three channels (D016)
  */
 export function rgbToHex(rgb) {
+  if (!Array.isArray(rgb) || rgb.length !== 3) throw new TypeError(`rgbToHex: expected [r, g, b], got ${JSON.stringify(rgb)}`);
   return (
     "#" +
     rgb

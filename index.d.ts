@@ -1,14 +1,14 @@
-/** A swatch. `id` defaults to the hex; `code` is searchable (e.g. a thread number). */
+/** A swatch. `id` and `name` default to the hex; `code` is searchable (e.g. a thread number). */
 export interface Swatch {
   id?: string;
-  name: string;
+  name?: string;
   hex: string;
   code?: string;
 }
-/** A palette. Swatches may be given as `swatches` or `colors`. */
+/** A palette. Swatches may be given as `swatches` or `colors`. `id` defaults to "palette-<position>", `name` to the id. */
 export interface Palette {
-  id: string;
-  name: string;
+  id?: string;
+  name?: string;
   swatches?: Swatch[];
   colors?: Swatch[];
 }
@@ -20,9 +20,14 @@ export interface ResolvedSwatch {
   code: string;
   index: number;
   paletteId: string;
+  /** OKLCH lightness 0–1. */
   L: number;
+  /** OKLCH chroma. */
   C: number;
+  /** OKLCH hue in degrees. */
   h: number;
+  /** OKHSL: hue in turns, saturation and lightness 0–1. */
+  okhsl: { h: number; s: number; l: number };
 }
 
 export type Model = "lab" | "rgb" | "cmyk" | "okhsl";
@@ -59,8 +64,9 @@ export interface PicaPicaPickerEventMap {
   palettechange: CustomEvent<{ id: string }>;
   /** The eyedropper button was pressed (only with the `eyedropper` attribute). Set `current` with the result. */
   eyedropper: CustomEvent<{}>;
-  /** Mixer add-on: shape or mix mode changed. */
+  /** Mixer add-on: the person changed the mixing field's shape. */
   shapechange: CustomEvent<{ shape: string }>;
+  /** Mixer add-on: the person switched between mixing like light and like paint. */
   mixchange: CustomEvent<{ mode: "light" | "paint" }>;
   /** Mixer add-on: a corner was dragged (a = degrees, r = distance from centre 0–1). */
   cornerschange: CustomEvent<{ corners: Array<{ a: number; r: number }> }>;
@@ -72,7 +78,142 @@ export interface PicaPicaPickerEventMap {
   similarchange: CustomEvent<{ similar: Array<"hue" | "sat" | "light">; tolerance: number }>;
 }
 
-export declare const DEFAULT_STRINGS: Record<string, string>;
+/**
+ * Every visible or ARIA text, keyed as `strings` takes it. Importing "pica-pica-picker/mixer" adds the
+ * Mixer's `mixer_*` keys. "{0}", "{1}" are filled in.
+ */
+export interface PickerStrings {
+  /** Choose color */
+  dialog: string;
+  /** All colors */
+  allColors: string;
+  /** Swatch palettes */
+  palettes: string;
+  /** {0} · {1} colors */
+  paletteTitle: string;
+  /** Saturation and brightness */
+  svField: string;
+  /** Saturation {0}%, brightness {1}% */
+  svValue: string;
+  /** Hue */
+  hue: string;
+  /** Hex */
+  hex: string;
+  /** Not a color: use #RGB or #RRGGBB */
+  hexInvalid: string;
+  /** Search by name or number */
+  search: string;
+  /** Sort */
+  sort: string;
+  /** Sort by {0} */
+  sortBy: string;
+  /** default order */
+  sort_default: string;
+  /** name */
+  sort_name: string;
+  /** hue */
+  sort_hue: string;
+  /** saturation */
+  sort_sat: string;
+  /** lightness */
+  sort_light: string;
+  /** Similar to selected */
+  similar: string;
+  /** Similar */
+  similarShort: string;
+  /** Only similar {0} to selected */
+  similarBy: string;
+  /** Similarity tolerance */
+  tolerance: string;
+  /** {0}/{1} */
+  count: string;
+  /** {0} of {1} colors shown */
+  countLive: string;
+  /** Clear filters */
+  clear: string;
+  /** Swatches */
+  swatches: string;
+  /** No match */
+  noMatch: string;
+  /** Custom color */
+  customColor: string;
+  /** ≈ {0} */
+  approx: string;
+  /** in use */
+  inUse: string;
+  /** chosen */
+  chosen: string;
+  /** Mark in use */
+  markInUse: string;
+  /** In use — click to unmark */
+  unmarkInUse: string;
+  /** Same lightness */
+  sameLightness: string;
+  /** {0}% lighter */
+  lighter: string;
+  /** {0}% darker */
+  darker: string;
+  /** Same saturation */
+  sameSaturation: string;
+  /** {0}% more saturated */
+  moreSaturated: string;
+  /** {0}% less saturated */
+  lessSaturated: string;
+  /** Saturated vs grey */
+  saturatedVsGrey: string;
+  /** Current color with new color circle, and new color with current color circle */
+  compare: string;
+  /** Compared with current (perceptual, OKLCH) */
+  compareTitle: string;
+  /** OK */
+  ok: string;
+  /** Cancel */
+  cancel: string;
+  /** Out of gamut · clamped */
+  outOfGamut: string;
+  /** This Lab value is outside sRGB; the nearest displayable color is used */
+  outOfGamutTitle: string;
+  /** Pick color from image */
+  eyedropper: string;
+  /** The Mixer is not loaded */
+  mixerMissing: string;
+  /** Lab */
+  model_lab: string;
+  /** RGB */
+  model_rgb: string;
+  /** CMYK */
+  model_cmyk: string;
+  /** OKHSL */
+  model_okhsl: string;
+  /** Red */
+  ch_rgb_r: string;
+  /** Green */
+  ch_rgb_g: string;
+  /** Blue */
+  ch_rgb_b: string;
+  /** Lab lightness */
+  ch_lab_l: string;
+  /** Lab a (green–red) */
+  ch_lab_a: string;
+  /** Lab b (blue–yellow) */
+  ch_lab_b: string;
+  /** Cyan % */
+  ch_cmyk_c: string;
+  /** Magenta % */
+  ch_cmyk_m: string;
+  /** Yellow % */
+  ch_cmyk_y: string;
+  /** Black % */
+  ch_cmyk_k: string;
+  /** Hue */
+  ch_okhsl_h: string;
+  /** Saturation */
+  ch_okhsl_s: string;
+  /** Lightness */
+  ch_okhsl_l: string;
+}
+/** The English defaults. */
+export declare const DEFAULT_STRINGS: Readonly<PickerStrings>;
 
 export declare class PicaPicaPicker extends HTMLElement {
   /**
@@ -98,8 +239,9 @@ export declare class PicaPicaPicker extends HTMLElement {
    * connect (import "pica-pica-picker/xkcd" to install them at once); other name sources resolve at once.
    */
   readonly namesReady: Promise<void>;
-  /** Replace any visible or ARIA text; see DEFAULT_STRINGS for keys. */
-  strings: Partial<Record<string, string>>;
+  /** Replace any visible or ARIA text; unset keys keep the English default. Reading gives every key in force. */
+  get strings(): PickerStrings;
+  set strings(v: Partial<PickerStrings> | null | undefined);
 
   /** The palette tab shown. Assigning one shows it; the person may switch later; null returns to `defaultPalette`. Attribute: `palette`. */
   get palette(): string | null;
@@ -110,11 +252,15 @@ export declare class PicaPicaPicker extends HTMLElement {
   only: PickerLock | null;
   /** Title text. Attribute: `heading`. */
   heading: string | null;
+  /** Show the title row. Attribute: `show-heading="false"`. */
   showHeading: boolean;
   /** Hide the tab row (palette then comes from `palette`). Attribute: `show-tabs="false"`. */
   showTabs: boolean;
+  /** Show the hex field. Attribute: `show-hex="false"`. */
   showHex: boolean;
+  /** Show the colour name. Attribute: `show-name="false"`. */
   showName: boolean;
+  /** Name for colours that are not swatches: XKCD names, the nearest palette swatch, or none. Attribute: `name-source`. */
   nameSource: NameSource;
   /** Lighter/darker + saturation readouts and the comparison chip. Attribute: `show-compare="false"`. */
   showCompare: boolean;
@@ -128,6 +274,7 @@ export declare class PicaPicaPicker extends HTMLElement {
   theme: "auto" | "dark" | "light";
   /** Show an eyedropper button that fires `eyedropper`. Attribute: `eyedropper`. */
   eyedropper: boolean;
+  /** Show the name and code search. Attribute: `show-search="false"`. */
   showSearch: boolean;
   /** Sort buttons in display order. Attribute: `sort-options="default light hue"`. */
   sortOptions: Array<BuiltinSort | CustomSort>;
@@ -171,6 +318,7 @@ export declare class PicaPicaPicker extends HTMLElement {
     | null;
   /** OKLCH chroma below which a colour counts as grey. Default 0.03. */
   greyChroma: number;
+  /** In-use marks: `edit` shows them and lets the person toggle them, `show` only shows them, `off` hides them. Attribute: `in-use-mode`. */
   inUseMode: InUseMode;
   /** Slider sets in display order; [] or "none" for none. Attribute: `model-options="rgb lab"`. */
   modelOptions: Model[];
@@ -179,16 +327,20 @@ export declare class PicaPicaPicker extends HTMLElement {
   /** The slider set shown. Assignable; null returns to `defaultModel`. */
   get model(): Model;
   set model(v: Model | null);
-  /** Mixer add-on settings. */
+  /** Mixer add-on: the shape of the mixing field. Attribute: `shape`. */
   shape: "triangle" | "square" | "pentagon" | "hexagon" | "circle";
+  /** Mixer add-on: mix like light or like paint. Attribute: `mix-mode`. */
   mixMode: "light" | "paint";
+  /** Mixer add-on: 0–100, how much of the lightness slider's travel goes to mid-tones; 0 is linear. Attribute: `lightness-bias`. */
   lightnessBias: number;
   /** Mixer: hide corner handles. Attribute: `lock-corners`. */
   lockCorners: boolean;
   /** Mixer: the shape doesn't turn; outside colors show where they sit on the wheel. Attribute: `lock-position`. */
   lockPosition: boolean;
 
+  /** Confirm the selection: fires `commit` and makes it current. */
   commit(): void;
+  /** Drop the selection: fires `cancel` and goes back to the current colour. */
   cancel(): void;
   /**
    * Exact swatch name, else "≈ nearest" per nameSource. "" for none, and for an XKCD nearest name until
