@@ -1,7 +1,7 @@
 // The Mixer panel: a hue ring with a rotatable shape whose corners are hues, a lightness slider and
 // shape / lock / mix-mode buttons. Mounted by the picker into its Mixer tab.
-import { icon } from "../icons.js";
-import { clamp, setHtml } from "../util.js";
+import { clamp } from "../util.js";
+import { html, ico, setHtml, Raw } from "../view/html.js";
 import { CONTEXT } from "../view/context.js";
 import { hexToRel, relToHex, warpPos, warpVal } from "./gamut.js";
 import { SHAPES, moveCorner, regularCorners, verts, inPoly, polyWeights } from "./geometry.js";
@@ -129,27 +129,57 @@ export class Mixer {
   build() {
     const g = this.geom(),
       shapeIds = Object.keys(SHAPES);
+    const box = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w) =>
+      `left:${x}px;top:${y}px;width:${w}px;height:${w}px`;
+    const rk = g.ringW - 2;
     setHtml(
       this.host,
-      `<style>${STYLE}</style>
-      <div class="mx-field" tabindex="0" role="slider" aria-label="Color mixer" aria-valuemin="0" aria-valuemax="100" style="width:${g.D}px;height:${g.D}px">
-        <div class="mx-ring"></div><div class="mx-cover" style="inset:${g.ringW}px"></div>
-        <div class="mx-rk" style="width:${g.ringW - 2}px;height:${g.ringW - 2}px;margin:${-(g.ringW - 2) / 2}px 0 0 ${-(g.ringW - 2) / 2}px"></div>
-        <div class="mx-shape" style="left:${g.D / 2 - g.R}px;top:${g.D / 2 - g.R}px;width:${2 * g.R}px;height:${2 * g.R}px"><canvas></canvas></div>
-        <div class="mx-over" style="left:${g.D / 2 - g.R}px;top:${g.D / 2 - g.R}px;width:${2 * g.R}px;height:${2 * g.R}px"><div class="mx-handles"></div><div class="mx-mark"></div></div>
-      </div>
-      <div class="row" style="flex-wrap:wrap">
-        ${shapeIds.map((id) => `<button class="seg mx-shp" data-shape="${id}" aria-label="${id}" title="${id}">${icon(id)}</button>`).join("")}
-        <span style="width:6px"></span>
-        <button class="seg mx-shp" data-lock="corners"></button>
-        <button class="seg mx-shp" data-lock="position"></button>
-        <span class="spacer"></span>
-        <button class="seg mx-shp" data-mix="light" title="Mix like light: toward grey" aria-label="Mix like light: toward grey">${icon("bulb")}</button>
-        <button class="seg mx-shp" data-mix="paint" title="Mix like paint: blue + yellow = green" aria-label="Mix like paint: blue + yellow = green">${icon("brush")}</button>
-      </div>
-      <div class="slider"><span class="lbl" aria-hidden="true">L</span>
-        <div class="track"><div class="bar"></div><div class="knob"></div><input type="range" class="mx-l" min="0" max="1000" aria-label="Lightness"></div>
-        <span class="mono muted" style="width:3.5ch;text-align:right"></span></div>`
+      html`${new Raw(`<style>${STYLE}</style>`)}
+        <div
+          class="mx-field"
+          tabindex="0"
+          role="slider"
+          aria-label="Color mixer"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          style="${`width:${g.D}px;height:${g.D}px`}"
+        >
+          <div class="mx-ring"></div>
+          <div class="mx-cover" style="${`inset:${g.ringW}px`}"></div>
+          <div class="mx-rk" style="${`width:${rk}px;height:${rk}px;margin:${-rk / 2}px 0 0 ${-rk / 2}px`}"></div>
+          <div class="mx-shape" style="${box(g.D / 2 - g.R, g.D / 2 - g.R, 2 * g.R)}"><canvas></canvas></div>
+          <div class="mx-over" style="${box(g.D / 2 - g.R, g.D / 2 - g.R, 2 * g.R)}">
+            <div class="mx-handles"></div>
+            <div class="mx-mark"></div>
+          </div>
+        </div>
+        <div class="row" style="flex-wrap:wrap">
+          ${shapeIds.map((id) => html`<button class="seg mx-shp" data-shape="${id}" aria-label="${id}" title="${id}">${ico(id)}</button>`)}
+          <span style="width:6px"></span>
+          <button class="seg mx-shp" data-lock="corners"></button>
+          <button class="seg mx-shp" data-lock="position"></button>
+          <span class="spacer"></span>
+          <button class="seg mx-shp" data-mix="light" title="Mix like light: toward grey" aria-label="Mix like light: toward grey">
+            ${ico("bulb")}
+          </button>
+          <button
+            class="seg mx-shp"
+            data-mix="paint"
+            title="Mix like paint: blue + yellow = green"
+            aria-label="Mix like paint: blue + yellow = green"
+          >
+            ${ico("brush")}
+          </button>
+        </div>
+        <div class="slider">
+          <span class="lbl" aria-hidden="true">L</span>
+          <div class="track">
+            <div class="bar"></div>
+            <div class="knob"></div>
+            <input type="range" class="mx-l" min="0" max="1000" aria-label="Lightness" />
+          </div>
+          <span class="mono muted" style="width:3.5ch;text-align:right"></span>
+        </div>`
     );
     const ring = Array.from({ length: 25 }, (_, j) => relToHex(j * 15, 1, 0.72) + " " + j * 15 + "deg");
     this._q(".mx-ring").style.background = "conic-gradient(from 0deg, " + ring.join(", ") + ")";
@@ -391,15 +421,17 @@ export class Mixer {
       : "circle(50%)";
     setHtml(
       this._q(".mx-handles"),
-      V && !this.lockCorners ? V.map(([x, y]) => `<div class="mx-h" style="left:${50 + 50 * x}%;top:${50 + 50 * y}%"></div>`).join("") : ""
+      V && !this.lockCorners
+        ? html`${V.map(([x, y]) => html`<div class="mx-h" style="${`left:${50 + 50 * x}%;top:${50 + 50 * y}%`}"></div>`)}`
+        : html``
     );
     const lc = this._q('[data-lock="corners"]'),
       lp = this._q('[data-lock="position"]');
-    setHtml(lc, icon(this.lockCorners ? "lock" : "unlock"));
+    setHtml(lc, ico(this.lockCorners ? "lock" : "unlock"));
     lc.setAttribute("aria-pressed", String(this.lockCorners));
     lc.title = this.lockCorners ? "Corners locked" : "Lock corners (drag corner handles to reshape)";
     lc.setAttribute("aria-label", lc.title);
-    setHtml(lp, icon(this.lockPos ? "pin" : "pinOff"));
+    setHtml(lp, ico(this.lockPos ? "pin" : "pinOff"));
     lp.setAttribute("aria-pressed", String(this.lockPos));
     lp.title = this.lockPos
       ? "Position locked: colours from elsewhere show where they sit on the wheel"

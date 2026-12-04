@@ -4,3 +4,18 @@
 export function warn(msg) {
   if (typeof console !== "undefined") console.warn("<pica-pica-picker> " + msg);
 }
+
+/** Messages already given, so a mistake repeated on every render warns once (D016). */
+const SEEN = new Set();
+
+/**
+ * Warn once per distinct message.
+ * @param {string} key what the mistake is about (an option name, "current", …)
+ * @param {string} msg
+ */
+export function warnOnce(key, msg) {
+  const k = key + "\u0000" + msg;
+  if (SEEN.has(k)) return;
+  SEEN.add(k);
+  warn(msg);
+}

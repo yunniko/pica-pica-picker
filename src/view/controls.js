@@ -1,149 +1,166 @@
-// Input: pointer, keyboard and field listeners for the markup `template.js` builds, and the
-// delegated click and key handlers on the shadow root.
+// Input: every listener is delegated on the shadow root and attached once, so a rebuilt region needs
+// no wiring (D012). Keys live in keys.js.
 import { normalizeHex, hsvToHex } from "../color.js";
 import { clamp } from "../util.js";
 import { sliderSpec } from "../core/color-models.js";
-import { cellSwatch, rovingTo, gridKey, updateInfo, scrollToSelected } from "./swatches.js";
+import { cellSwatch, rovingTo, scrollToSelected } from "./grid.js";
+import { updateInfo } from "./swatches.js";
+import { onKey } from "./keys.js";
 
 /** @typedef {import("./context.js").PickerContext} PickerContext */
 /** @typedef {import("../core/palette-model.js").NormSwatch} NormSwatch */
 
 /**
- * Attach the listeners for freshly built markup.
+ * The closest element matching `sel` from an event's target, inside the picker.
+ * @param {Event} e
+ * @param {string} sel
+ * @returns {HTMLElement | null}
+ */
+const hit = (e, sel) => (e.target instanceof Element ? /** @type {HTMLElement | null} */ (e.target.closest(sel)) : null);
+
+/**
+ * Attach the root's listeners. Called once per element.
  * @param {PickerContext} ctx
  */
-export function wire(ctx) {
+export function listen(ctx) {
   const root = ctx.root;
-  const strip = ctx.q(".strip");
-  if (strip)
-    strip.addEventListener(
-      "wheel",
-      (/** @type {WheelEvent} */ e) => {
-        if (strip.scrollWidth > strip.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-          strip.scrollLeft += e.deltaY;
-          e.preventDefault();
-        }
-      },
-      { passive: false }
-    );
+  root.addEventListener("click", (e) => onClick(ctx, /** @type {MouseEvent} */ (e)));
+  root.addEventListener("keydown", (e) => onKey(ctx, /** @type {KeyboardEvent} */ (e)));
+  root.addEventListener("input", (e) => onInput(ctx, e));
+  root.addEventListener("change", (e) => onChange(ctx, e));
+  root.addEventListener("focusout", (e) => {
+    if (hit(e, ".num, .hex")) ctx.update();
+  });
+  root.addEventListener("keyup", (e) => {
+    if (hit(e, ".sv")) ctx.endDrag();
+  });
 
-  const sv = ctx.q(".sv");
-  if (sv) {
-    /** @param {PointerEvent} e */
-    const at = (e) => {
-      const r = sv.getBoundingClientRect();
-      const hsv = {
-        h: ctx.s.hsv.h,
-        s: clamp((e.clientX - r.left) / r.width, 0, 1),
-        v: 1 - clamp((e.clientY - r.top) / r.height, 0, 1),
-      };
-      selectHsv(ctx, hsv);
-    };
-    /** @type {PointerEvent | null} */
-    let last = null;
-    let dragging = false;
-    sv.addEventListener("pointerdown", (/** @type {PointerEvent} */ e) => {
-      e.preventDefault();
-      sv.focus();
-      try {
-        sv.setPointerCapture(e.pointerId);
-      } catch (err) {
-        /* ignore */
-      }
-      dragging = true;
-      at(e);
-    });
-    sv.addEventListener("pointermove", (/** @type {PointerEvent} */ e) => {
-      if (!dragging) return;
-      last = e;
-      // through the picker's frame queue, which disconnectedCallback clears
-      ctx.frame("sv", () => {
-        if (last && dragging) at(last);
-      });
-    });
-    /** @param {PointerEvent} e */
-    const end = (e) => {
-      if (!dragging) return;
-      // A release applies the last move first; a cancel drops it (the queued frame sees dragging === false).
-      if (e.type === "pointerup") ctx.flush();
-      dragging = false;
-      ctx.endDrag();
-    };
-    sv.addEventListener("pointerup", end);
-    sv.addEventListener("pointercancel", end);
-    sv.addEventListener("lostpointercapture", end);
-    sv.addEventListener("keyup", () => ctx.endDrag());
+  // the colour field: one drag at a time per picker
+  /** @type {HTMLElement | null} */
+  let sv = null;
+  /** @type {PointerEvent | null} */
+  let last = null;
+  /** @param {PointerEvent} e */
+  const at = (e) => {
+    if (!sv) return;
+    const r = sv.getBoundingClientRect();
+    selectHsv(ctx, { h: ctx.s.hsv.h, s: clamp((e.clientX - r.left) / r.width, 0, 1), v: 1 - clamp((e.clientY - r.top) / r.height, 0, 1) });
+  };
+  root.addEventListener("pointerdown", (ev) => {
+    const e = /** @type {PointerEvent} */ (ev),
+      el = hit(e, ".sv");
+    if (!el) return;
+    e.preventDefault();
+    el.focus();
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {
+      /* the pointer is already gone */
+    }
+    sv = el;
+    at(e);
+  });
+  root.addEventListener("pointermove", (ev) => {
+    if (!sv) return;
+    last = /** @type {PointerEvent} */ (ev);
+    // through the picker's frame queue, which disconnectedCallback clears
+    ctx.frame("sv", () => last && sv && at(last));
+  });
+  /** @param {Event} e */
+  const end = (e) => {
+    if (!sv) return;
+    // a release applies the last move first; a cancel drops it (the queued frame sees sv === null)
+    if (e.type === "pointerup") ctx.flush();
+    sv = null;
+    ctx.endDrag();
+  };
+  for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) root.addEventListener(t, end);
 
-    const hue = ctx.q(".huein");
-    hue.addEventListener("input", () =>
-      ctx.frame("hue", () => {
-        const hsv = { ...ctx.s.hsv, h: Number(hue.value) };
-        selectHsv(ctx, hsv);
-      })
-    );
-    hue.addEventListener("change", () => release(ctx));
-    /** @type {NodeListOf<HTMLInputElement>} */ (root.querySelectorAll(".sr")).forEach((el) => {
-      el.addEventListener("input", () => ctx.frame("sr" + el.dataset.i, () => onSlider(ctx, Number(el.dataset.i), el.value, true)));
-      el.addEventListener("change", () => release(ctx));
-    });
-    /** @type {NodeListOf<HTMLInputElement>} */ (root.querySelectorAll(".num")).forEach((el) => {
-      el.addEventListener("change", () => onSlider(ctx, Number(el.dataset.i), el.value, false));
-      el.addEventListener("blur", () => ctx.update());
-    });
-  }
-  const hex = ctx.q(".hex");
-  if (hex) {
-    hex.addEventListener("input", () => {
-      const h = normalizeHex(hex.value);
-      if (h && hex.value.replace("#", "").trim().length === 6) ctx.select(h, ctx.idFor(h));
-    });
-    hex.addEventListener("change", () => {
-      const h = normalizeHex(hex.value);
-      if (h && h !== ctx.s.sel) ctx.select(h, ctx.idFor(h));
-    });
-    hex.addEventListener("blur", () => ctx.update());
-  }
-
-  const q = ctx.q(".q");
-  if (q)
-    q.addEventListener("input", () => {
-      ctx.s.query = q.value;
-      ctx.update();
-    });
-  const tol = ctx.q(".tol");
-  if (tol) {
-    tol.addEventListener("input", () =>
-      ctx.frame("tol", () => {
-        ctx.s.tol = Number(tol.value);
-        ctx.update();
-      })
-    );
-    tol.addEventListener("change", () => {
-      ctx.s.tol = Number(tol.value);
-      ctx.emitSimilar();
-    }); // once, on release
-  }
-  const grid = ctx.q(".grid");
-  if (grid) {
-    grid.addEventListener("mouseover", (/** @type {MouseEvent} */ e) => {
-      const c = /** @type {Element} */ (e.target).closest(".cell");
-      if (c && ctx.s.hover !== cellSwatch(c)) {
-        ctx.s.hover = /** @type {NormSwatch | null} */ (cellSwatch(c));
-        updateInfo(ctx);
-      }
-    });
-    grid.addEventListener("mouseleave", () => {
+  // the grid: hover shows a swatch's name; the context menu marks it in use
+  root.addEventListener("mouseover", (e) => {
+    const sw = cellSwatch(hit(e, ".cell"));
+    if (sw && ctx.s.hover !== sw) {
+      ctx.s.hover = sw;
+      updateInfo(ctx);
+    }
+  });
+  root.addEventListener("mouseout", (ev) => {
+    const e = /** @type {MouseEvent} */ (ev),
+      g = hit(e, ".grid");
+    if (g && !(e.relatedTarget instanceof Node && g.contains(e.relatedTarget)) && ctx.s.hover) {
       ctx.s.hover = null;
       updateInfo(ctx);
+    }
+  });
+  root.addEventListener("contextmenu", (e) => {
+    const sw = cellSwatch(hit(e, ".cell"));
+    if (sw) {
+      e.preventDefault();
+      ctx.toggleUse(sw);
+    }
+  });
+}
+
+/**
+ * Typing and dragging: applied once per frame where a drag sends one per move.
+ * @param {PickerContext} ctx
+ * @param {Event} e
+ */
+function onInput(ctx, e) {
+  const t = /** @type {HTMLInputElement} */ (e.target);
+  const c = t.classList;
+  if (c.contains("huein")) ctx.frame("hue", () => selectHsv(ctx, { ...ctx.s.hsv, h: Number(t.value) }));
+  else if (c.contains("sr")) ctx.frame("sr" + t.dataset.i, () => onSlider(ctx, Number(t.dataset.i), t.value, true));
+  else if (c.contains("hex")) {
+    // a full six digits applies while typing; three digits wait for Enter or leaving the field
+    const h = normalizeHex(t.value);
+    if (h && t.value.replace("#", "").trim().length === 6) applyHex(ctx, t.value);
+  } else if (c.contains("q")) {
+    ctx.s.query = t.value;
+    ctx.update();
+  } else if (c.contains("tol"))
+    ctx.frame("tol", () => {
+      ctx.s.tol = Number(t.value);
+      ctx.update();
     });
-    grid.addEventListener("contextmenu", (/** @type {MouseEvent} */ e) => {
-      const c = /** @type {Element} */ (e.target).closest(".cell");
-      if (c) {
-        e.preventDefault();
-        ctx.toggleUse(cellSwatch(c));
-      }
-    });
+}
+
+/**
+ * Releases and committed field edits.
+ * @param {PickerContext} ctx
+ * @param {Event} e
+ */
+function onChange(ctx, e) {
+  const t = /** @type {HTMLInputElement} */ (e.target);
+  const c = t.classList;
+  if (c.contains("huein") || c.contains("sr")) release(ctx);
+  else if (c.contains("num")) onSlider(ctx, Number(t.dataset.i), t.value, false);
+  else if (c.contains("hex")) applyHex(ctx, t.value);
+  else if (c.contains("tol")) {
+    ctx.s.tol = Number(t.value);
+    ctx.emitSimilar(); // once, on release
   }
+}
+
+/**
+ * Apply what is in the hex field. A value that is not a colour stays in the field, flagged, and selects
+ * nothing. Returns whether it was a colour.
+ * @param {PickerContext} ctx
+ * @param {string} text
+ */
+export function applyHex(ctx, text) {
+  const h = normalizeHex(text);
+  if (!h) {
+    if (text.trim() === "") return false;
+    ctx.hexError = { sel: ctx.s.sel, text };
+    ctx.update();
+    return false;
+  }
+  const had = !!ctx.hexError;
+  ctx.hexError = null;
+  if (h !== ctx.s.sel) ctx.select(h, ctx.idFor(h));
+  else if (had) ctx.update();
+  return true;
 }
 
 /**
@@ -151,7 +168,7 @@ export function wire(ctx) {
  * @param {PickerContext} ctx
  * @param {{ h: number, s: number, v: number }} hsv
  */
-function selectHsv(ctx, hsv) {
+export function selectHsv(ctx, hsv) {
   ctx.select(hsvToHex(hsv), { hsv }, true);
 }
 
@@ -165,14 +182,12 @@ function release(ctx) {
 }
 
 /**
- * Pick the swatch a cell shows.
+ * Pick a swatch from the grid.
  * @param {PickerContext} ctx
- * @param {HTMLButtonElement} cell
+ * @param {NormSwatch} sw
  */
-function pickCell(ctx, cell) {
-  const sw = cellSwatch(cell);
-  if (!sw) return;
-  rovingTo(ctx, cell);
+export function pickSwatch(ctx, sw) {
+  rovingTo(ctx, sw);
   ctx.select(sw.hex, { id: sw.id, paletteId: sw.paletteId });
 }
 
@@ -199,27 +214,24 @@ function onSlider(ctx, i, raw, drag) {
  * @param {PickerContext} ctx
  * @param {MouseEvent} e
  */
-export function onClick(ctx, e) {
-  const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest("[data-act]"));
+function onClick(ctx, e) {
+  const b = hit(e, "[data-act]");
   if (!b) return;
   const s = ctx.s;
   switch (b.dataset.act) {
     case "tab-all":
-      s.mode = "all";
-      ctx.render();
-      break;
     case "tab-mixer":
-      s.mode = "mixer";
+      s.mode = b.dataset.act === "tab-all" ? "all" : "mixer";
       ctx.render();
       break;
     case "tab-pal": {
-      const id = b.dataset.id;
+      const id = /** @type {string} */ (b.dataset.id);
       s.mode = "sw";
-      s.pal = /** @type {string} */ (id);
+      s.pal = id;
       s.hover = null;
       ctx.emit("palettechange", { id });
       ctx.render();
-      ctx.frame("scroll", () => scrollToSelected(ctx));
+      scrollToSelected(ctx);
       break;
     }
     case "model":
@@ -257,9 +269,11 @@ export function onClick(ctx, e) {
     case "use":
       ctx.toggleUse(s.hover || ctx.swatchById(s.selId, s.selPal));
       break;
-    case "cell":
-      pickCell(ctx, /** @type {HTMLButtonElement} */ (b));
+    case "cell": {
+      const sw = cellSwatch(b);
+      if (sw) pickSwatch(ctx, sw);
       break;
+    }
     case "eyedropper":
       ctx.emit("eyedropper", {});
       break;
@@ -270,63 +284,4 @@ export function onClick(ctx, e) {
       ctx.el.commit();
       break;
   }
-}
-
-/**
- * Delegated keys: Escape clears the search or cancels; the colour field and the grid move.
- * @param {PickerContext} ctx
- * @param {KeyboardEvent} e
- */
-export function onKey(ctx, e) {
-  if (e.key === "Escape") {
-    const t = /** @type {HTMLInputElement | null} */ (e.target);
-    if (t && t.tagName === "INPUT" && t.type === "search" && t.value) {
-      e.preventDefault();
-      t.value = "";
-      t.dispatchEvent(new Event("input", { bubbles: true }));
-      return;
-    }
-    if (ctx.get("confirm")) {
-      e.preventDefault();
-      ctx.el.cancel();
-      return;
-    }
-  }
-  const t = /** @type {HTMLElement} */ (e.target);
-  if (t.classList && t.classList.contains("sv")) return svKey(ctx, e);
-  if (t.classList && t.classList.contains("cell")) return gridKey(ctx, e, (c) => pickCell(ctx, c));
-}
-
-/**
- * @param {PickerContext} ctx
- * @param {KeyboardEvent} e
- */
-function svKey(ctx, e) {
-  const step = e.shiftKey ? 0.1 : 0.01,
-    s = ctx.s,
-    hsv = { ...s.hsv };
-  switch (e.key) {
-    case "ArrowLeft":
-      hsv.s = clamp(hsv.s - step, 0, 1);
-      break;
-    case "ArrowRight":
-      hsv.s = clamp(hsv.s + step, 0, 1);
-      break;
-    case "ArrowUp":
-      hsv.v = clamp(hsv.v + step, 0, 1);
-      break;
-    case "ArrowDown":
-      hsv.v = clamp(hsv.v - step, 0, 1);
-      break;
-    case "Home":
-      hsv.s = 0;
-      break;
-    case "End":
-      hsv.s = 1;
-      break;
-    default:
-      return;
-  }
-  e.preventDefault();
-  selectHsv(ctx, hsv);
 }

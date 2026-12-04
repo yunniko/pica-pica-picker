@@ -3,20 +3,24 @@
 // logic lives in core/, the drawing and input in view/.
 import { normalizeHex } from "./color.js";
 import { DEFAULT_PALETTES } from "./palettes.js";
-import { MODELS, OPTIONS, optionForAttribute } from "./core/options.js";
+import { MODELS, OPTIONS, optionForAttribute, enumProblem } from "./core/options.js";
 import { sortOptions, filterOptions, modelOptions, startSort, startSimilar, greyChroma } from "./core/options.js";
 import { DEFAULT_STRINGS, fmt } from "./core/strings.js";
 import { acceptPalettes, forget, PaletteCache, swatchByHex, swatchById } from "./core/palette-model.js";
 import { initialState, applySelection, selectionOutcome } from "./core/selection.js";
 import { nearestXkcd, nearestSwatchName } from "./core/names.js";
+import { warnOnce } from "./core/diagnostics.js";
+import { applyAccent } from "./view/theme.js";
 import { CONTEXT, registry } from "./view/context.js";
 import { Frames } from "./view/frames.js";
-import { OptionStore } from "./view/option-store.js";
+import { OptionStore, defineOptionAccessors } from "./view/option-store.js";
 import { lockOf, modeOf, modelOf, activePaletteOf } from "./view/layout.js";
-import { renderShell } from "./view/template.js";
+import { syncShell } from "./view/shell.js";
 import { updateFooter, updateHexRow, updateSliders } from "./view/values.js";
-import { updateSwatches, scrollToSelected } from "./view/swatches.js";
-import { wire, onClick, onKey } from "./view/controls.js";
+import { updateSwatches } from "./view/swatches.js";
+import { scrollToSelected, observeGrid } from "./view/grid.js";
+import { listen } from "./view/controls.js";
+import { syncRove } from "./view/keys.js";
 
 export { DEFAULT_STRINGS };
 
@@ -50,7 +54,6 @@ export class PicaPicaPicker extends Base {
   _pendingCommit = false;
   _s = initialState(this._current);
   _frames = new Frames();
-  /** @type {{ update(): void } | null} */ _mixerInst = null;
 
   static get observedAttributes() {
     return ["current", ...Object.values(OPTIONS).map((o) => o[0])];
@@ -80,9 +83,7 @@ export class PicaPicaPicker extends Base {
     }
     this.attachShadow({ mode: "open" });
     this[CONTEXT] = this._context();
-    const root = /** @type {ShadowRoot} */ (this.shadowRoot);
-    root.addEventListener("click", (e) => onClick(this[CONTEXT], /** @type {MouseEvent} */ (e)));
-    root.addEventListener("keydown", (e) => onKey(this[CONTEXT], /** @type {KeyboardEvent} */ (e)));
+    listen(this[CONTEXT]);
   }
 
   /** @returns {PickerContext} */
@@ -94,7 +95,10 @@ export class PicaPicaPicker extends Base {
       s: this._s,
       built: null,
       grid: null,
+      mixer: null,
       mixerCorners: null,
+      hexError: null,
+      ver: 0,
       get: (name) => this._opts.get(name),
       setQuiet: (name, v) => this._opts.quiet(name, v),
       t: (key) => this._t(key),
@@ -120,6 +124,7 @@ export class PicaPicaPicker extends Base {
       emitSort: () => this._emit("sortchange", { sort: this.sort, key: this._s.sortKey, dir: this._s.sortDir }),
       emitSimilar: () => this._emit("similarchange", { similar: this.similar, tolerance: this._s.tol }),
       frame: (key, fn) => this._frames.frame(key, fn),
+      later: (key, ms, fn) => this._frames.later(key, ms, fn),
       flush: () => this._frames.flush(),
       q: (sel) => root.querySelector(sel),
       focused: (el) => !!el && root.activeElement === el,
@@ -203,6 +208,7 @@ export class PicaPicaPicker extends Base {
   }
   set strings(v) {
     this._strings = { ...DEFAULT_STRINGS, ...(v || {}) };
+    this[CONTEXT].ver++; // every region's text changes
     this._render();
   }
 
@@ -278,8 +284,9 @@ export class PicaPicaPicker extends Base {
       s.model = MODELS.includes(dm) ? dm : "rgb";
       this._resolveSelectedId();
     }
-    this._applyAccent();
+    applyAccent(this, this._opts.get("accent"));
     this._render();
+    observeGrid(this[CONTEXT], true);
     this._frames.frame("scroll", () => scrollToSelected(this[CONTEXT]));
   }
 
@@ -287,6 +294,7 @@ export class PicaPicaPicker extends Base {
     LIVE.delete(this);
     // Nothing queued may fire events from a detached picker.
     this._frames.cancel();
+    observeGrid(this[CONTEXT], false);
     this._pendingCommit = false;
   }
 
@@ -318,7 +326,10 @@ export class PicaPicaPicker extends Base {
   /** @param {string} name */
   _optChanged(name) {
     const s = this._s;
-    if (name === "accent") return this._applyAccent();
+    const bad = enumProblem(name, this._opts.get(name));
+    if (bad) warnOnce(name, bad);
+    if (name === "accent") return applyAccent(this, this._opts.get("accent"));
+    if (name === "theme") return; // the CSS reads the reflected attribute
     if (name === "defaultSort" || name === "sortOptions") this._applyStartSort();
     if (name === "defaultSimilar" || name === "defaultTolerance") this._applyStartSimilar();
     if (name === "defaultModel") {
@@ -339,11 +350,6 @@ export class PicaPicaPicker extends Base {
   /** @param {string} key */
   _t(key) {
     return this._strings[key] ?? DEFAULT_STRINGS[/** @type {keyof typeof DEFAULT_STRINGS} */ (key)] ?? key;
-  }
-  _applyAccent() {
-    const a = this._opts.get("accent");
-    if (a) this.style.setProperty("--ppp-accent", a);
-    else this.style.removeProperty("--ppp-accent");
   }
   _applyStartSort() {
     const { key, dir } = startSort(
@@ -454,15 +460,11 @@ export class PicaPicaPicker extends Base {
 
   /* ---------------- drawing ---------------- */
 
-  /** Rebuild the shadow DOM for the current layout. */
+  /** Bring the shell's structure up to date (only changed regions are rebuilt), then its values. */
   _render() {
     if (!this.isConnected) return;
     const ctx = this[CONTEXT];
-    const { mode, model } = renderShell(ctx);
-    ctx.built = { mode, model };
-    ctx.grid = null;
-    wire(ctx);
-    this._mixerInst = mode === "mixer" && registry.mixer ? registry.mixer.mount(this, ctx.q(".mixer-host")) : null;
+    ctx.built = syncShell(ctx);
     this._update();
   }
 
@@ -473,27 +475,14 @@ export class PicaPicaPicker extends Base {
     updateFooter(ctx);
     if (ctx.built.mode === "all") updateSliders(ctx);
     else if (ctx.built.mode === "mixer") {
-      if (this._mixerInst) this._mixerInst.update();
+      if (ctx.mixer) ctx.mixer.update();
       updateHexRow(ctx);
     } else updateSwatches(ctx);
+    syncRove(ctx);
   }
 }
 
-// Option accessors, once on the prototype (properties with their own accessor above are skipped).
-for (const name of Object.keys(OPTIONS)) {
-  if (Object.prototype.hasOwnProperty.call(PicaPicaPicker.prototype, name)) continue;
-  Object.defineProperty(PicaPicaPicker.prototype, name, {
-    configurable: true,
-    /** @this {PicaPicaPicker} */
-    get() {
-      return this._opts.get(name);
-    },
-    /** @this {PicaPicaPicker} @param {unknown} v */
-    set(v) {
-      this._setOpt(name, v);
-    },
-  });
-}
+defineOptionAccessors(PicaPicaPicker.prototype);
 
 if (typeof customElements !== "undefined" && !customElements.get("pica-pica-picker"))
   customElements.define("pica-pica-picker", PicaPicaPicker);

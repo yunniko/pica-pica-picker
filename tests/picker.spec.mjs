@@ -1,6 +1,6 @@
 // Playwright tests for <pica-pica-picker>: keyboard paths, events, options and layout.
 import { test, expect } from "./helpers/test.mjs";
-import { P, openFixture, mount, events, shadow } from "./helpers/picker.mjs";
+import { P, openFixture, mount, events, shadow, cells } from "./helpers/picker.mjs";
 
 test.beforeEach(async ({ page }) => {
   await openFixture(page);
@@ -187,24 +187,19 @@ test.describe("search", () => {
 test.describe("marks and order", () => {
   test("chosen ticks do not move the grid", async ({ page }) => {
     await mount(page, {}, { palettes: "BASIC" });
-    const order = () =>
-      page.evaluate(() => [...document.getElementById("p").shadowRoot.querySelectorAll(".cell")].map((c) => c.style.order).join());
+    const order = () => cells(page, "bg");
     const before = await order();
+    expect(before.length).toBeGreaterThan(10);
     await page.evaluate(() => {
       document.getElementById("p").chosen = ["#DC143C", "#000000"];
     });
     expect(await shadow(page, ".cell.chosen").count()).toBe(2);
-    expect(await order()).toBe(before);
+    expect(await order()).toEqual(before);
   });
   test("default sort is the palette order; custom comparators work", async ({ page }) => {
     await mount(page, {}, { palettes: "dup" });
-    const order = () =>
-      page.evaluate(() =>
-        [...document.getElementById("p").shadowRoot.querySelectorAll(".cell")]
-          .sort((a, b) => a.style.order - b.style.order)
-          .map((c) => ({ "01": "a", "02": "b", 10: "c", X7: "d", "0099": "e" })[c.title.split(" · ")[0]])
-          .join("")
-      );
+    const order = async () =>
+      (await cells(page, "code")).map((code) => ({ "01": "a", "02": "b", 10: "c", X7: "d", "0099": "e" })[code]).join("");
     expect(await order()).toBe("abcde");
     await page.evaluate(() => {
       document.getElementById("p").sortOptions = ["default", { id: "rev", label: "Z", compare: (a, b) => b.index - a.index }];
@@ -218,7 +213,7 @@ test.describe("similar", () => {
   test("fade keeps swatches in place, dimmed", async ({ page }) => {
     await mount(page, { "similar-mode": "fade", current: "#FF0000" }, { palettes: "dup" });
     await shadow(page, "[data-act=sim][data-key=hue]").click();
-    expect(await shadow(page, ".cell[hidden]").count()).toBe(0);
+    expect(await shadow(page, ".cell").count()).toBe(5); // all stay in the grid
     expect(await shadow(page, ".cell.fade").count()).toBe(3);
   });
   test("bands replace the tolerance slider; greyChroma decides what is grey", async ({ page }) => {
@@ -279,18 +274,19 @@ test.describe("layout", () => {
 test.describe("performance", () => {
   test("3000 swatches: typing in search stays fast and cells are reused", async ({ page, browserName }, testInfo) => {
     await mount(page, {}, { palettes: "big3000" });
-    const same = await page.evaluate(() => {
-      window.__first = document.getElementById("p").shadowRoot.querySelector(".cell");
-      return true;
+    const before = await page.evaluate(() => {
+      window.__cells = new Set(document.getElementById("p").shadowRoot.querySelectorAll(".cell"));
+      return window.__cells.size;
     });
-    expect(same).toBe(true);
+    expect(before).toBeGreaterThan(0);
+    expect(before).toBeLessThan(3000); // windowed: only the rows in view have a cell
     const ms = await page.evaluate(async () => {
       const el = document.getElementById("p"),
         q = el.shadowRoot.querySelector(".q");
       const t0 = performance.now();
       for (const v of ["1", "12", "123", "12", "1", ""]) {
         q.value = v;
-        q.dispatchEvent(new Event("input"));
+        q.dispatchEvent(new Event("input", { bubbles: true }));
       }
       return (performance.now() - t0) / 6;
     });
@@ -299,7 +295,10 @@ test.describe("performance", () => {
     // when the windowed grid (D012) lands. Until then their time is recorded, not asserted.
     // eslint-disable-next-line playwright/no-conditional-in-test, playwright/no-conditional-expect
     if (browserName === "chromium") expect(ms).toBeLessThan(40);
-    const reused = await page.evaluate(() => document.getElementById("p").shadowRoot.querySelector(".cell") === window.__first);
+    // back at the empty query, every cell on screen is one that was there before: pooled, not rebuilt
+    const reused = await page.evaluate(() =>
+      [...document.getElementById("p").shadowRoot.querySelectorAll(".cell")].every((c) => window.__cells.has(c))
+    );
     expect(reused).toBe(true);
   });
 });
@@ -325,7 +324,7 @@ test.describe("slider flood", () => {
       window.events = [];
       for (let i = 0; i < 200; i++) {
         sr.value = String(i);
-        sr.dispatchEvent(new Event("input"));
+        sr.dispatchEvent(new Event("input", { bubbles: true })); // as a real input event does
       }
       await new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
       return { previews: window.events.filter((e) => e.type === "preview").length, hex: el.selected.hex };
@@ -413,13 +412,7 @@ test.describe("review: units and code ranking", () => {
       ].map(([hex, name]) => ({ id: name, name, hex })),
     },
   ];
-  const visibleNames = (page) =>
-    page.locator(P).evaluate((el) =>
-      [...el.shadowRoot.querySelectorAll(".cell")]
-        .filter((c) => !c.hidden)
-        .sort((a, b) => Number(a.style.order) - Number(b.style.order))
-        .map((c) => c.title.split(" · ").pop())
-    );
+  const visibleNames = (page) => cells(page);
   test('similarUnits="okhsl" measures corrected lightness, not OKLab L', async ({ page }) => {
     await mount(page, { current: "#808080" }, { palettes: greys, similarBands: { lightness: 0.065 } });
     await shadow(page, "[data-act=sim][data-key=light]").click();
@@ -479,13 +472,7 @@ test.describe("remembering sort and similar", () => {
       ].map(([hex, name]) => ({ id: name, name, hex })),
     },
   ];
-  const visible = (page) =>
-    page.locator(P).evaluate((el) =>
-      [...el.shadowRoot.querySelectorAll(".cell")]
-        .filter((c) => !c.hidden)
-        .sort((a, b) => Number(a.style.order) - Number(b.style.order))
-        .map((c) => c.title.split(" · ").pop())
-    );
+  const visible = (page) => cells(page);
   test("default-similar and default-tolerance set the starting buttons", async ({ page }) => {
     await mount(page, { current: "#808080", "default-similar": "light", "default-tolerance": "7" }, { palettes: greys });
     await expect(shadow(page, "[data-act=sim][data-key=light]")).toHaveAttribute("aria-pressed", "true");
@@ -623,10 +610,10 @@ test.describe("open-source review fixes (2026-12-03)", () => {
         sr = el.shadowRoot.querySelector('.sr[data-i="0"]');
       window.events = [];
       sr.value = "10";
-      sr.dispatchEvent(new Event("input"));
+      sr.dispatchEvent(new Event("input", { bubbles: true }));
       await new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
       el.cancel();
-      sr.dispatchEvent(new Event("change"));
+      sr.dispatchEvent(new Event("change", { bubbles: true }));
       return window.events.filter((e) => e.type === "commit").length;
     });
     expect(commits).toBe(0);
@@ -642,7 +629,7 @@ test.describe("open-source review fixes (2026-12-03)", () => {
       const start = l.value;
       for (const v of ["0", start]) {
         l.value = v;
-        l.dispatchEvent(new Event("input"));
+        l.dispatchEvent(new Event("input", { bubbles: true }));
         await frame();
       }
       const [r, g, b] = el.selected.hex

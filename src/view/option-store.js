@@ -23,7 +23,7 @@ export class OptionStore {
 
   /**
    * Store a property value; undefined falls back to the attribute. Returns false when nothing is stored
-   * because the option reflects to its attribute instead (`touch`, which CSS sizes key off).
+   * because the option reflects to its attribute instead (`touch` and `theme`, which the CSS keys off).
    * @param {string} name
    * @param {unknown} v
    */
@@ -31,6 +31,11 @@ export class OptionStore {
     v = coerceProperty(name, v);
     if (name === "touch") {
       this.el.toggleAttribute("touch", !!v);
+      return false;
+    }
+    if (name === "theme") {
+      if (v == null) this.el.removeAttribute("theme");
+      else this.el.setAttribute("theme", String(v));
       return false;
     }
     this.quiet(name, v);
@@ -45,5 +50,26 @@ export class OptionStore {
   quiet(name, v) {
     if (v === undefined) delete this.#set[name];
     else this.#set[name] = v;
+  }
+}
+
+/**
+ * One accessor per option on the element's prototype, unless the class defines its own.
+ * @param {object} proto
+ */
+export function defineOptionAccessors(proto) {
+  for (const name of Object.keys(OPTIONS)) {
+    if (Object.prototype.hasOwnProperty.call(proto, name)) continue;
+    Object.defineProperty(proto, name, {
+      configurable: true,
+      /** @this {{ _opts: OptionStore }} */
+      get() {
+        return this._opts.get(name);
+      },
+      /** @this {{ _setOpt(name: string, v: unknown): void }} @param {unknown} v */
+      set(v) {
+        this._setOpt(name, v);
+      },
+    });
   }
 }

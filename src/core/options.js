@@ -27,6 +27,7 @@ export const OPTIONS = {
   confirm: ["confirm", "bool", true],
   touch: ["touch", "bool", false],
   accent: ["accent", "str", null],
+  theme: ["theme", "str", "auto"],
   eyedropper: ["eyedropper", "bool", false],
   showSearch: ["show-search", "bool", true],
   sortOptions: ["sort-options", "list", BUILTIN_SORTS],
@@ -49,6 +50,29 @@ export const OPTIONS = {
   lockCorners: ["lock-corners", "bool", false],
   lockPosition: ["lock-position", "bool", false],
 };
+
+/** The values a string option accepts; anything else warns once and behaves as the default (D016). */
+const ENUMS = /** @type {Record<string, string[]>} */ ({
+  theme: ["auto", "dark", "light"],
+  nameSource: ["xkcd", "palettes", "none"],
+  similarMode: ["filter", "fade"],
+  similarUnits: ["oklab", "okhsl"],
+  inUseMode: ["edit", "show", "off"],
+  defaultModel: MODELS,
+  shape: ["triangle", "square", "pentagon", "hexagon", "circle"],
+  mixMode: ["light", "paint"],
+});
+
+/**
+ * A message when `v` is not one of option `name`'s values, else null.
+ * @param {string} name
+ * @param {unknown} v
+ */
+export function enumProblem(name, v) {
+  const ok = ENUMS[name];
+  if (!ok || v == null || ok.includes(/** @type {string} */ (v))) return null;
+  return `${OPTIONS[name][0]}: ${JSON.stringify(v)} is not one of ${ok.join(", ")}`;
+}
 
 /** Option name for an attribute name, or undefined. */
 const BY_ATTR = new Map(Object.entries(OPTIONS).map(([name, spec]) => [spec[0], name]));

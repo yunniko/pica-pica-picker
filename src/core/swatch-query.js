@@ -68,7 +68,8 @@ export const byCodeTier = (list, q) =>
  * Apply the search and the "similar" filters.
  * @param {NormSwatch[]} swatches
  * @param {QueryInput} o
- * @returns {{ set: Set<NormSwatch>, active: boolean, anyFilter: boolean, q: string }}
+ * @returns {{ set: Set<NormSwatch>, hits: Set<NormSwatch> | null, active: boolean, anyFilter: boolean, q: string }} `set` passes
+ *   everything, `hits` only the search (null without a query)
  */
 export function matchSwatches(swatches, o) {
   const ref = hexToOklch(o.sel),
@@ -94,8 +95,12 @@ export function matchSwatches(swatches, o) {
   };
   /** @type {Set<NormSwatch>} */
   const out = new Set();
+  const hits = q ? new Set() : null;
   for (const c of swatches) {
-    if (q && !searchHit(c, q)) continue;
+    if (hits) {
+      if (!searchHit(c, q)) continue;
+      hits.add(c);
+    }
     if (fH || fS || fL) {
       if (typeof o.test === "function") {
         if (!o.test(refInfo, c, filter)) continue;
@@ -114,7 +119,7 @@ export function matchSwatches(swatches, o) {
     }
     out.add(c);
   }
-  return { set: out, active: !!(q || fH || fS || fL), anyFilter: !!(fH || fS || fL), q };
+  return { set: out, hits, active: !!(q || fH || fS || fL), anyFilter: !!(fH || fS || fL), q };
 }
 
 /**

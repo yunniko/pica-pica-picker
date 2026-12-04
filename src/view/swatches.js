@@ -1,53 +1,21 @@
-// The swatch view: the grid of cells (built once per palette, then only updated), the sort and
-// filter buttons, the info row, and keyboard movement inside the grid.
-import { icon } from "../icons.js";
-import { esc, clamp, setHtml } from "../util.js";
+// The swatch view: what the grid shows (search, "similar", sort), the sort and filter buttons, the
+// count, and the info row. The grid itself is grid.js.
+import { html, ico, setHtml } from "./html.js";
 import { fmt } from "../core/strings.js";
-import { matchSwatches, sortSwatches, searchHit, byCodeTier } from "../core/swatch-query.js";
+import { matchSwatches, sortSwatches, byCodeTier } from "../core/swatch-query.js";
+import { setItems, rovingTo, selectedItem } from "./grid.js";
 
 /** @typedef {import("./context.js").PickerContext} PickerContext */
-/** @typedef {import("./context.js").GridState} GridState */
 /** @typedef {import("../core/palette-model.js").NormSwatch} NormSwatch */
 /** @typedef {import("../core/palette-model.js").NormPalette} NormPalette */
-/** @typedef {{ order?: number, hide?: boolean, dim?: boolean, iu?: boolean, ch?: boolean, sel?: boolean, label?: string }} CellState */
+/** @typedef {{ key: string, list: NormSwatch[], items: NormSwatch[], dim: Set<NormSwatch>, visible: number, m: ReturnType<typeof matchSwatches> }} Shown */
 
-/** The swatch each cell shows. @type {WeakMap<Element, NormSwatch>} */
-const SWATCH = new WeakMap();
-/** What was last written into each cell, so unchanged cells are not touched. @type {WeakMap<Element, CellState>} */
-const STATE = new WeakMap();
-/** Last markup written into each sort button. @type {WeakMap<Element, string>} */
-const BUTTON_HTML = new WeakMap();
 /** Sorted swatches per context, reused while palette and sort are unchanged. @type {WeakMap<PickerContext, { pal: NormPalette, key: string, list: NormSwatch[] }>} */
 const SORTED = new WeakMap();
-
-/**
- * The swatch a grid cell shows, or undefined for anything else.
- * @param {Element | null} el
- */
-export const cellSwatch = (el) => (el ? SWATCH.get(el) : undefined);
-/** @param {Element} el */
-const cellState = (el) => /** @type {CellState} */ (STATE.get(el));
-
-/**
- * @param {PickerContext} ctx
- * @param {NormPalette} pal
- */
-function matches(ctx, pal) {
-  const s = ctx.s,
-    fo = ctx.filters();
-  return matchSwatches(pal.swatches, {
-    sel: s.sel,
-    query: ctx.get("showSearch") ? s.query : "",
-    fH: s.fH && fo.includes("hue"),
-    fS: s.fS && fo.includes("sat"),
-    fL: s.fL && fo.includes("light"),
-    tol: s.tol,
-    grey: ctx.grey(),
-    bands: ctx.get("similarBands"),
-    units: ctx.get("similarUnits") === "okhsl" ? "okhsl" : "oklab",
-    test: ctx.get("similarTest"),
-  });
-}
+/** The last grid contents per context, reused while nothing that decides them changed. @type {WeakMap<PickerContext, Shown>} */
+const SHOWN = new WeakMap();
+/** Last state written into each sort button. @type {WeakMap<Element, string>} */
+const BUTTON = new WeakMap();
 
 /**
  * @param {PickerContext} ctx
@@ -66,38 +34,48 @@ function sorted(ctx, pal) {
 }
 
 /**
- * Build the cells for a palette, or reuse them when grid and palette are unchanged.
+ * The grid's contents: sorted, searched, then filtered or faded.
  * @param {PickerContext} ctx
  * @param {NormPalette} pal
- * @returns {GridState}
+ * @returns {Shown}
  */
-function ensureGrid(ctx, pal) {
-  const grid = ctx.q(".grid");
-  if (ctx.grid && ctx.grid.pal === pal && ctx.grid.el === grid) return ctx.grid;
-  const html =
-    pal.swatches
-      .map((c, i) => {
-        const light = c.L > 0.65,
-          mark = light ? "#000" : "#fff",
-          edge = light ? "rgba(255,255,255,.6)" : "rgba(0,0,0,.6)";
-        return `<button class="cell" role="option" tabindex="-1" data-act="cell" data-i="${i}" aria-selected="false" title="${esc(c.code ? c.code + " · " + c.name : c.name)}" style="background:${c.hex}"><span class="use" style="background:${mark};box-shadow:0 0 0 1px ${edge}"></span><svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" fill="none" stroke="${edge}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path><path d="M20 6L9 17l-5-5" fill="none" stroke="${mark}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>`;
-      })
-      .join("") + `<div class="empty" hidden>${esc(ctx.t("noMatch"))}</div>`;
-  setHtml(grid, html);
-  /** @type {HTMLButtonElement[]} */
-  const cells = [...grid.querySelectorAll(".cell")];
-  const byKey = new Map();
-  cells.forEach((el, i) => {
-    SWATCH.set(el, pal.swatches[i]);
-    STATE.set(el, {});
-    byKey.set(pal.swatches[i], el);
-  });
-  ctx.grid = { pal, el: grid, cells, byKey, empty: grid.querySelector(".empty"), roving: null };
-  return ctx.grid;
+function shown(ctx, pal) {
+  const s = ctx.s,
+    fo = ctx.filters(),
+    fade = ctx.get("similarMode") === "fade";
+  const q = {
+    sel: s.sel,
+    query: ctx.get("showSearch") ? s.query : "",
+    fH: s.fH && fo.includes("hue"),
+    fS: s.fS && fo.includes("sat"),
+    fL: s.fL && fo.includes("light"),
+    tol: s.tol,
+    grey: ctx.grey(),
+    bands: ctx.get("similarBands"),
+    units: /** @type {"oklab" | "okhsl"} */ (ctx.get("similarUnits") === "okhsl" ? "okhsl" : "oklab"),
+    test: ctx.get("similarTest"),
+  };
+  const list = sorted(ctx, pal);
+  const filtering = q.fH || q.fS || q.fL;
+  const key = [q.query, q.fH, q.fS, q.fL, q.tol, q.grey, q.units, fade, filtering ? s.sel : ""].join("|");
+  const last = SHOWN.get(ctx);
+  // a custom test or a bands object may change behind the same key: only plain inputs are memoised
+  if (last && last.list === list && last.key === key && !q.test && !q.bands) return last;
+  const m = matchSwatches(pal.swatches, q);
+  const hits = m.hits;
+  let items = hits ? list.filter((c) => hits.has(c)) : list;
+  if (!fade && filtering) items = items.filter((c) => m.set.has(c));
+  if (m.q) items = byCodeTier(items, m.q);
+  /** @type {Set<NormSwatch>} */
+  const dim = new Set();
+  if (fade && filtering) for (const c of items) if (!m.set.has(c)) dim.add(c);
+  const out = { key, list, items, dim, visible: items.length - dim.size, m };
+  SHOWN.set(ctx, out);
+  return out;
 }
 
 /**
- * Bring the swatch view up to date: buttons, tolerance, grid order and marks, count, info row.
+ * Bring the swatch view up to date: buttons, tolerance, grid contents and marks, count, info row.
  * @param {PickerContext} ctx
  */
 export function updateSwatches(ctx) {
@@ -105,13 +83,13 @@ export function updateSwatches(ctx) {
     root = ctx.root;
   root.querySelectorAll('[data-act="sort"]').forEach((b) => {
     if (!(b instanceof HTMLElement)) return;
-    const on = b.dataset.key === s.sortKey;
+    const on = b.dataset.key === s.sortKey,
+      st = on + "|" + s.sortDir;
+    if (BUTTON.get(b) === st) return;
+    BUTTON.set(b, st);
     b.setAttribute("aria-pressed", String(on));
-    const want = (b.dataset.icon ? icon(b.dataset.icon) : esc(b.dataset.label)) + (on ? icon(s.sortDir > 0 ? "up" : "down", "s") : "");
-    if (BUTTON_HTML.get(b) !== want) {
-      setHtml(b, want);
-      BUTTON_HTML.set(b, want);
-    }
+    const face = b.dataset.icon ? ico(b.dataset.icon) : b.dataset.label;
+    setHtml(b, html`${face}${on ? ico(s.sortDir > 0 ? "up" : "down", "s") : ""}`);
   });
   /** @type {Record<string, boolean>} */
   const pressed = { hue: s.fH, sat: s.fS, light: s.fL };
@@ -119,14 +97,16 @@ export function updateSwatches(ctx) {
     if (b instanceof HTMLElement) b.setAttribute("aria-pressed", String(!!pressed[b.dataset.key || ""]));
   });
   const pal = ctx.activePalette();
-  const m = matches(ctx, pal);
+  const v = shown(ctx, pal),
+    m = v.m;
   const tol = ctx.q(".tol");
   if (tol) {
     tol.disabled = !m.anyFilter;
     tol.classList.toggle("dimc", !m.anyFilter);
     tol.value = s.tol;
+    tol.setAttribute("aria-valuetext", "±" + s.tol + "%");
     const tv = ctx.q(".tolv");
-    tv.textContent = "±" + s.tol;
+    tv.textContent = "±" + s.tol + "%";
     tv.classList.toggle("dimc", !m.anyFilter);
   }
   const q = ctx.q(".q");
@@ -134,148 +114,24 @@ export function updateSwatches(ctx) {
   const clear = ctx.q(".clear");
   if (clear) clear.classList.toggle("invisible", !m.active);
 
-  const G = ensureGrid(ctx, pal);
-  const fade = ctx.get("similarMode") === "fade";
-  let list = sorted(ctx, pal);
-  if (m.q) list = byCodeTier(list, m.q);
-  const um = ctx.get("inUseMode");
-  let visible = 0;
-  /** @type {HTMLButtonElement | null} */
-  let firstVisible = null;
-  list.forEach((c, rank) => {
-    const el = /** @type {HTMLButtonElement} */ (G.byKey.get(c)),
-      st = cellState(el);
-    const match = m.set.has(c);
-    // in fade mode, search still hides; only "similar" fades
-    const hit = !m.q || searchHit(c, m.q);
-    const hide = fade ? !hit : !match;
-    const dim = fade && hit && !match;
-    if (st.order !== rank) {
-      el.style.order = String(rank);
-      st.order = rank;
-    }
-    if (st.hide !== hide) {
-      el.hidden = hide;
-      st.hide = hide;
-    }
-    if (st.dim !== dim) {
-      el.classList.toggle("fade", dim);
-      st.dim = dim;
-    }
-    const iu = um !== "off" && ctx.isInUse(c.id),
-      ch = ctx.isChosen(c.id);
-    if (st.iu !== iu) {
-      el.classList.toggle("inuse", iu);
-      st.iu = iu;
-    }
-    if (st.ch !== ch) {
-      el.classList.toggle("chosen", ch);
-      st.ch = ch;
-    }
-    const isSel = s.selId != null ? c.id === s.selId && (s.selPal == null || c.paletteId === s.selPal) : false;
-    if (st.sel !== isSel) {
-      el.classList.toggle("sel", isSel);
-      el.setAttribute("aria-selected", String(isSel));
-      st.sel = isSel;
-    }
-    const label = (c.code ? c.code + " · " : "") + c.name + (iu ? ", " + ctx.t("inUse") : "") + (ch ? ", " + ctx.t("chosen") : "");
-    if (st.label !== label) {
-      el.setAttribute("aria-label", label);
-      st.label = label;
-    }
-    if (!hide) {
-      visible += match ? 1 : 0;
-      if (!firstVisible) firstVisible = el;
-    }
-  });
-  G.empty.hidden = visible > 0 || !!(fade && firstVisible);
-  const count = ctx.q(".count");
-  if (count) count.textContent = fmt(ctx.t("count"), visible, pal.swatches.length);
-  // roving tabindex: selected cell if visible, else first visible
-  const selEl = G.cells.find((el) => cellState(el).sel && !cellState(el).hide);
-  const want = G.roving && !cellState(G.roving).hide && G.roving === ctx.root.activeElement ? G.roving : selEl || firstVisible;
-  rovingTo(ctx, want);
-  updateInfo(ctx);
-}
-
-/**
- * Make `el` the grid's one tabbable cell.
- * @param {PickerContext} ctx
- * @param {HTMLButtonElement | null | undefined} el
- */
-export function rovingTo(ctx, el) {
-  const G = ctx.grid;
-  if (!G || G.roving === el) return;
-  if (G.roving) G.roving.tabIndex = -1;
-  G.roving = el || null;
-  if (el) el.tabIndex = 0;
-}
-
-/**
- * Arrow keys, Home and End move between visible cells; Enter and Space pick.
- * @param {PickerContext} ctx
- * @param {KeyboardEvent} e
- * @param {(cell: HTMLButtonElement) => void} pick
- */
-export function gridKey(ctx, e, pick) {
   const G = ctx.grid;
   if (!G) return;
-  const cells = G.cells.filter((el) => !cellState(el).hide).sort((a, b) => (cellState(a).order ?? 0) - (cellState(b).order ?? 0));
-  const target = /** @type {HTMLButtonElement} */ (e.target);
-  const i = cells.indexOf(target);
-  if (i < 0) return;
-  let cols = 1;
-  const top0 = cells[0].offsetTop;
-  while (cols < cells.length && cells[cols].offsetTop === top0) cols++;
-  let j = i;
-  switch (e.key) {
-    case "ArrowRight":
-      j = i + 1;
-      break;
-    case "ArrowLeft":
-      j = i - 1;
-      break;
-    case "ArrowDown":
-      j = i + cols;
-      break;
-    case "ArrowUp":
-      j = i - cols;
-      break;
-    case "Home":
-      j = 0;
-      break;
-    case "End":
-      j = cells.length - 1;
-      break;
-    case "Enter":
-    case " ":
-      e.preventDefault();
-      pick(target);
-      return;
-    default:
-      return;
+  // the tab stop: the cell the person moved to while focus is in the grid, else the selection, else the first
+  const keep = !!G.roving && G.el.contains(ctx.root.activeElement) && G.index.has(G.roving) && v.items.includes(G.roving);
+  setItems(ctx, v.items, v.dim);
+  if (!keep) rovingTo(ctx, selectedItem(ctx) || v.items[0]);
+  G.empty.hidden = v.visible > 0 || v.items.length > 0;
+  const count = ctx.q(".count");
+  if (count) {
+    const text = fmt(ctx.t("count"), v.visible, pal.swatches.length);
+    if (count.textContent !== text) {
+      count.textContent = text;
+      // the spoken count is a sentence, and only once typing pauses
+      const live = ctx.q(".live");
+      ctx.later("count", 700, () => (live.textContent = fmt(ctx.t("countLive"), v.visible, pal.swatches.length)));
+    }
   }
-  e.preventDefault();
-  j = clamp(j, 0, cells.length - 1);
-  const next = cells[j];
-  rovingTo(ctx, next);
-  next.focus();
-  next.scrollIntoView({ block: "nearest" });
-  ctx.s.hover = SWATCH.get(next) || null;
   updateInfo(ctx);
-}
-
-/**
- * Scroll the grid so the selected cell is centred.
- * @param {PickerContext} ctx
- */
-export function scrollToSelected(ctx) {
-  const G = ctx.grid;
-  if (!G || !ctx.el.isConnected) return;
-  const el = G.cells.find((c) => cellState(c).sel && !cellState(c).hide);
-  if (!el) return;
-  const grid = G.el;
-  grid.scrollTop = el.offsetTop - grid.clientHeight / 2 + el.offsetHeight / 2;
 }
 
 /**

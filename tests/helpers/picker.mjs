@@ -26,3 +26,15 @@ export const events = (page, type) => page.evaluate((t) => window.events.filter(
 
 /** A locator inside the picker's shadow root. */
 export const shadow = (page, sel) => page.locator(P).locator(sel);
+
+/**
+ * The rendered grid cells in visual order (aria-posinset), mapped by `pick` (default: the title's
+ * last part, the swatch name). Also fails if DOM order differs from visual order (D012).
+ */
+export const cells = (page, pick = "name") =>
+  page.locator(P).evaluate((el, how) => {
+    const list = [...el.shadowRoot.querySelectorAll(".cell")];
+    const pos = list.map((c) => Number(c.getAttribute("aria-posinset")));
+    if (pos.some((p, i) => i > 0 && p <= pos[i - 1])) throw new Error("grid DOM order is not the visual order: " + pos.join());
+    return list.map((c) => (how === "code" ? c.title.split(" · ")[0] : how === "bg" ? c.style.background : c.title.split(" · ").pop()));
+  }, pick);

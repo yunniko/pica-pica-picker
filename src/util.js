@@ -12,16 +12,6 @@ export const esc = (s) =>
   );
 
 /**
- * The one place markup is written into the DOM. Every string in `html` went through esc() or icon();
- * the rest is numbers, hex colours and fixed ids.
- * @param {Element | ShadowRoot} el
- * @param {string} html
- */
-export const setHtml = (el, html) => {
-  el.innerHTML = html; // eslint-disable-line no-unsanitized/property -- see the contract above
-};
-
-/**
  * @param {number} v
  * @param {number} lo
  * @param {number} hi

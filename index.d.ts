@@ -108,7 +108,10 @@ export declare class PicaPicaPicker extends HTMLElement {
   confirm: boolean;
   /** 44 px targets (CSS variable --ppp-touch-size). Attribute: `touch`. */
   touch: boolean;
+  /** Accent colour for selected buttons and OK; a hex also sets a readable on-accent text colour. Attribute: `accent`. */
   accent: string | null;
+  /** "auto" follows prefers-color-scheme; "dark" or "light" fixes it. Attribute: `theme` (reflected). */
+  theme: "auto" | "dark" | "light";
   /** Show an eyedropper button that fires `eyedropper`. Attribute: `eyedropper`. */
   eyedropper: boolean;
   showSearch: boolean;

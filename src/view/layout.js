@@ -18,7 +18,8 @@ export function lockOf(ctx) {
   if (!o) return null;
   if (MODELS.includes(o)) return { mode: "all", model: o, label: ctx.t("model_" + o) };
   if (o === "all") return { mode: "all", model: null, label: null };
-  if ((o === "mixer" || o === "triangle") && registry.mixer) return { mode: "mixer", label: registry.mixer.label || "Mixer" };
+  // without the add-on the Mixer panel shows a placeholder rather than silently showing something else
+  if (o === "mixer" || o === "triangle") return { mode: "mixer", label: registry.mixer ? registry.mixer.label || "Mixer" : null };
   const p = ctx.palettes().find((x) => x.id === o);
   return p ? { mode: "sw", pal: p, label: p.name } : null;
 }

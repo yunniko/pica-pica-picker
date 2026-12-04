@@ -1,8 +1,7 @@
 // Value updates for the footer comparison, the hex row and the "All colors" sliders. Cheap; runs on
-// every change, writing into the markup `template.js` built.
+// every change, writing into the markup `regions.js` built.
 import { compareColors, isInGamut, rgbToHex } from "../color.js";
-import { icon } from "../icons.js";
-import { esc, setHtml } from "../util.js";
+import { html, ico, setHtml } from "./html.js";
 import { fmt } from "../core/strings.js";
 import { sliderSpec } from "../core/color-models.js";
 
@@ -19,13 +18,17 @@ export function updateFooter(ctx) {
   root.querySelectorAll(".c-sel").forEach((el) => el.setAttribute("fill", sel));
   root.querySelectorAll(".c-cur").forEach((el) => el.setAttribute("fill", cur));
   const dlEl = ctx.q(".dl");
-  if (dlEl) {
+  // the deltas only change with the pair of colours (or the strings): skip the rewrite otherwise
+  const key = cur + sel + ctx.ver;
+  if (dlEl && dlEl.dataset.k !== key) {
+    dlEl.dataset.k = key;
     const cmp = compareColors(cur, sel),
       dl = cmp.lightness;
     setHtml(
       dlEl,
-      icon(dl >= 0 ? "sun" : "moon", "s") +
-        esc(Math.abs(dl) < 0.5 ? ctx.t("sameLightness") : fmt(ctx.t(dl > 0 ? "lighter" : "darker"), Math.round(Math.abs(dl))))
+      html`${ico(dl >= 0 ? "sun" : "moon", "s")}${Math.abs(dl) < 0.5
+        ? ctx.t("sameLightness")
+        : fmt(ctx.t(dl > 0 ? "lighter" : "darker"), Math.round(Math.abs(dl)))}`
     );
     setHtml(ctx.q(".dc"), saturationNote(ctx, cmp));
   }
@@ -38,11 +41,11 @@ export function updateFooter(ctx) {
  */
 function saturationNote(ctx, cmp) {
   if (cmp.currentIsGrey)
-    return cmp.nextIsGrey ? icon("sat", "s") + esc(ctx.t("sameSaturation")) : icon("satFull", "s") + esc(ctx.t("saturatedVsGrey"));
+    return cmp.nextIsGrey ? html`${ico("sat", "s")}${ctx.t("sameSaturation")}` : html`${ico("satFull", "s")}${ctx.t("saturatedVsGrey")}`;
   const p = /** @type {number} */ (cmp.saturation);
-  if (Math.abs(p) < 0.5) return icon("sat", "s") + esc(ctx.t("sameSaturation"));
+  if (Math.abs(p) < 0.5) return html`${ico("sat", "s")}${ctx.t("sameSaturation")}`;
   const n = Math.abs(p) > 999 ? ">999" : Math.round(Math.abs(p));
-  return icon(p > 0 ? "satFull" : "satEmpty", "s") + esc(fmt(ctx.t(p > 0 ? "moreSaturated" : "lessSaturated"), n));
+  return html`${ico(p > 0 ? "satFull" : "satEmpty", "s")}${fmt(ctx.t(p > 0 ? "moreSaturated" : "lessSaturated"), n)}`;
 }
 
 /** @param {PickerContext} ctx */
@@ -50,12 +53,20 @@ export function updateHexRow(ctx) {
   const s = ctx.s,
     sel = s.sel;
   const hex = ctx.q(".hex");
-  if (hex && !ctx.focused(hex)) hex.value = sel;
+  // a rejected entry stays on screen, flagged, until the selection moves on
+  const bad = ctx.hexError && ctx.hexError.sel === sel ? ctx.hexError.text : null;
+  if (!bad) ctx.hexError = null;
+  if (hex) {
+    if (!bad && !ctx.focused(hex)) hex.value = sel;
+    if (bad) hex.setAttribute("aria-invalid", "true");
+    else hex.removeAttribute("aria-invalid");
+  }
   const nm = ctx.q(".cname");
   if (nm) {
     const sw = s.selId != null ? ctx.swatchById(s.selId, s.selPal) : null;
-    nm.textContent = sw ? sw.name : ctx.el.colorName(sel);
-    nm.title = sw ? "" : ctx.get("nameSource") === "xkcd" ? "XKCD color survey" : "";
+    nm.classList.toggle("err", !!bad);
+    nm.textContent = bad ? ctx.t("hexInvalid") : sw ? sw.name : ctx.el.colorName(sel);
+    nm.title = bad || sw ? "" : ctx.get("nameSource") === "xkcd" ? "XKCD color survey" : "";
   }
 }
 
