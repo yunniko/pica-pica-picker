@@ -54,6 +54,5 @@ export function activePaletteOf(ctx) {
   const lk = lockOf(ctx);
   if (lk && lk.pal) return lk.pal;
   const ps = ctx.palettes();
-  const id = ctx.get("palette") ?? ctx.s.pal;
-  return ps.find((p) => p.id === id) || ps[0] || EMPTY_PALETTE;
+  return ps.find((p) => p.id === ctx.s.pal) || ps[0] || EMPTY_PALETTE;
 }

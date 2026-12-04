@@ -36,6 +36,8 @@ export type SimilarFilter = "hue" | "sat" | "light";
 export type PickerLock = "all" | Model | "mixer" | (string & {});
 export type NameSource = "xkcd" | "palettes" | "none";
 export type InUseMode = "edit" | "show" | "off";
+/** A mark: a bare id marks that id in every palette; `{ id, paletteId }` marks one palette's swatch. */
+export type MarkEntry = string | { id: string; paletteId: string };
 
 /** Selection details carried by preview / commit / cancel. id and paletteId are null for a freely picked colour. */
 export interface PickerSelection {
@@ -49,10 +51,10 @@ export interface PicaPicaPickerEventMap {
   preview: CustomEvent<PickerSelection>;
   /** OK pressed or commit() called; with confirm=false: every pick, a drag once on release. */
   commit: CustomEvent<PickerSelection>;
-  /** Cancel pressed, Escape, or cancel() called. Detail is the unchanged current. */
+  /** Cancel pressed, Escape, or cancel() called. Detail is the unchanged current. Does not bubble: listen on the picker. */
   cancel: CustomEvent<PickerSelection>;
   /** A swatch was marked / unmarked as in use. Fires at once, independent of OK/Cancel. */
-  inusechange: CustomEvent<{ id: string; paletteId: string; hex: string; inUse: boolean; all: string[] }>;
+  inusechange: CustomEvent<{ id: string; paletteId: string; hex: string; inUse: boolean; all: MarkEntry[] }>;
   /** The user switched palette tab. */
   palettechange: CustomEvent<{ id: string }>;
   /** The eyedropper button was pressed (only with the `eyedropper` attribute). Set `current` with the result. */
@@ -73,24 +75,31 @@ export interface PicaPicaPickerEventMap {
 export declare const DEFAULT_STRINGS: Record<string, string>;
 
 export declare class PicaPicaPicker extends HTMLElement {
-  /** Applied colour "#RRGGBB". Setting it selects that colour (its swatch, if one matches; writing back the committed colour keeps its swatch). Attribute: `current`. */
+  /**
+   * Applied colour "#RRGGBB". Like `<input>.value`: an assignment applies at once and fires nothing. It keeps
+   * the identity of the selected or applied swatch with that hex, else the active palette's match. Attribute: `current`.
+   */
   current: string;
-  /** Applied swatch by id; the picker opens with it selected and scrolled into view. Attribute: `selected-id`. */
+  /** Applied swatch by id. An id no palette has yet applies when one does; one assigned with `current` wins. Attribute: `selected-id`. */
   selectedId: string | null;
   /** The not-yet-committed selection. */
   readonly selected: PickerSelection;
-  /** Swatch palettes, one tab each. Defaults to Basic, PICO-8, Game Boy. */
-  palettes: Palette[];
-  /** Swatch ids marked "in use" (corner mark). */
-  inUse: string[];
-  /** Swatch ids marked "chosen" (tick). Never changes the grid order. */
-  chosen: string[];
+  /** Swatch palettes, one tab each. `[]` is none; null restores the built-ins (Basic, PICO-8, Game Boy). */
+  get palettes(): Palette[];
+  set palettes(v: Palette[] | null);
+  /** Swatches marked "in use" (corner mark): an id marks it in every palette, `{ id, paletteId }` in one. */
+  inUse: MarkEntry[];
+  /** Swatches marked "chosen" (tick), like `inUse`. Never changes the grid order. */
+  chosen: MarkEntry[];
+  /** Resolves once the DOM shows every change made so far (assignments are applied in one batch). */
+  readonly updateComplete: Promise<void>;
   /** Replace any visible or ARIA text; see DEFAULT_STRINGS for keys. */
   strings: Partial<Record<string, string>>;
 
-  /** Controlled active palette id. Attribute: `palette`. */
-  palette: string | null;
-  /** Uncontrolled starting palette id. Attribute: `default-palette`. */
+  /** The palette tab shown. Assigning one shows it; the person may switch later; null returns to `defaultPalette`. Attribute: `palette`. */
+  get palette(): string | null;
+  set palette(v: string | null);
+  /** Starting palette id, used while `palette` is unassigned. Attribute: `default-palette`. */
   defaultPalette: string | null;
   /** Lock to one view with no tabs. Attribute: `only`. */
   only: PickerLock | null;
@@ -110,7 +119,7 @@ export declare class PicaPicaPicker extends HTMLElement {
   touch: boolean;
   /** Accent colour for selected buttons and OK; a hex also sets a readable on-accent text colour. Attribute: `accent`. */
   accent: string | null;
-  /** "auto" follows prefers-color-scheme; "dark" or "light" fixes it. Attribute: `theme` (reflected). */
+  /** "auto" follows prefers-color-scheme; "dark" or "light" fixes it. Attribute: `theme`. Style with `:state(dark)`, `:state(light)`. */
   theme: "auto" | "dark" | "light";
   /** Show an eyedropper button that fires `eyedropper`. Attribute: `eyedropper`. */
   eyedropper: boolean;
@@ -123,12 +132,15 @@ export declare class PicaPicaPicker extends HTMLElement {
   defaultSimilar: Array<"hue" | "sat" | "light">;
   /** Starting tolerance, 3–40 (default 15). Attribute: `default-tolerance`. */
   defaultTolerance: number;
-  /** Current sort, in defaultSort form (read-only). */
-  readonly sort: string;
-  /** Similar buttons currently on (read-only). */
-  readonly similar: Array<"hue" | "sat" | "light">;
-  /** Current tolerance (read-only). */
-  readonly tolerance: number;
+  /** The sort shown, in defaultSort form. Assignable like `current`; null returns to `defaultSort`. */
+  get sort(): string;
+  set sort(v: string | null);
+  /** Similar buttons on. Assignable; null returns to `defaultSimilar`. */
+  get similar(): SimilarFilter[];
+  set similar(v: SimilarFilter[] | null);
+  /** The similar tolerance, 3–40. Assignable; null returns to `defaultTolerance`. */
+  get tolerance(): number;
+  set tolerance(v: number | null);
   /** "Similar" filters shown. Attribute: `filter-options="hue light"`. */
   filterOptions: SimilarFilter[];
   /** "filter" hides non-matching swatches; "fade" keeps them in place, dimmed. */
@@ -157,7 +169,11 @@ export declare class PicaPicaPicker extends HTMLElement {
   inUseMode: InUseMode;
   /** Slider sets in display order; [] or "none" for none. Attribute: `model-options="rgb lab"`. */
   modelOptions: Model[];
+  /** Starting slider set, used while `model` is unassigned. */
   defaultModel: Model;
+  /** The slider set shown. Assignable; null returns to `defaultModel`. */
+  get model(): Model;
+  set model(v: Model | null);
   /** Mixer add-on settings. */
   shape: "triangle" | "square" | "pentagon" | "hexagon" | "circle";
   mixMode: "light" | "paint";
@@ -171,12 +187,6 @@ export declare class PicaPicaPicker extends HTMLElement {
   cancel(): void;
   /** Exact swatch name, else "≈ nearest" per nameSource ("" for none). */
   colorName(hex: string): string;
-
-  static registerMixer(mixer: {
-    label?: string;
-    title?: string;
-    mount: (picker: PicaPicaPicker, host: HTMLElement) => { update(): void };
-  }): void;
 
   addEventListener<K extends keyof PicaPicaPickerEventMap>(
     type: K,

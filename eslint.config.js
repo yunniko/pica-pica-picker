@@ -1,5 +1,6 @@
 // ESLint flat config (D008). Project rules: modules of at most 500 lines, no reaching into another
-// object's underscore members, animation frames only through src/view/frames.js, and strict equality.
+// object's underscore members, animation frames only through src/view/frames.js, the Mixer only through
+// its PickerHost, and strict equality.
 import js from "@eslint/js";
 import globals from "globals";
 import wc from "eslint-plugin-wc";
@@ -36,6 +37,23 @@ export default [
       ],
       "no-unsanitized/method": "error",
       "no-unsanitized/property": ["error", { escape: { methods: ["esc", "icon"] } }],
+    },
+  },
+  // The Mixer reaches the picker only through the PickerHost it is mounted with (D014): no picker modules.
+  {
+    files: ["src/mixer/**/*.js"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^[.][.]/(view/(?!html[.]js$)|core/(?!strings[.]js$)|pica-pica-picker)",
+              message: "The Mixer uses only the PickerHost it is mounted with (src/view/context.js). See D014.",
+            },
+          ],
+        },
+      ],
     },
   },
   // Data tables, not code.

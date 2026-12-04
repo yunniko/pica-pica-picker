@@ -234,8 +234,8 @@ function paint(ctx, G, node, sw, um, isSel) {
   const pos = `translate(${(i % G.cols) * (G.cw + GAP)}px,${Math.floor(i / G.cols) * G.rowH}px)`;
   if (st.pos !== pos) node.style.transform = st.pos = pos;
   if (st.bg !== sw.hex) node.style.background = st.bg = sw.hex;
-  const iu = um !== "off" && ctx.isInUse(sw.id),
-    ch = ctx.isChosen(sw.id);
+  const iu = um !== "off" && ctx.isInUse(sw),
+    ch = ctx.isChosen(sw);
   const cls =
     "cell" +
     (sw.L > 0.65 ? " lt" : "") +

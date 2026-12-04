@@ -78,8 +78,8 @@ export function normPalette(p, pi) {
 export const forget = (palettes) => palettes.forEach((p) => NORM.delete(p));
 
 /**
- * Validate a `palettes` property value: non-objects are skipped with a warning; a non-array or an
- * empty list means "use the built-in palettes" (null).
+ * Validate a `palettes` property value: non-objects are skipped with a warning. An array (even empty)
+ * is used as given; null, or anything that is not an array, means "use the built-in palettes" (D010).
  * @param {unknown} v
  * @returns {object[] | null}
  */
@@ -87,7 +87,7 @@ export function acceptPalettes(v) {
   const list = Array.isArray(v) ? v.filter((p) => p && typeof p === "object") : null;
   if (v != null && !Array.isArray(v)) warn("palettes must be an array; using the built-in palettes");
   else if (list && Array.isArray(v) && list.length !== v.length) warn("palettes: entries that are not objects were skipped");
-  return list && list.length ? list : null;
+  return list;
 }
 
 /**

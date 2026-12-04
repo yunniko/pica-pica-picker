@@ -1,62 +1,66 @@
-// An element's option values: set as a property, else read from its attribute, else the default.
+// An element's option values (D010): one live value per option. An attribute and its property write the
+// same store and the last write wins; removing the attribute or assigning undefined restores the default.
+// Nothing is reflected back to the host.
 import { OPTIONS, parseAttribute, coerceProperty } from "../core/options.js";
+
+/**
+ * Structural equality for option values: primitives, arrays and plain objects; functions by identity.
+ * @param {unknown} a
+ * @param {unknown} b
+ * @returns {boolean}
+ */
+function same(a, b) {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a),
+    kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  const ra = /** @type {Record<string, unknown>} */ (a),
+    rb = /** @type {Record<string, unknown>} */ (b);
+  return ka.every((k) => Object.prototype.hasOwnProperty.call(rb, k) && same(ra[k], rb[k]));
+}
 
 export class OptionStore {
   /** @type {Record<string, unknown>} */
-  #set = {};
-  /** The last attribute text parsed per option, so list and JSON attributes are parsed once per change. @type {Map<string, { raw: string, v: unknown }>} */
-  #parsed = new Map();
-
-  /** @param {HTMLElement} el */
-  constructor(el) {
-    this.el = el;
-  }
+  #live = {};
 
   /**
    * @param {string} name an OPTIONS key
    * @returns {any}
    */
   get(name) {
-    const [attr, type, def] = OPTIONS[name];
-    if (Object.prototype.hasOwnProperty.call(this.#set, name)) return this.#set[name];
-    const raw = this.el.getAttribute(attr);
-    if (raw == null) return def;
-    const memo = this.#parsed.get(name);
-    if (memo && memo.raw === raw) return memo.v;
-    const v = parseAttribute(type, raw, def);
-    this.#parsed.set(name, { raw, v });
-    return v;
+    return Object.prototype.hasOwnProperty.call(this.#live, name) ? this.#live[name] : OPTIONS[name][2];
   }
 
   /**
-   * Store a property value; undefined falls back to the attribute. Returns false when nothing is stored
-   * because the option reflects to its attribute instead (`touch` and `theme`, which the CSS keys off).
+   * Write an attribute's text (null when it was removed). Returns whether the live value changed.
    * @param {string} name
-   * @param {unknown} v
+   * @param {string | null} raw
    */
-  set(name, v) {
-    v = coerceProperty(name, v);
-    if (name === "touch") {
-      this.el.toggleAttribute("touch", !!v);
-      return false;
-    }
-    if (name === "theme") {
-      if (v == null) this.el.removeAttribute("theme");
-      else this.el.setAttribute("theme", String(v));
-      return false;
-    }
-    this.quiet(name, v);
-    return true;
+  fromAttribute(name, raw) {
+    const [, type, def] = OPTIONS[name];
+    return this.#put(name, raw == null ? undefined : parseAttribute(type, raw, def));
   }
 
   /**
-   * Store without coercion or side effects: the Mixer remembers its own controls this way.
+   * Write a property value. Returns whether the live value changed.
    * @param {string} name
    * @param {unknown} v
    */
-  quiet(name, v) {
-    if (v === undefined) delete this.#set[name];
-    else this.#set[name] = v;
+  fromProperty(name, v) {
+    return this.#put(name, coerceProperty(name, v));
+  }
+
+  /**
+   * @param {string} name
+   * @param {unknown} v undefined restores the default
+   */
+  #put(name, v) {
+    const old = this.get(name);
+    if (v === undefined) delete this.#live[name];
+    else this.#live[name] = v;
+    return !same(old, this.get(name));
   }
 }
 

@@ -114,6 +114,7 @@ function onInput(ctx, e) {
   } else if (c.contains("tol"))
     ctx.frame("tol", () => {
       ctx.s.tol = Number(t.value);
+      ctx.touch("tol");
       ctx.update();
     });
 }
@@ -131,6 +132,7 @@ function onChange(ctx, e) {
   else if (c.contains("hex")) applyHex(ctx, t.value);
   else if (c.contains("tol")) {
     ctx.s.tol = Number(t.value);
+    ctx.touch("tol");
     ctx.emitSimilar(); // once, on release
   }
 }
@@ -222,6 +224,7 @@ function onClick(ctx, e) {
       s.mode = "sw";
       s.pal = id;
       s.hover = null;
+      ctx.touch("pal");
       ctx.emit("palettechange", { id });
       ctx.render();
       scrollToSelected(ctx);
@@ -229,6 +232,7 @@ function onClick(ctx, e) {
     }
     case "model":
       s.model = /** @type {string} */ (b.dataset.model);
+      ctx.touch("model");
       ctx.render();
       break;
     case "sort": {
@@ -238,6 +242,7 @@ function onClick(ctx, e) {
         s.sortKey = k;
         s.sortDir = 1;
       }
+      ctx.touch("sort");
       ctx.update();
       ctx.emitSort();
       break;
@@ -247,6 +252,7 @@ function onClick(ctx, e) {
         /** @type {string} */ (b.dataset.key)
       ];
       s[k] = !s[k];
+      ctx.touch("similar");
       ctx.update();
       ctx.emitSimilar();
       break;
@@ -255,6 +261,7 @@ function onClick(ctx, e) {
       const had = s.fH || s.fS || s.fL;
       s.query = "";
       s.fH = s.fS = s.fL = false;
+      ctx.touch("similar");
       ctx.update();
       if (had) ctx.emitSimilar();
       break;

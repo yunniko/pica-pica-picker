@@ -145,7 +145,7 @@ export function updateInfo(ctx) {
   nm.textContent = sw ? (sw.code ? sw.code + " · " + sw.name : sw.name) : ctx.el.colorName(hex) || ctx.t("customColor");
   const b = ctx.q(".iuse");
   if (!b) return;
-  const on = !!sw && ctx.isInUse(sw.id);
+  const on = !!sw && ctx.isInUse(sw);
   b.classList.toggle("invisible", !sw);
   b.setAttribute("aria-pressed", String(on));
   b.setAttribute("aria-label", ctx.t(on ? "unmarkInUse" : "markInUse"));

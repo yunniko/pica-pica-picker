@@ -5,7 +5,7 @@ import { html, ico } from "./html.js";
 import { attachGrid } from "./grid.js";
 import { fmt } from "../core/strings.js";
 import { CHANNELS } from "../core/color-models.js";
-import { registry } from "./context.js";
+import { registry, hostFor } from "./context.js";
 
 /** @typedef {import("./context.js").PickerContext} PickerContext */
 /** @typedef {{ sig: string, markup: () => import("./html.js").Raw, mount?: (host: HTMLElement) => void }} RegionSpec */
@@ -158,7 +158,7 @@ export function allPanel(ctx) {
 export function mixerPanel(ctx) {
   const mixer = registry.mixer;
   return {
-    // the Mixer reads these when it is built: a change rebuilds it (its corners live on in ctx.mixerCorners)
+    // the Mixer reads these when it is built: a change rebuilds it (its corners live on in ctx.mixerState)
     sig: mixer ? ["shape", "mixMode", "lockCorners", "lockPosition", "touch"].map((k) => String(ctx.get(k))).join("|") : "-",
     markup: () =>
       mixer
@@ -168,13 +168,7 @@ export function mixerPanel(ctx) {
     mount: (host) => {
       ctx.mixer?.destroy?.();
       const mh = host.querySelector(".mixer-host");
-      ctx.mixer =
-        mixer && mh
-          ? mixer.mount(
-              /** @type {import("./context.js").ContextOwner} */ (/** @type {unknown} */ (ctx.el)),
-              /** @type {HTMLElement} */ (mh)
-            )
-          : null;
+      ctx.mixer = mixer && mh ? mixer.mount(hostFor(ctx), /** @type {HTMLElement} */ (mh)) : null;
     },
   };
 }

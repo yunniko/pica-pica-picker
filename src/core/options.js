@@ -13,8 +13,6 @@ const FILTERS = ["hue", "sat", "light"];
 // name → [attribute, type, default]. Types: bool, str, num, list, json (property-only values are accepted for every option).
 /** @type {Record<string, OptionSpec>} */
 export const OPTIONS = {
-  selectedId: ["selected-id", "str", null],
-  palette: ["palette", "str", null],
   defaultPalette: ["default-palette", "str", null],
   only: ["only", "str", null],
   heading: ["heading", "str", null],

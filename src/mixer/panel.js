@@ -3,7 +3,6 @@
 import { clamp, wrapDeg } from "../util.js";
 import { fmt } from "../core/strings.js";
 import { html, ico, setHtml, patchHtml } from "../view/html.js";
-import { CONTEXT } from "../view/context.js";
 import { hexToRel, relToHex, warpPos, warpVal } from "./gamut.js";
 import { SHAPES, regularCorners, verts, inPoly } from "./geometry.js";
 import { mixHS } from "./pigments.js";
@@ -17,15 +16,13 @@ import { wireMixer } from "./input.js";
 
 export class Mixer {
   /**
-   * @param {import("../view/context.js").ContextOwner} picker
+   * @param {import("../view/context.js").PickerHost} picker the only way the Mixer reaches the picker (D014)
    * @param {HTMLElement} host
    */
   constructor(picker, host) {
-    const ctx = picker[CONTEXT];
-    /** @type {import("../view/context.js").PickerContext} */
-    this.ctx = ctx;
+    this.picker = picker;
     this.host = host;
-    const sel = ctx.s.sel,
+    const sel = picker.selection(),
       r = hexToRel(sel);
     /** @type {Tri} */
     this.tri = { phi: r.h, x: 0, y: 0 };
@@ -33,13 +30,13 @@ export class Mixer {
     /** @type {string | null} */
     this.last = null;
     /** @type {string} */
-    this.shape = SHAPES[ctx.get("shape")] !== undefined ? ctx.get("shape") : "triangle";
+    this.shape = SHAPES[picker.option("shape")] !== undefined ? picker.option("shape") : "triangle";
     /** @type {string} */
-    this.mode = ctx.get("mixMode") === "paint" ? "paint" : "light";
+    this.mode = picker.option("mixMode") === "paint" ? "paint" : "light";
     /** @type {Corner[] | null} */
-    this.corners = ctx.mixerCorners && ctx.mixerCorners.shape === this.shape ? ctx.mixerCorners.corners : null; // survives re-renders
-    this.lockCorners = !!ctx.get("lockCorners");
-    this.lockPos = !!ctx.get("lockPosition");
+    this.corners = picker.panelState.corners?.shape === this.shape ? picker.panelState.corners.corners : null; // survives re-renders
+    this.lockCorners = !!picker.option("lockCorners");
+    this.lockPos = !!picker.option("lockPosition");
     /** a pointer drag is running: the image is painted at half resolution */
     this.dragging = false;
     this.syncFrom(sel);
@@ -50,7 +47,7 @@ export class Mixer {
    * @param {keyof typeof MIXER_STRINGS} key
    */
   t(key) {
-    const v = this.ctx.t(key);
+    const v = this.picker.t(key);
     return v === key ? MIXER_STRINGS[key] : v;
   }
   N() {
@@ -61,10 +58,10 @@ export class Mixer {
     return N ? (this.corners && this.corners.length === N ? this.corners : regularCorners(N)) : null;
   }
   k() {
-    return clamp(Number(this.ctx.get("lightnessBias")) || 0, 0, 100) / 100;
+    return clamp(Number(this.picker.option("lightnessBias")) || 0, 0, 100) / 100;
   }
   geom() {
-    const touch = this.ctx.get("touch"),
+    const touch = this.picker.option("touch"),
       D = touch ? 240 : 196,
       ringW = touch ? 22 : 14;
     return { D, ringW, R: D / 2 - ringW };
@@ -199,7 +196,7 @@ export class Mixer {
   pick(drag) {
     const m = mixHS(this.tri, this.cornersOf(), this.mode);
     this.last = relToHex(m.h, m.s, this.L);
-    this.ctx.select(this.last, {}, drag);
+    this.picker.select(this.last, drag);
   }
   image() {
     const g = this.geom(),
@@ -251,7 +248,7 @@ export class Mixer {
     });
   }
   update() {
-    const sel = this.ctx.s.sel;
+    const sel = this.picker.selection();
     if (sel !== this.last) this.syncFrom(sel);
     const g = this.geom(),
       corners = this.cornersOf(),
@@ -308,7 +305,7 @@ export class Mixer {
     const pos = warpPos(this.L, k),
       pct = Math.round(this.L * 100) + "%";
     knob.style.left = pos * 100 + "%";
-    if (!this.ctx.focused(lin)) lin.value = String(Math.round(pos * 1000));
+    if (!this.picker.focused(lin)) lin.value = String(Math.round(pos * 1000));
     lin.setAttribute("aria-valuetext", pct); // the slider's 0–1000 steps are not what the reader sees
     this._q(".mx-lv").textContent = pct;
     this.image();

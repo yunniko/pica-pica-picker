@@ -35,8 +35,8 @@ function setCorner(mx, i, lx, ly) {
   mx.corners = moveCorner(/** @type {Corner[]} */ (mx.cornersOf()), i, lx, ly, 0.06);
   const c = polyWeights(mx.tri.x, mx.tri.y, mx.corners);
   mx.tri = { phi: mx.tri.phi, x: c.x, y: c.y };
-  mx.ctx.mixerCorners = { shape: mx.shape, corners: mx.corners };
-  mx.ctx.emit("cornerschange", { corners: mx.corners.map((k) => ({ ...k })) });
+  mx.picker.panelState.corners = { shape: mx.shape, corners: mx.corners };
+  mx.picker.emit("cornerschange", { corners: mx.corners.map((k) => ({ ...k })) });
 }
 
 /**
@@ -45,7 +45,7 @@ function setCorner(mx, i, lx, ly) {
  */
 export function wireMixer(mx) {
   const f = /** @type {HTMLElement} */ (mx.field),
-    ctx = mx.ctx;
+    picker = mx.picker;
   /** @type {string | null} */
   let drag = null;
   /** @type {PointerEvent | null} */
@@ -67,7 +67,7 @@ export function wireMixer(mx) {
       const ph = (Math.PI / 180) * mx.tri.phi,
         cs = Math.cos(ph),
         sn = Math.sin(ph),
-        hitR = ctx.get("touch") ? 22 : 10;
+        hitR = picker.option("touch") ? 22 : 10;
       let best = -1,
         bd = Infinity;
       verts(corners).forEach(([vx, vy], i) => {
@@ -120,7 +120,7 @@ export function wireMixer(mx) {
     if (!drag || e.pointerId !== pid) return;
     last = e;
     // through the picker's frame queue, which its disconnectedCallback clears
-    ctx.frame("mixerField", () => {
+    picker.frame("mixerField", () => {
       if (last && drag) apply(last);
     });
   });
@@ -128,13 +128,13 @@ export function wireMixer(mx) {
   const end = (e) => {
     if (!drag || (e && e.pointerId !== pid)) return;
     // A release applies the last move first; a cancel drops it (the queued frame sees drag === null).
-    if (e && e.type === "pointerup") ctx.flush();
+    if (e && e.type === "pointerup") picker.flush();
     drag = null;
     pid = null;
     last = null;
     mx.dragging = false;
     mx.image(); // back to full resolution
-    ctx.endDrag();
+    picker.endDrag();
   };
   f.addEventListener("pointerup", end);
   f.addEventListener("pointercancel", end);
@@ -176,7 +176,7 @@ export function wireMixer(mx) {
   f.addEventListener("keyup", () => {
     if (keyMoved) {
       keyMoved = false;
-      ctx.endDrag();
+      picker.endDrag();
     }
   });
 
@@ -189,34 +189,34 @@ export function wireMixer(mx) {
       const changed = mx.shape !== b.dataset.shape;
       mx.shape = b.dataset.shape;
       mx.corners = null;
-      ctx.mixerCorners = null;
-      ctx.setQuiet("shape", mx.shape);
-      if (changed) ctx.emit("shapechange", { shape: mx.shape });
+      picker.panelState.corners = null;
+      picker.setOption("shape", mx.shape);
+      if (changed) picker.emit("shapechange", { shape: mx.shape });
     } else if (b.dataset.lock) {
       if (b.dataset.lock === "corners") mx.lockCorners = !mx.lockCorners;
       else mx.lockPos = !mx.lockPos;
-      ctx.setQuiet("lockCorners", mx.lockCorners);
-      ctx.setQuiet("lockPosition", mx.lockPos);
-      ctx.emit("lockchange", { lockCorners: mx.lockCorners, lockPosition: mx.lockPos });
-      ctx.update();
+      picker.setOption("lockCorners", mx.lockCorners);
+      picker.setOption("lockPosition", mx.lockPos);
+      picker.emit("lockchange", { lockCorners: mx.lockCorners, lockPosition: mx.lockPos });
+      picker.update();
       return;
     } else if (b.dataset.mix) {
       mx.mode = b.dataset.mix;
-      ctx.setQuiet("mixMode", mx.mode);
-      ctx.emit("mixchange", { mode: mx.mode });
+      picker.setOption("mixMode", mx.mode);
+      picker.emit("mixchange", { mode: mx.mode });
     } else return;
-    mx.syncFrom(ctx.s.sel); // the marker moves to where the selected colour sits in the new view
-    ctx.update();
+    mx.syncFrom(picker.selection()); // the marker moves to where the selected colour sits in the new view
+    picker.update();
   });
 
   const lin = /** @type {HTMLInputElement} */ (mx.host.querySelector(".mx-l"));
   /** @type {{ h: number, s: number, from?: string } | null} */
   let lhs = null;
   lin.addEventListener("input", () =>
-    ctx.frame("mxL", () => {
+    picker.frame("mxL", () => {
       // Keep hue and saturation from the start of the drag: re-reading them from the rounded hex each step
       // drifts, and at L = 0 or 1 (pure black or white) loses them for good.
-      const sel = ctx.s.sel;
+      const sel = picker.selection();
       if (!lhs || lhs.from !== sel) {
         const r = hexToRel(sel, mx.tri.phi);
         lhs = { h: r.h, s: r.s };
@@ -225,11 +225,11 @@ export function wireMixer(mx) {
       mx.L = l;
       mx.last = relToHex(lhs.h, lhs.s, l);
       lhs.from = mx.last;
-      ctx.select(mx.last, {}, true);
+      picker.select(mx.last, true);
     })
   );
   lin.addEventListener("change", () => {
-    ctx.flush();
-    ctx.endDrag();
+    picker.flush();
+    picker.endDrag();
   });
 }

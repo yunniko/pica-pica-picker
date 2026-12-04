@@ -41,7 +41,7 @@ test.describe("swatch ids", () => {
     await mount(page, {}, { palettes: "dup" });
     await shadow(page, '.cell[aria-label^="10"]').click({ button: "right" });
     const [ev] = await events(page, "inusechange");
-    expect(ev.detail).toMatchObject({ id: "c", paletteId: "dup", inUse: true, all: ["c"] });
+    expect(ev.detail).toMatchObject({ id: "c", paletteId: "dup", inUse: true, all: [{ id: "c", paletteId: "dup" }] });
   });
 
   test("selectedId opens with that swatch selected and scrolled to the centre", async ({ page }) => {
@@ -626,11 +626,12 @@ test.describe("open-source review fixes (2026-12-03)", () => {
 
   test("a mutated palette shows its new swatches when assigned again", async ({ page }) => {
     await mount(page, {}, { palettes: "dup" });
-    const n = await page.evaluate(() => {
+    const n = await page.evaluate(async () => {
       const el = document.getElementById("p"),
         pals = el.palettes;
       pals[0].swatches.push({ id: "z", name: "Green", hex: "#00FF00", code: "77" });
       el.palettes = pals;
+      await el.updateComplete;
       return el.shadowRoot.querySelectorAll(".cell").length;
     });
     expect(n).toBe(6);
@@ -808,13 +809,14 @@ test.describe("full-evaluation fixes (2026-12-04)", () => {
     const warnings = [];
     page.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
     await mount(page, {});
-    const r = await page.evaluate(() => {
+    const r = await page.evaluate(async () => {
       const el = document.getElementById("p");
       el.palettes = [
         null,
         { id: "x", name: "X", swatches: [null, { hex: "zz" }, { name: "ok", hex: "#123456" }] },
         { id: "y", name: "Y", swatches: "nope" },
       ];
+      await el.updateComplete;
       return { cells: el.shadowRoot.querySelectorAll(".cell").length, tabs: el.palettes.length };
     });
     expect(r).toEqual({ cells: 1, tabs: 2 });
@@ -824,10 +826,11 @@ test.describe("full-evaluation fixes (2026-12-04)", () => {
 
   test("two palettes with the same id get separate tabs and paletteIds", async ({ page }) => {
     await mount(page, { confirm: "false" });
-    const r = await page.evaluate(() => {
+    const r = await page.evaluate(async () => {
       const el = document.getElementById("p");
       const mk = (hex) => ({ id: "same", name: "Same", swatches: [{ id: "s", name: "S", hex }] });
       el.palettes = [mk("#111111"), mk("#222222")];
+      await el.updateComplete;
       const tabs = [...el.shadowRoot.querySelectorAll('[data-act="tab-pal"]')];
       tabs[1].click();
       el.shadowRoot.querySelector(".cell").click();

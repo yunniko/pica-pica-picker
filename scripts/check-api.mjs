@@ -1,12 +1,14 @@
 // API-drift check (D008): the hand-written .d.ts files must describe exactly what the code exports.
 // 1. Every package entry: the value exports of its JS file equal the value exports of its declaration.
-// 2. <pica-pica-picker>: the element's public members (class members + the OPTIONS accessors)
+// 2. <pica-pica-picker>: the element's public members (class members, the OPTIONS accessors and the
+//    current values installed on its prototype)
 //    equal the members of the declared PicaPicaPicker class.
 // Run: npm run check:api. Exits 1 and lists each difference.
 import ts from "typescript";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { OPTIONS } from "../src/core/options.js";
+import { CURRENT_VALUES } from "../src/view/current-values.js";
 
 const root = resolve(import.meta.dirname, "..");
 const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
@@ -76,7 +78,7 @@ const PLATFORM = new Set(["connectedCallback", "disconnectedCallback", "attribut
 const TYPING_ONLY = new Set(["addEventListener", "removeEventListener"]);
 
 const code = new Set(
-  [...classMembers("src/pica-pica-picker.js", "PicaPicaPicker"), ...Object.keys(OPTIONS)].filter((n) => !PLATFORM.has(n))
+  [...classMembers("src/pica-pica-picker.js", "PicaPicaPicker"), ...Object.keys(OPTIONS), ...CURRENT_VALUES].filter((n) => !PLATFORM.has(n))
 );
 const decl = new Set([...classMembers("index.d.ts", "PicaPicaPicker")].filter((n) => !TYPING_ONLY.has(n)));
 diff("PicaPicaPicker", code, decl);

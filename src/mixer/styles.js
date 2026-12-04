@@ -12,8 +12,8 @@ const STYLE = `
 .mx-mark{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border:2px solid #fff;box-shadow:0 0 0 1px #000}
 .mx-mark.free{width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border-style:dashed}
 .mx-h{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--ppp-bg);border:2px solid #fff;box-shadow:0 0 0 1px #000;box-sizing:border-box}
-.mx-h:focus-visible{outline:2px solid var(--ppp-focus);outline-offset:2px}
-.mx-field:focus-visible{outline:2px solid var(--ppp-focus);outline-offset:2px;border-radius:50%}
+.mx-h:focus-visible{outline:2px solid var(--ppp-focus,var(--ppp-accent));outline-offset:2px}
+.mx-field:focus-visible{outline:2px solid var(--ppp-focus,var(--ppp-accent));outline-offset:2px;border-radius:50%}
 .mx-shp svg{width:var(--ico);height:var(--ico)}
 .mx-row{flex-wrap:wrap}
 .mx-lv{width:4.5ch;text-align:right}
