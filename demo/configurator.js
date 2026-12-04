@@ -485,28 +485,18 @@ function showCurrent(hex) {
   curHex.textContent = hex;
 }
 
-// A color committed in the preview survives option changes until "Current color" itself changes.
-let committed = null,
-  committedFor = null;
+// The picker is built once and each option change is written to it in place, so what the person did in it
+// (the committed colour and its swatch, the sort, the palette tab) survives the change (D010).
+let picker = null,
+  appliedCurrent = null,
+  palettesKey = null,
+  marksKey = null,
+  cssKeys = [];
 
-function buildPicker() {
+function createPicker() {
   const el = document.createElement(TAG);
-  for (const f of FIELDS) {
-    const a = attrValue(f, state[f.key]);
-    if (a !== null) el.setAttribute(f.attr, a);
-  }
-  if (committed && committedFor === state.current) el.setAttribute("current", committed);
-  const pals = currentPalettes();
-  if (pals) el.palettes = pals;
-  if (state.marks) Object.assign(el, exampleMarks());
-  el.style.width = state.width + "px";
-  for (const [k, v] of Object.entries(cssVars())) el.style.setProperty(k, v);
   for (const t of EVENTS) el.addEventListener(t, (e) => say(t, e.detail));
-  el.addEventListener("commit", (e) => {
-    committed = e.detail.hex;
-    committedFor = state.current;
-    showCurrent(e.detail.hex);
-  });
+  el.addEventListener("commit", (e) => showCurrent(e.detail.hex));
   el.addEventListener("eyedropper", async () => {
     if (!("EyeDropper" in window))
       return say("note", { eyedropper: "this browser has no EyeDropper API; read a color from your own canvas" });
@@ -517,8 +507,52 @@ function buildPicker() {
       /* the person cancelled */
     }
   });
-  host.replaceChildren(el);
-  showCurrent(el.current);
+  return el;
+}
+
+// Editing a start value here should show it, so the setting it starts is handed back to it.
+const STARTS = {
+  "default-palette": "palette",
+  "default-sort": "sort",
+  "default-similar": "similar",
+  "default-tolerance": "tolerance",
+  "default-model": "model",
+};
+
+function syncPicker() {
+  const el = (picker ??= createPicker());
+  for (const f of FIELDS) {
+    if (!f.attr || f.key === "current") continue;
+    const a = attrValue(f, state[f.key]);
+    if (a === el.getAttribute(f.attr)) continue;
+    if (a === null) el.removeAttribute(f.attr);
+    else el.setAttribute(f.attr, a);
+    if (STARTS[f.attr] && el.isConnected) el[STARTS[f.attr]] = null;
+  }
+  // "Current color" is written only when it changes to a valid colour, as a host would write a value.
+  if (/^#([0-9a-f]{3}){1,2}$/i.test(state.current) && state.current !== appliedCurrent) {
+    el.current = appliedCurrent = state.current;
+    showCurrent(el.current);
+  }
+  const pk = state.paletteSet + "\u0000" + (state.paletteSet === "custom" ? state.customJson : "");
+  if (pk !== palettesKey) {
+    palettesKey = pk;
+    el.palettes = currentPalettes(); // null: the built-ins
+  }
+  const mk = pk + "\u0000" + state.marks;
+  if (mk !== marksKey) {
+    marksKey = mk;
+    Object.assign(el, state.marks ? exampleMarks() : { inUse: [], chosen: [] });
+  }
+  el.style.width = state.width + "px";
+  const vars = cssVars();
+  for (const k of cssKeys) if (!(k in vars)) el.style.removeProperty(k);
+  for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
+  cssKeys = Object.keys(vars);
+  if (!el.isConnected) {
+    host.replaceChildren(el);
+    showCurrent(el.current);
+  }
 }
 
 /* ---------- generated code ---------- */
@@ -604,7 +638,7 @@ const copied = document.getElementById("copied");
 function update() {
   writeHash();
   stageBg.className = "stage-bg" + (state.stage === "dark" ? "" : " " + state.stage);
-  buildPicker();
+  syncPicker();
   out.textContent = codeFor();
 }
 

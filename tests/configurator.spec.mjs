@@ -69,6 +69,27 @@ test("the Threads code defines what it uses, and attribute values are escaped", 
   await expect(page.locator("#out")).toContainText('heading="Say &quot;hi&quot; &amp; &lt;go>"');
 });
 
+test("an option change keeps what the person did in the picker: swatch, sort and tab", async ({ page }) => {
+  await page.goto("/demo/");
+  await page.locator("#f-confirm").uncheck();
+  const p = picker(page);
+  await p.locator('[data-act="tab-pal"]').nth(1).click();
+  await p.locator('[data-act="sort"][data-key="hue"]').click();
+  await p.locator(".cell").nth(3).click();
+  const before = await p.evaluate((el) => [el.current, el.selectedId, el.sort, el.palette]);
+  await page.locator("#f-touch").check();
+  await expect(p).toHaveJSProperty("touch", true);
+  expect(await p.evaluate((el) => [el.current, el.selectedId, el.sort, el.palette])).toEqual(before);
+});
+
+test("editing a start value shows it even after the person changed that setting", async ({ page }) => {
+  await page.goto("/demo/");
+  const p = picker(page);
+  await p.locator('[data-act="sort"][data-key="hue"]').click();
+  await page.locator("#f-defaultSort").selectOption("name");
+  await expect(p).toHaveJSProperty("sort", "name");
+});
+
 test("a colour committed in the preview survives an option change", async ({ page }) => {
   await page.goto("/demo/");
   await page.locator("#f-confirm").uncheck();
