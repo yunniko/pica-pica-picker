@@ -219,7 +219,7 @@ test.describe("marks and order", () => {
       page.evaluate(() =>
         [...document.getElementById("p").shadowRoot.querySelectorAll(".cell")]
           .sort((a, b) => a.style.order - b.style.order)
-          .map((c) => c._sw.id)
+          .map((c) => ({ "01": "a", "02": "b", 10: "c", X7: "d", "0099": "e" })[c.title.split(" · ")[0]])
           .join("")
       );
     expect(await order()).toBe("abcde");
@@ -404,7 +404,7 @@ test.describe("review: units and code ranking", () => {
       [...el.shadowRoot.querySelectorAll(".cell")]
         .filter((c) => !c.hidden)
         .sort((a, b) => Number(a.style.order) - Number(b.style.order))
-        .map((c) => c._sw.name)
+        .map((c) => c.title.split(" · ").pop())
     );
   test('similarUnits="okhsl" measures corrected lightness, not OKLab L', async ({ page }) => {
     await mount(page, { current: "#808080" }, { palettes: greys, similarBands: { lightness: 0.065 } });
@@ -470,7 +470,7 @@ test.describe("remembering sort and similar", () => {
       [...el.shadowRoot.querySelectorAll(".cell")]
         .filter((c) => !c.hidden)
         .sort((a, b) => Number(a.style.order) - Number(b.style.order))
-        .map((c) => c._sw.name)
+        .map((c) => c.title.split(" · ").pop())
     );
   test("default-similar and default-tolerance set the starting buttons", async ({ page }) => {
     await mount(page, { current: "#808080", "default-similar": "light", "default-tolerance": "7" }, { palettes: greys });
@@ -599,7 +599,7 @@ test.describe("open-source review fixes (2026-12-03)", () => {
 
   test('grey-chroma="0" is honoured', async ({ page }) => {
     await mount(page, { "grey-chroma": "0" }, {});
-    expect(await page.evaluate(() => document.getElementById("p")._grey())).toBe(0);
+    expect(await page.evaluate(() => document.getElementById("p").greyChroma)).toBe(0);
   });
 
   test("cancel() during a drag stops the release from committing", async ({ page }) => {
@@ -669,7 +669,7 @@ test.describe("full-evaluation fixes (2026-12-04)", () => {
     await mount(page, { "grey-chroma": "", "default-tolerance": " " });
     const r = await page.evaluate(() => {
       const el = document.getElementById("p");
-      return { grey: el._get("greyChroma"), tol: el.tolerance };
+      return { grey: el.greyChroma, tol: el.tolerance };
     });
     expect(r).toEqual({ grey: 0.03, tol: 15 });
   });
@@ -761,7 +761,10 @@ test.describe("full-evaluation fixes (2026-12-04)", () => {
       const el = document.getElementById("p");
       const mk = (hex) => ({ id: "same", name: "Same", swatches: [{ id: "s", name: "S", hex }] });
       el.palettes = [mk("#111111"), mk("#222222")];
-      return { ids: el._allPalettes().map((p) => p.id), sw: el._allPalettes()[1].swatches[0].paletteId };
+      const tabs = [...el.shadowRoot.querySelectorAll('[data-act="tab-pal"]')];
+      tabs[1].click();
+      el.shadowRoot.querySelector(".cell").click();
+      return { ids: tabs.map((b) => b.dataset.id), sw: el.selected.paletteId };
     });
     expect(r.ids).toEqual(["same", "same-1"]);
     expect(r.sw).toBe("same-1");

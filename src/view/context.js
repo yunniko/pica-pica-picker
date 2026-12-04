@@ -1,0 +1,62 @@
+// The boundary between the element and the modules that draw it. The element builds one context
+// and stores it under a module-private symbol; views and the Mixer receive it instead of reaching
+// into the element's private fields.
+
+export const CONTEXT = Symbol("pica-pica-picker context");
+
+/**
+ * The registered Mixer add-on (see `registerMixer`), shared by every picker.
+ * @type {{ mixer: { label?: string, title?: string, mount: (picker: any, host: HTMLElement) => { update(): void } } | null }}
+ */
+export const registry = { mixer: null };
+
+/** @typedef {import("../core/palette-model.js").NormSwatch} NormSwatch */
+/** @typedef {import("../core/palette-model.js").NormPalette} NormPalette */
+/** @typedef {import("../core/selection.js").SelectOpts} SelectOpts */
+/** @typedef {{ mode: "all" | "mixer" | "sw", model?: string | null, pal?: NormPalette, label: string | null }} Lock */
+/**
+ * @typedef {object} GridState
+ * @property {NormPalette} pal
+ * @property {HTMLElement} el
+ * @property {HTMLButtonElement[]} cells
+ * @property {Map<NormSwatch, HTMLButtonElement>} byKey
+ * @property {HTMLElement} empty
+ * @property {HTMLButtonElement | null} roving
+ */
+/**
+ * @typedef {object} PickerContext
+ * @property {HTMLElement & { current: string, commit(): void, cancel(): void, colorName(hex: string): string }} el
+ * @property {ShadowRoot} root
+ * @property {import("../core/selection.js").ViewState} s
+ * @property {{ mode: string, model: string | null } | null} built what the shadow DOM was last built for
+ * @property {GridState | null} grid
+ * @property {{ shape: string, corners: { a: number, r: number }[] } | null} mixerCorners corners kept across Mixer re-mounts
+ * @property {(name: string) => any} get
+ * @property {(name: string, v: unknown) => void} setQuiet set an option without re-rendering (the Mixer's own controls)
+ * @property {(key: string) => string} t
+ * @property {() => NormPalette[]} palettes
+ * @property {() => NormPalette} activePalette
+ * @property {() => Lock | null} lock
+ * @property {() => "all" | "mixer" | "sw"} mode
+ * @property {() => string[]} models
+ * @property {() => string | null} model
+ * @property {() => import("../core/options.js").SortOption[]} sorts
+ * @property {() => string[]} filters
+ * @property {() => number} grey
+ * @property {(id: string | null | undefined, paletteId?: string | null) => NormSwatch | null} swatchById
+ * @property {(hex: string) => { id?: string, paletteId?: string }} idFor
+ * @property {(hex: string, opts: SelectOpts, drag?: boolean) => void} select
+ * @property {() => void} endDrag
+ * @property {(sw: NormSwatch | null) => void} toggleUse
+ * @property {(id: string) => boolean} isInUse
+ * @property {(id: string) => boolean} isChosen
+ * @property {() => void} update
+ * @property {() => void} render
+ * @property {(type: string, detail: unknown) => void} emit
+ * @property {() => void} emitSort
+ * @property {() => void} emitSimilar
+ * @property {(key: string, fn: () => void) => void} frame
+ * @property {() => void} flush
+ * @property {(sel: string) => any} q
+ * @property {(el: Element | null) => boolean} focused
+ */

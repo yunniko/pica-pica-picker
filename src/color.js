@@ -173,6 +173,11 @@ const okLab2Lin = (L, a, b) => {
     -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   ];
 };
+
+/** OKLab → sRGB [0–255…], unclamped; an out-of-gamut channel keeps its sign. */
+export function oklabToRgb(L, a, b) {
+  return okLab2Lin(L, a, b).map((x) => Math.sign(x) * fromLinear(Math.abs(x)));
+}
 const K1 = 0.206,
   K2 = 0.03,
   K3 = (1 + K1) / (1 + K2);
@@ -317,7 +322,7 @@ export function okhslToRgb(H, S, Lp) {
       k2 = 1 - k1 / (Cmax - Cmid);
     C = Cmid + (t * k1) / (1 - k2 * t);
   }
-  return okLab2Lin(L, C * a, C * b).map((x) => Math.sign(x) * fromLinear(Math.abs(x)));
+  return oklabToRgb(L, C * a, C * b);
 }
 
 /** "#RRGGBB" → Okhsl [h 0–360, s 0–100, l 0–100]. Greys keep `prevHue` (or 0). */
