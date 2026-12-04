@@ -10,7 +10,7 @@ import { clamp } from "../util.js";
  * @typedef {object} CellState what was last written into a cell, so unchanged cells are not touched
  * @property {NormSwatch | null} sw
  * @property {string} [pos] @property {string} [bg] @property {string} [label] @property {string} [cls]
- * @property {number} [tab] @property {number} [at] @property {number} [size] @property {boolean} [sel]
+ * @property {number} [tab] @property {number} [at] @property {number} [size]
  */
 /**
  * @typedef {object} GridState
@@ -26,6 +26,7 @@ import { clamp } from "../util.js";
  * @property {NormSwatch | null} roving the swatch whose cell is the tab stop
  * @property {number} w @property {number} cols @property {number} rowH @property {number} cell @property {number} cw
  * @property {ResizeObserver | null} ro
+ * @property {string} span the window last drawn, so a scroll inside it draws nothing
  */
 
 const GAP = 2,
@@ -66,29 +67,26 @@ export function attachGrid(ctx, el) {
     cell: 0,
     cw: 0,
     ro: null,
+    span: "",
   };
   ctx.grid = G;
-  el.addEventListener("scroll", () => ctx.frame("grid", () => drawGrid(ctx)), { passive: true });
-  observeGrid(ctx, true);
+  el.addEventListener("scroll", () => ctx.frame("grid", () => drawGrid(ctx, true)), { passive: true });
+  if (ctx.el.isConnected) observeGrid(ctx);
 }
 
 /** @param {PickerContext} ctx */
 function detachGrid(ctx) {
-  observeGrid(ctx, false);
+  unobserveGrid(ctx);
   ctx.grid = null;
 }
 
 /**
- * Watch the grid's size while the picker is connected (columns follow the width).
+ * Watch the grid's size while the picker is connected (columns follow the width). Idempotent.
  * @param {PickerContext} ctx
- * @param {boolean} on
  */
-export function observeGrid(ctx, on) {
+export function observeGrid(ctx) {
   const G = ctx.grid;
-  if (!G) return;
-  if (G.ro) G.ro.disconnect();
-  G.ro = null;
-  if (!on || typeof ResizeObserver === "undefined") return;
+  if (!G || G.ro || typeof ResizeObserver === "undefined") return;
   let first = true; // the first callback reports the size drawGrid has already measured
   G.ro = new ResizeObserver(() => {
     if (first) return void (first = false);
@@ -98,8 +96,16 @@ export function observeGrid(ctx, on) {
   G.ro.observe(G.el);
 }
 
+/** @param {PickerContext} ctx */
+export function unobserveGrid(ctx) {
+  const G = ctx.grid;
+  if (G?.ro) G.ro.disconnect();
+  if (G) G.ro = null;
+}
+
 /**
- * Give the grid what it shows. Draws at once.
+ * Give the grid what it shows, and draw once. The tab stop stays on the cell the person moved to while
+ * focus is in the grid; otherwise it goes to the selection, else the first item.
  * @param {PickerContext} ctx
  * @param {NormSwatch[]} items
  * @param {Set<NormSwatch>} dim
@@ -109,9 +115,12 @@ export function setItems(ctx, items, dim) {
   if (!G) return;
   if (G.items !== items) {
     G.items = items;
-    G.index = new Map(items.map((sw, i) => [sw, i]));
+    G.index = new Map();
+    for (let i = 0; i < items.length; i++) G.index.set(items[i], i);
   }
   G.dim = dim;
+  const keep = !!G.roving && G.index.has(G.roving) && G.el.contains(ctx.root.activeElement);
+  if (!keep) G.roving = selectedItem(ctx) || items[0] || null;
   drawGrid(ctx);
 }
 
@@ -142,10 +151,12 @@ export function selectedItem(ctx) {
 }
 
 /**
- * Render the rows in view. Cheap when nothing moved: unchanged cells are not written.
+ * Render the rows in view. Unchanged cells are not written; a scroll that stays inside the drawn window
+ * draws nothing.
  * @param {PickerContext} ctx
+ * @param {boolean} [scrolled] only the scroll position changed
  */
-function drawGrid(ctx) {
+function drawGrid(ctx, scrolled = false) {
   const G = ctx.grid;
   if (!G || !G.el.isConnected) return;
   measure(G);
@@ -156,15 +167,23 @@ function drawGrid(ctx) {
     H = G.el.clientHeight;
   const r0 = Math.max(0, Math.floor(top / G.rowH) - OVERSCAN),
     r1 = Math.min(rows, Math.ceil((top + H) / G.rowH) + OVERSCAN + 1);
+  const span = r0 + ":" + r1 + ":" + G.cols;
+  if (scrolled && span === G.span) return;
+  G.span = span;
+  // the tab stop and the focused cell stay rendered outside the window, in index order
+  const lo = r0 * G.cols,
+    hi = Math.min(n, r1 * G.cols);
+  /** @type {number[]} */
+  const idx = [];
+  for (const sw of [G.roving, cellSwatch(ctx.root.activeElement)]) {
+    const i = sw ? G.index.get(sw) : undefined;
+    if (i !== undefined && (i < lo || i >= hi) && !idx.includes(i)) idx.push(i);
+  }
+  idx.sort((a, b) => a - b);
   /** @type {NormSwatch[]} */
-  const want = [];
-  const focused = cellSwatch(ctx.root.activeElement);
-  const pinned = /** @type {NormSwatch[]} */ ([...new Set([G.roving, focused])].filter((sw) => sw && G.index.has(sw))).sort(
-    (a, b) => /** @type {number} */ (G.index.get(a)) - /** @type {number} */ (G.index.get(b))
-  );
-  for (const sw of pinned) if (/** @type {number} */ (G.index.get(sw)) < r0 * G.cols) want.push(/** @type {NormSwatch} */ (sw));
-  for (let i = r0 * G.cols, end = Math.min(n, r1 * G.cols); i < end; i++) want.push(G.items[i]);
-  for (const sw of pinned) if (/** @type {number} */ (G.index.get(sw)) >= r1 * G.cols) want.push(/** @type {NormSwatch} */ (sw));
+  const want = idx.filter((i) => i < lo).map((i) => G.items[i]);
+  for (let i = lo; i < hi; i++) want.push(G.items[i]);
+  for (const i of idx) if (i >= hi) want.push(G.items[i]);
   const wanted = new Set(want);
 
   // Free the cells whose swatch left the window, then give the newcomers a cell.
@@ -224,7 +243,10 @@ function paint(ctx, G, node, sw, um, isSel) {
     (iu ? " inuse" : "") +
     (ch ? " chosen" : "") +
     (isSel ? " sel" : "");
-  if (st.cls !== cls) node.className = st.cls = cls;
+  if (st.cls !== cls) {
+    node.className = st.cls = cls;
+    node.setAttribute("aria-selected", String(isSel));
+  }
   const name = sw.code ? sw.code + " · " + sw.name : sw.name;
   const label = name + (iu ? ", " + ctx.t("inUse") : "") + (ch ? ", " + ctx.t("chosen") : "");
   if (st.label !== label) {
@@ -232,7 +254,6 @@ function paint(ctx, G, node, sw, um, isSel) {
     node.setAttribute("aria-label", label);
     node.title = name;
   }
-  if (st.sel !== isSel) node.setAttribute("aria-selected", String((st.sel = isSel)));
   if (st.at !== i + 1) node.setAttribute("aria-posinset", String((st.at = i + 1)));
   if (st.size !== G.items.length) node.setAttribute("aria-setsize", String((st.size = G.items.length)));
   const tab = sw === G.roving ? 0 : -1;

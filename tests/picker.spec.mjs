@@ -306,7 +306,7 @@ test.describe("performance at 10,000 swatches (D012, D018)", () => {
     const r = await page.evaluate(async () => {
       const el = document.getElementById("p"),
         sr = el.shadowRoot,
-        frame = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+        frame = window.nextFrame;
       let n = 0;
       const mo = new MutationObserver((l) => (n += l.length));
       mo.observe(sr, { subtree: true, childList: true, attributes: true, characterData: true });
@@ -346,7 +346,7 @@ test.describe("performance at 10,000 swatches (D012, D018)", () => {
     };
     const cycle = (n) =>
       page.evaluate(async (n) => {
-        const frame = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+        const frame = window.nextFrame;
         for (let i = 0; i < n; i++) {
           const el = document.createElement("pica-pica-picker");
           el.palettes = [window.palettes.big(10000)];
@@ -391,7 +391,7 @@ test.describe("slider flood", () => {
         sr.value = String(i);
         sr.dispatchEvent(new Event("input", { bubbles: true })); // as a real input event does
       }
-      await new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+      await window.nextFrame();
       return { previews: window.events.filter((e) => e.type === "preview").length, hex: el.selected.hex };
     });
     expect(r.previews).toBe(1);
@@ -676,7 +676,7 @@ test.describe("open-source review fixes (2026-12-03)", () => {
       window.events = [];
       sr.value = "10";
       sr.dispatchEvent(new Event("input", { bubbles: true }));
-      await new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+      await window.nextFrame();
       el.cancel();
       sr.dispatchEvent(new Event("change", { bubbles: true }));
       return window.events.filter((e) => e.type === "commit").length;
@@ -690,7 +690,7 @@ test.describe("open-source review fixes (2026-12-03)", () => {
     const r = await page.evaluate(async () => {
       const el = document.getElementById("p"),
         l = el.shadowRoot.querySelector(".mx-l");
-      const frame = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+      const frame = window.nextFrame;
       const start = l.value;
       for (const v of ["0", start]) {
         l.value = v;

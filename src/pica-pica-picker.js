@@ -18,7 +18,7 @@ import { lockOf, modeOf, modelOf, activePaletteOf } from "./view/layout.js";
 import { syncShell } from "./view/shell.js";
 import { updateFooter, updateHexRow, updateSliders } from "./view/values.js";
 import { updateSwatches } from "./view/swatches.js";
-import { scrollToSelected, observeGrid } from "./view/grid.js";
+import { scrollToSelected, observeGrid, unobserveGrid } from "./view/grid.js";
 import { listen } from "./view/controls.js";
 import { syncRove } from "./view/keys.js";
 
@@ -286,7 +286,7 @@ export class PicaPicaPicker extends Base {
     }
     applyAccent(this, this._opts.get("accent"));
     this._render();
-    observeGrid(this[CONTEXT], true);
+    observeGrid(this[CONTEXT]);
     this._frames.frame("scroll", () => scrollToSelected(this[CONTEXT]));
   }
 
@@ -294,7 +294,7 @@ export class PicaPicaPicker extends Base {
     LIVE.delete(this);
     // Nothing queued may fire events from a detached picker.
     this._frames.cancel();
-    observeGrid(this[CONTEXT], false);
+    unobserveGrid(this[CONTEXT]);
     this[CONTEXT].mixer?.destroy?.(); // drops the Mixer's caches; a reconnect rebuilds them on demand
     this._pendingCommit = false;
   }

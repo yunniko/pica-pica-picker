@@ -1,7 +1,8 @@
 // Mixer colour mixing: like light (hue vectors averaged, toward grey) or like paint (Kubelka–Munk
 // through spectral.js, with one pigment per hue at equal tinting strength).
 import spectral from "../vendor/spectral.js";
-import { cmax, cmFast, relToHex } from "./gamut.js";
+import { maxChroma } from "../color.js";
+import { cmFast, relToHex } from "./gamut.js";
 import { polyWeights } from "./geometry.js";
 
 /** @typedef {import("../vendor/spectral.js").Color} SpectralColor */
@@ -18,7 +19,7 @@ function pigment(h) {
     for (let i = 0; i < 28; i++) {
       const m1 = lo + (hi - lo) / 3,
         m2 = hi - (hi - lo) / 3;
-      cmax(m1, key) < cmax(m2, key) ? (lo = m1) : (hi = m2);
+      maxChroma(m1, key) < maxChroma(m2, key) ? (lo = m1) : (hi = m2);
     }
     // 92% of max chroma: exact sRGB primaries sit on kinks of the spectral model
     const col = new spectral.Color(relToHex(key, 0.92, (lo + hi) / 2));

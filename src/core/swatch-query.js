@@ -38,11 +38,12 @@ export function codeTier(c, q) {
  * @param {NormSwatch[]} list
  * @param {string} q
  */
-export const byCodeTier = (list, q) =>
-  list
-    .map((c, i) => /** @type {[number, number, NormSwatch]} */ ([codeTier(c, q), i, c]))
-    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
-    .map((x) => x[2]);
+export function byCodeTier(list, q) {
+  /** @type {NormSwatch[][]} */
+  const tiers = [[], [], []];
+  for (const c of list) tiers[codeTier(c, q)].push(c);
+  return tiers[0].concat(tiers[1], tiers[2]);
+}
 
 /**
  * @typedef {object} SimilarBands

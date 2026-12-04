@@ -6,17 +6,10 @@ import { sliderSpec } from "../core/color-models.js";
 import { cellSwatch, rovingTo, scrollToSelected } from "./grid.js";
 import { updateInfo } from "./swatches.js";
 import { onKey } from "./keys.js";
+import { hit } from "./html.js";
 
 /** @typedef {import("./context.js").PickerContext} PickerContext */
 /** @typedef {import("../core/palette-model.js").NormSwatch} NormSwatch */
-
-/**
- * The closest element matching `sel` from an event's target, inside the picker.
- * @param {Event} e
- * @param {string} sel
- * @returns {HTMLElement | null}
- */
-const hit = (e, sel) => (e.target instanceof Element ? /** @type {HTMLElement | null} */ (e.target.closest(sel)) : null);
 
 /**
  * Attach the root's listeners. Called once per element.

@@ -10,9 +10,6 @@ export class Raw {
   constructor(s) {
     this.s = s;
   }
-  toString() {
-    return this.s;
-  }
 }
 
 /** @param {unknown} v @returns {string} */
@@ -37,6 +34,28 @@ export function html(strings, ...vals) {
  * @param {string} [cls]
  */
 export const ico = (name, cls = "") => new Raw(icon(name, cls));
+
+/**
+ * The closest element matching `sel` from an event's target (delegated listeners).
+ * @param {Event} e
+ * @param {string} sel
+ * @returns {HTMLElement | null}
+ */
+export const hit = (e, sel) => (e.target instanceof Element ? /** @type {HTMLElement | null} */ (e.target.closest(sel)) : null);
+
+/**
+ * Write markup only when it differs from what this function last wrote there: for small parts that
+ * are redrawn on every update (readouts, toggle icons) and owned by one writer.
+ * @param {Element} el
+ * @param {Raw} markup
+ */
+export const patchHtml = (el, markup) => {
+  if (WRITTEN.get(el) === markup.s) return;
+  setHtml(el, markup);
+  WRITTEN.set(el, markup.s);
+};
+/** @type {WeakMap<Element, string>} */
+const WRITTEN = new WeakMap();
 
 /**
  * The one place markup is written into the DOM.

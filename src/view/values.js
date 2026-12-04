@@ -1,7 +1,7 @@
 // Value updates for the footer comparison, the hex row and the "All colors" sliders. Cheap; runs on
 // every change, writing into the markup `regions.js` built.
 import { compareColors, isInGamut, rgbToHex } from "../color.js";
-import { html, ico, setHtml } from "./html.js";
+import { html, ico, patchHtml } from "./html.js";
 import { fmt } from "../core/strings.js";
 import { sliderSpec } from "../core/color-models.js";
 
@@ -18,19 +18,17 @@ export function updateFooter(ctx) {
   root.querySelectorAll(".c-sel").forEach((el) => el.setAttribute("fill", sel));
   root.querySelectorAll(".c-cur").forEach((el) => el.setAttribute("fill", cur));
   const dlEl = ctx.q(".dl");
-  // the deltas only change with the pair of colours (or the strings): skip the rewrite otherwise
-  const key = cur + sel + ctx.ver;
-  if (dlEl && dlEl.dataset.k !== key) {
-    dlEl.dataset.k = key;
+  // rounded deltas rarely change between drag frames: patchHtml skips identical markup
+  if (dlEl) {
     const cmp = compareColors(cur, sel),
       dl = cmp.lightness;
-    setHtml(
+    patchHtml(
       dlEl,
       html`${ico(dl >= 0 ? "sun" : "moon", "s")}${Math.abs(dl) < 0.5
         ? ctx.t("sameLightness")
         : fmt(ctx.t(dl > 0 ? "lighter" : "darker"), Math.round(Math.abs(dl)))}`
     );
-    setHtml(ctx.q(".dc"), saturationNote(ctx, cmp));
+    patchHtml(ctx.q(".dc"), saturationNote(ctx, cmp));
   }
 }
 

@@ -3,19 +3,17 @@
 import { hexToOklab, oklabToRgb, rgbToHex, maxChroma } from "../color.js";
 import { clamp } from "../util.js";
 
-/** Largest OKLab chroma sRGB holds at lightness L and hue h (degrees): the analytic gamut boundary. */
-export const cmax = maxChroma;
 /** @type {Float32Array | null} */
 let CM = null;
 /**
- * `cmax` from a lookup table, interpolated (built on first use, about 20 ms; D014).
+ * `maxChroma` from a lookup table, interpolated (built on first use, about 20 ms; D014).
  * @param {number} L
  * @param {number} h
  */
 export function cmFast(L, h) {
   if (!CM) {
     CM = new Float32Array(51 * 360);
-    for (let i = 0; i <= 50; i++) for (let j = 0; j < 360; j++) CM[i * 360 + j] = cmax(i / 50, j);
+    for (let i = 0; i <= 50; i++) for (let j = 0; j < 360; j++) CM[i * 360 + j] = maxChroma(i / 50, j);
   }
   const li = clamp(L * 50, 0, 50),
     i0 = Math.min(49, Math.floor(li)),

@@ -3,9 +3,7 @@
 // Panels are created on first visit and then hidden, never destroyed.
 import { html, setHtml } from "./html.js";
 import { sheet } from "./styles.js";
-import { registry } from "./context.js";
 import { headRegion, topRegion, allPanel, mixerPanel, swPanel, hexRegion, footRegion } from "./regions.js";
-import { attachGrid } from "./grid.js";
 
 /** @typedef {import("./context.js").PickerContext} PickerContext */
 /** @typedef {"head" | "top" | "all" | "mixer" | "sw" | "hex" | "foot"} RegionName */
@@ -72,44 +70,15 @@ function syncRegion(ctx, name) {
   const sh = shellOf(ctx),
     spec = REGIONS[name](ctx),
     host = sh.el[name];
-  if (sh.sig[name] === spec.sig) return false;
-  sh.sig[name] = spec.sig;
+  const sig = ctx.ver + "\u0003" + spec.sig; // a strings change rebuilds every region
+  if (sh.sig[name] === sig) return false;
+  sh.sig[name] = sig;
   const active = ctx.root.activeElement,
     key = active && host.contains(active) ? focusKey(active) : null;
   // the hex row lives inside a panel; take it out before that panel's markup is replaced
   if (name !== "hex" && host.contains(sh.el.hex)) sh.el.hex.remove();
   setHtml(host, spec.markup());
-  if (name === "sw") {
-    const g = host.querySelector(".grid");
-    if (g) attachGrid(ctx, /** @type {HTMLElement} */ (g));
-  }
-  if (name === "top") {
-    // a vertical wheel scrolls the palette strip sideways; not delegated, so the grid's wheel stays passive
-    const strip = host.querySelector(".strip");
-    if (strip)
-      strip.addEventListener(
-        "wheel",
-        (ev) => {
-          const e = /** @type {WheelEvent} */ (ev);
-          if (strip.scrollWidth > strip.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-            strip.scrollLeft += e.deltaY;
-            e.preventDefault();
-          }
-        },
-        { passive: false }
-      );
-  }
-  if (name === "mixer") {
-    ctx.mixer?.destroy?.();
-    const mh = host.querySelector(".mixer-host");
-    ctx.mixer =
-      registry.mixer && mh
-        ? registry.mixer.mount(
-            /** @type {import("./context.js").ContextOwner} */ (/** @type {unknown} */ (ctx.el)),
-            /** @type {HTMLElement} */ (mh)
-          )
-        : null;
-  }
+  spec.mount?.(host);
   if (key) {
     const twin = [...host.querySelectorAll("button, input, [tabindex]")].find((e) => focusKey(e) === key);
     if (twin instanceof HTMLElement) twin.focus();

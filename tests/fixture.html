@@ -22,6 +22,8 @@
       import { PicaPicaPicker, BASIC, PICO8 } from "../src/index.js";
       import "../src/mixer.js";
       // Test helper: mount a picker with attributes + properties and record every event.
+      // resolves after the next frame and the tasks it queued: the picker has drawn
+      window.nextFrame = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
       window.mount = (attrs = {}, props = {}) => {
         const host = document.getElementById("host");
         host.innerHTML = "";

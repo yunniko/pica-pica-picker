@@ -1,8 +1,8 @@
 // The Mixer panel: a hue ring with a rotatable shape whose corners are hues, a lightness slider and
 // shape / lock / mix-mode buttons. Mounted by the picker into its Mixer tab. Input lives in input.js.
-import { clamp } from "../util.js";
+import { clamp, wrapDeg } from "../util.js";
 import { fmt } from "../core/strings.js";
-import { html, ico, setHtml } from "../view/html.js";
+import { html, ico, setHtml, patchHtml } from "../view/html.js";
 import { CONTEXT } from "../view/context.js";
 import { hexToRel, relToHex, warpPos, warpVal } from "./gamut.js";
 import { SHAPES, regularCorners, verts, inPoly } from "./geometry.js";
@@ -96,7 +96,7 @@ export class Mixer {
       return;
     }
     const c0 = corners[0],
-      phi = (((r.h - c0.a) % 360) + 360) % 360,
+      phi = wrapDeg(r.h - c0.a),
       V0 = verts([c0])[0];
     /** @param {number} t */
     const sat = (t) => mixHS({ phi, x: t * V0[0], y: t * V0[1] }, corners, "light").s;
@@ -265,11 +265,11 @@ export class Mixer {
     this.handles();
     const lc = this._q('[data-lock="corners"]'),
       lp = this._q('[data-lock="position"]');
-    setHtml(lc, ico(this.lockCorners ? "lock" : "unlock"));
+    patchHtml(lc, ico(this.lockCorners ? "lock" : "unlock"));
     lc.setAttribute("aria-pressed", String(this.lockCorners));
     lc.title = this.t(this.lockCorners ? "mixer_cornersLocked" : "mixer_lockCorners");
     lc.setAttribute("aria-label", lc.title);
-    setHtml(lp, ico(this.lockPos ? "pin" : "pinOff"));
+    patchHtml(lp, ico(this.lockPos ? "pin" : "pinOff"));
     lp.setAttribute("aria-pressed", String(this.lockPos));
     lp.title = this.t(this.lockPos ? "mixer_positionLocked" : "mixer_lockPosition");
     lp.setAttribute("aria-label", lp.title);

@@ -2,6 +2,8 @@
 // and on each corner handle; the shape, lock and mix buttons; the lightness slider.
 import { moveCorner, verts, polyWeights } from "./geometry.js";
 import { hexToRel, relToHex, warpVal } from "./gamut.js";
+import { wrapDeg } from "../util.js";
+import { hit } from "../view/html.js";
 
 /** @typedef {import("./panel.js").Mixer} Mixer */
 /** @typedef {import("./geometry.js").Corner} Corner */
@@ -58,7 +60,7 @@ export function wireMixer(mx) {
     return { dx, dy, g, lx: l.lx / g.R, ly: l.ly / g.R };
   };
   /** @param {PointerEvent} e */
-  const hit = (e) => {
+  const target = (e) => {
     const { dx, dy, g } = local(e),
       corners = mx.cornersOf();
     if (corners && !mx.lockCorners) {
@@ -102,7 +104,7 @@ export function wireMixer(mx) {
     e.preventDefault();
     if (drag) return;
     f.focus();
-    drag = hit(e);
+    drag = target(e);
     if (!drag) return;
     pid = e.pointerId;
     last = null;
@@ -161,8 +163,8 @@ export function wireMixer(mx) {
     if (arrow) {
       x += arrow[0] * st;
       y += arrow[1] * st;
-    } else if (e.key === "PageUp") phi = (phi + (e.shiftKey ? 30 : 5)) % 360;
-    else if (e.key === "PageDown") phi = (phi + 360 - (e.shiftKey ? 30 : 5)) % 360;
+    } else if (e.key === "PageUp") phi = wrapDeg(phi + (e.shiftKey ? 30 : 5));
+    else if (e.key === "PageDown") phi = wrapDeg(phi - (e.shiftKey ? 30 : 5));
     else return;
     e.preventDefault();
     keyMoved = true;
@@ -180,7 +182,7 @@ export function wireMixer(mx) {
 
   // Shape, lock and mix buttons change how the Mixer shows colours, never which colour is selected (D014).
   mx.host.addEventListener("click", (e) => {
-    const b = e.target instanceof Element ? /** @type {HTMLElement | null} */ (e.target.closest(".mx-shp")) : null;
+    const b = hit(e, ".mx-shp");
     if (!b) return;
     if (b.dataset.shape) {
       // picking the active shape again resets dragged corners to the regular shape

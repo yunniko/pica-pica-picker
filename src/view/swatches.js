@@ -3,7 +3,7 @@
 import { html, ico, setHtml } from "./html.js";
 import { fmt } from "../core/strings.js";
 import { matchSwatches, sortSwatches, byCodeTier } from "../core/swatch-query.js";
-import { setItems, rovingTo, selectedItem } from "./grid.js";
+import { setItems } from "./grid.js";
 
 /** @typedef {import("./context.js").PickerContext} PickerContext */
 /** @typedef {import("../core/palette-model.js").NormSwatch} NormSwatch */
@@ -116,10 +116,7 @@ export function updateSwatches(ctx) {
 
   const G = ctx.grid;
   if (!G) return;
-  // the tab stop: the cell the person moved to while focus is in the grid, else the selection, else the first
-  const keep = !!G.roving && G.el.contains(ctx.root.activeElement) && G.index.has(G.roving) && v.items.includes(G.roving);
   setItems(ctx, v.items, v.dim);
-  if (!keep) rovingTo(ctx, selectedItem(ctx) || v.items[0]);
   G.empty.hidden = v.visible > 0 || v.items.length > 0;
   const count = ctx.q(".count");
   if (count) {

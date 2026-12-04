@@ -1,12 +1,14 @@
 // Markup for each region of the shell (D012). A region is rebuilt only when its signature (the
-// structural inputs below) changes; values are written by the update functions, never here.
+// structural inputs below, plus the strings version, which the shell adds) changes; values are written
+// by the update functions, never here. `mount` wires what a fresh copy of the region needs.
 import { html, ico } from "./html.js";
+import { attachGrid } from "./grid.js";
 import { fmt } from "../core/strings.js";
 import { CHANNELS } from "../core/color-models.js";
 import { registry } from "./context.js";
 
 /** @typedef {import("./context.js").PickerContext} PickerContext */
-/** @typedef {{ sig: string, markup: () => import("./html.js").Raw }} RegionSpec */
+/** @typedef {{ sig: string, markup: () => import("./html.js").Raw, mount?: (host: HTMLElement) => void }} RegionSpec */
 
 const SORT_ICON = /** @type {Record<string, string>} */ ({ default: "list", name: "alpha", hue: "hue", sat: "sat", light: "sun" });
 const FILTER_ICON = /** @type {Record<string, string>} */ ({ hue: "hue", sat: "sat", light: "sun" });
@@ -26,13 +28,9 @@ export function topRegion(ctx) {
     eye = !!ctx.get("eyedropper"),
     mixer = registry.mixer,
     pals = showTabs ? ctx.palettes() : [];
-  const sig = [
-    ctx.ver,
-    showTabs,
-    eye,
-    mixer && mixer.label,
-    ...pals.map((p) => p.id + "\u0001" + p.name + "\u0001" + p.swatches.length),
-  ].join("\u0002");
+  const sig = [showTabs, eye, mixer && mixer.label, ...pals.map((p) => p.id + "\u0001" + p.name + "\u0001" + p.swatches.length)].join(
+    "\u0002"
+  );
   const eyeBtn = () =>
     eye
       ? html`<button data-act="eyedropper" class="eyedrop" aria-label="${ctx.t("eyedropper")}" title="${ctx.t("eyedropper")}">
@@ -92,6 +90,22 @@ export function topRegion(ctx) {
         : eye
           ? html`<div class="tabs"><span class="spacer"></span>${eyeBtn()}</div>`
           : html``,
+    mount: (host) => {
+      // a vertical wheel scrolls the palette strip sideways; not delegated, so the grid's wheel stays passive
+      const strip = host.querySelector(".strip");
+      if (strip)
+        strip.addEventListener(
+          "wheel",
+          (ev) => {
+            const e = /** @type {WheelEvent} */ (ev);
+            if (strip.scrollWidth > strip.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+              strip.scrollLeft += e.deltaY;
+              e.preventDefault();
+            }
+          },
+          { passive: false }
+        );
+    },
   };
 }
 
@@ -101,7 +115,7 @@ export function allPanel(ctx) {
     model = ctx.model(),
     models = ctx.models();
   const showModelTabs = !(lk && lk.model) && models.length > 1;
-  const sig = [ctx.ver, model, showModelTabs, models.join(" ")].join("|");
+  const sig = [model, showModelTabs, models.join(" ")].join("|");
   return {
     sig,
     markup: () => {
@@ -144,12 +158,23 @@ export function allPanel(ctx) {
 export function mixerPanel(ctx) {
   const mixer = registry.mixer;
   return {
-    sig: [ctx.ver, mixer ? "m" : "-"].join("|"),
+    sig: mixer ? "m" : "-",
     markup: () =>
       mixer
         ? html`<div class="mixer-host sec"></div>
             <div class="hexslot"></div>`
         : html`<p class="placeholder">${ctx.t("mixerMissing")}</p>`,
+    mount: (host) => {
+      ctx.mixer?.destroy?.();
+      const mh = host.querySelector(".mixer-host");
+      ctx.mixer =
+        mixer && mh
+          ? mixer.mount(
+              /** @type {import("./context.js").ContextOwner} */ (/** @type {unknown} */ (ctx.el)),
+              /** @type {HTMLElement} */ (mh)
+            )
+          : null;
+    },
   };
 }
 
@@ -161,15 +186,9 @@ export function swPanel(ctx) {
     bands = !!ctx.get("similarBands"),
     inUseEdit = ctx.get("inUseMode") === "edit",
     showName = !!ctx.get("showName");
-  const sig = [
-    ctx.ver,
-    showSearch,
-    bands,
-    inUseEdit,
-    showName,
-    filters.join(" "),
-    ...sorts.map((so) => so.id + "\u0001" + (so.label || "")),
-  ].join("\u0002");
+  const sig = [showSearch, bands, inUseEdit, showName, filters.join(" "), ...sorts.map((so) => so.id + "\u0001" + (so.label || ""))].join(
+    "\u0002"
+  );
   return {
     sig,
     markup: () =>
@@ -242,6 +261,10 @@ export function swPanel(ctx) {
             ? html`<button class="iuse" data-act="use">${ico("bookmark")}</button>`
             : ""}
         </div>`,
+    mount: (host) => {
+      const g = host.querySelector(".grid");
+      if (g) attachGrid(ctx, /** @type {HTMLElement} */ (g));
+    },
   };
 }
 
@@ -250,7 +273,7 @@ export function hexRegion(ctx) {
   const showHex = !!ctx.get("showHex"),
     showName = !!ctx.get("showName");
   return {
-    sig: [ctx.ver, showHex, showName].join("|"),
+    sig: [showHex, showName].join("|"),
     markup: () =>
       showHex || showName
         ? html`<div class="hexrow">
@@ -267,7 +290,7 @@ export function footRegion(ctx) {
   const showCompare = !!ctx.get("showCompare"),
     confirm = !!ctx.get("confirm");
   return {
-    sig: [ctx.ver, showCompare, confirm].join("|"),
+    sig: [showCompare, confirm].join("|"),
     markup: () =>
       showCompare || confirm
         ? html`<div class="foot">

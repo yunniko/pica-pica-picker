@@ -19,6 +19,12 @@ export const esc = (s) =>
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 /**
+ * An angle in degrees, wrapped into 0–360.
+ * @param {number} d
+ */
+export const wrapDeg = (d) => ((d % 360) + 360) % 360;
+
+/**
  * Shortest distance between two hues in degrees (0–180).
  * @param {number} a
  * @param {number} b
