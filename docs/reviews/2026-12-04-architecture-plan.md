@@ -1,6 +1,6 @@
 # Architecture plan — fixing the 2026-12-04 evaluation
 
-Date: 2026-12-04 · Author: architecture review (Fable model) · Status: proposed, pending the Owner's acceptance of the G-002 plan
+Date: 2026-12-04 · Author: architecture review (Fable model) · Status: accepted by the Owner on 2026-12-04, with two changes: D015 default theme `auto`, D018 React and Vue run in a dev-only Vite fixture
 
 This plan fixes every finding in `docs/reviews/2026-12-04-full-evaluation.md`. Each decision below becomes a decision record (D008–D019) at the start of the milestone that implements it. The architect read the whole source but did not re-run the evaluation's measurements.
 
@@ -151,11 +151,11 @@ This plan fixes every finding in `docs/reviews/2026-12-04-full-evaluation.md`. E
 ### D015 · Theming and contrast (0.8.0)
 
 - **Tokens:** every colour is a `--ppp-*` token. The only literals left are the black and white ring drawn over user colours, and a unit test scans the CSS for any others.
-- **Presets:** `theme="dark|light|auto"`, default `dark`. A unit test computes contrast for both presets: 4.5:1 for text, 3:1 for controls. Text on the accent turns dark, or is computed from a custom `accent`.
+- **Presets:** `theme="dark|light|auto"`, default `auto` (Owner, 2026-12-04), following `prefers-color-scheme`. A unit test computes contrast for both presets: 4.5:1 for text, 3:1 for controls. Text on the accent turns dark, or is computed from a custom `accent`.
 - **Forced colours:** `forced-color-adjust: none` only on the colour-bearing surfaces. States use system colours and outlines.
 - **Narrow widths:** container queries wrap rows. Minimum widths are documented and asserted by an e2e test that checks for overflow.
 - **Force:** requirement for contrast and forced colours (WCAG 1.4.3 and 1.4.11); judgment for the rest.
-- **Rejected:** `auto` as the default, because it flips existing dark hosts; `light-dark()`, because it is above the browser floor.
+- **Rejected:** `dark` as the default (the Owner chose `auto`; existing dark hosts set `theme="dark"`, noted in the changelog); `light-dark()`, because it is above the browser floor.
 - **Resolves:** F-U2–F-U4, the OK button and border contrast, theming docs, the unstated width.
 
 ### D016 · Keyboard, Escape and errors (supersedes D006)
@@ -201,7 +201,7 @@ This plan fixes every finding in `docs/reviews/2026-12-04-full-evaluation.md`. E
 - **Snippets:** the README's first snippet and every configurator preset's generated code run in a blank page. `codeFor` moves to a pure `demo/codegen.js`.
 - **CI jobs:** `static` (format, ESLint, tsc, knip, check-api, build, size, publint), `unit`, `e2e` per browser, and `e2e-dist`.
 - **Force:** requirement. STANDARDS asks for both test layers, verifying the path production runs, one home per helper, and nothing test-only shipped.
-- **Rejected:** Vitest, because D001's reasoning holds; test hooks in `src`; runtime React and Vue tests.
+- **Rejected:** Vitest, because D001's reasoning holds; test hooks in `src`. React and Vue run in a dev-only Vite fixture under `tests/frameworks/` (Owner, 2026-12-04).
 - **Resolves:** T1, M3, the test minors, F-X1, F-X2, the `confirm="false"` preview, and empty numeric attributes.
 
 ### D019 · Docs and repository
