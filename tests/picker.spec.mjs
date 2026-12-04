@@ -397,6 +397,20 @@ test.describe("slider flood", () => {
     expect(r.previews).toBe(1);
     expect(r.hex.slice(1, 3)).toBe("C7"); // 199
   });
+  test("a redraw between a slider move and its frame keeps the person's value", async ({ page }) => {
+    await mount(page, { only: "rgb" }, {});
+    const hex = await page.evaluate(async () => {
+      const el = document.getElementById("p"),
+        sr = el.shadowRoot.querySelector('.sr[data-i="0"]');
+      sr.value = "17";
+      sr.dispatchEvent(new Event("input", { bubbles: true }));
+      el.inUse = []; // a value redraw, which writes the state back into the sliders, before the frame runs
+      await el.updateComplete;
+      await window.nextFrame();
+      return el.selected.hex;
+    });
+    expect(hex.slice(1, 3)).toBe("11"); // 17
+  });
 });
 
 test.describe("mixer corners and locks", () => {

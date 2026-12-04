@@ -1,11 +1,13 @@
 {
   "name": "pica-pica-picker",
   "version": "0.8.0",
-  "description": "Compact color picker web component for pixel-art and craft tools: swatch palettes with ids and codes, OKLCH comparison, Lab/RGB/CMYK/OKHSL sliders, XKCD color names, keyboard support, optional paint/light Mixer. No dependencies, no build step.",
+  "description": "Compact color picker web component for pixel-art and craft tools: swatch palettes with ids and codes, OKLCH comparison, Lab/RGB/CMYK/OKHSL sliders, XKCD color names, keyboard support, optional paint/light Mixer. No dependencies; no build step for consumers.",
   "type": "module",
   "main": "./src/index.js",
   "module": "./src/index.js",
   "types": "./index.d.ts",
+  "unpkg": "./dist/index.min.js",
+  "jsdelivr": "./dist/index.min.js",
   "exports": {
     ".": {
       "types": "./index.d.ts",
@@ -23,14 +25,20 @@
       "types": "./palettes.d.ts",
       "default": "./src/palettes.js"
     },
+    "./xkcd": {
+      "types": "./xkcd.d.ts",
+      "default": "./src/xkcd-names.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "src",
+    "dist",
     "index.d.ts",
     "mixer.d.ts",
     "color.d.ts",
     "palettes.d.ts",
+    "xkcd.d.ts",
     "CHANGELOG.md",
     "README.md",
     "LICENSE",
@@ -39,7 +47,8 @@
   "sideEffects": [
     "./src/index.js",
     "./src/pica-pica-picker.js",
-    "./src/mixer.js"
+    "./src/mixer.js",
+    "./src/xkcd-names.js"
   ],
   "scripts": {
     "test": "npm run check && npm run test:unit && npm run test:types && npm run test:e2e",
@@ -47,6 +56,7 @@
     "test:types": "tsc -p tests/types",
     "test:e2e": "playwright test --project=chromium",
     "test:e2e:all": "playwright test --project=chromium && playwright test --project=firefox && playwright test --project=webkit",
+    "test:e2e:dist": "node scripts/build.mjs --size && node scripts/e2e-dist.mjs",
     "serve": "node tests/server.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -55,12 +65,19 @@
     "knip": "knip",
     "check:api": "node scripts/check-api.mjs",
     "check:package": "node scripts/check-package.mjs",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run knip && npm run check:api && npm run check:package"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run knip && npm run check:gen && npm run check:api && npm run check:package",
+    "build": "node scripts/build.mjs --size",
+    "gen": "node scripts/gen-icons.mjs && node scripts/gen-xkcd.mjs",
+    "check:gen": "node scripts/gen-icons.mjs --check && node scripts/gen-xkcd.mjs --check",
+    "prepack": "node scripts/build.mjs"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",
     "@eslint/js": "9.39.5",
+    "@iconify-json/andrsrxn": "1.2.6",
     "@playwright/test": "^1.48.0",
+    "color-name-lists": "3.34.0",
+    "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "eslint-plugin-no-unsanitized": "4.1.2",
     "eslint-plugin-playwright": "2.1.0",

@@ -93,6 +93,11 @@ export declare class PicaPicaPicker extends HTMLElement {
   chosen: MarkEntry[];
   /** Resolves once the DOM shows every change made so far (assignments are applied in one batch). */
   readonly updateComplete: Promise<void>;
+  /**
+   * Resolves once nearest-colour names are available and shown. The XKCD names load on demand at first
+   * connect (import "pica-pica-picker/xkcd" to install them at once); other name sources resolve at once.
+   */
+  readonly namesReady: Promise<void>;
   /** Replace any visible or ARIA text; see DEFAULT_STRINGS for keys. */
   strings: Partial<Record<string, string>>;
 
@@ -185,7 +190,10 @@ export declare class PicaPicaPicker extends HTMLElement {
 
   commit(): void;
   cancel(): void;
-  /** Exact swatch name, else "≈ nearest" per nameSource ("" for none). */
+  /**
+   * Exact swatch name, else "≈ nearest" per nameSource. "" for none, and for an XKCD nearest name until
+   * the names have loaded (see namesReady).
+   */
   colorName(hex: string): string;
 
   addEventListener<K extends keyof PicaPicaPickerEventMap>(

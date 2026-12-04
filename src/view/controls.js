@@ -102,8 +102,11 @@ export function listen(ctx) {
 function onInput(ctx, e) {
   const t = /** @type {HTMLInputElement} */ (e.target);
   const c = t.classList;
-  if (c.contains("huein")) ctx.frame("hue", () => selectHsv(ctx, { ...ctx.s.hsv, h: Number(t.value) }));
-  else if (c.contains("sr")) ctx.frame("sr" + t.dataset.i, () => onSlider(ctx, Number(t.dataset.i), t.value, true));
+  // The value is read now, not when the frame runs: a redraw in between (names arriving, a host
+  // assignment) writes the state back into the control and would undo what the person did.
+  const v = t.value;
+  if (c.contains("huein")) ctx.frame("hue", () => selectHsv(ctx, { ...ctx.s.hsv, h: Number(v) }));
+  else if (c.contains("sr")) ctx.frame("sr" + t.dataset.i, () => onSlider(ctx, Number(t.dataset.i), v, true));
   else if (c.contains("hex")) {
     // a full six digits applies while typing; three digits wait for Enter or leaving the field
     const h = normalizeHex(t.value);
@@ -113,7 +116,7 @@ function onInput(ctx, e) {
     ctx.update();
   } else if (c.contains("tol"))
     ctx.frame("tol", () => {
-      ctx.s.tol = Number(t.value);
+      ctx.s.tol = Number(v);
       ctx.touch("tol");
       ctx.update();
     });

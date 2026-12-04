@@ -1,11 +1,12 @@
 # Third-party notices
 
-pica-pica-picker is MIT-licensed (see LICENSE). It includes or is derived from:
+pica-pica-picker is MIT-licensed (see LICENSE). It includes or is derived from the works below; the minified
+builds in `dist/` carry a one-line notice naming them and pointing here.
 
-## andrsrxn/icons (`src/icons.js`)
+## andrsrxn/icons (`src/icons.js`, `src/mixer/icons.js`)
 
 MIT License — Copyright (c) 2026 Andrés Raxón (andrsrxn)
-https://github.com/andrsrxn/icons — retrieved via Iconify (`@iconify-json/andrsrxn`). Icon bodies are used unchanged.
+https://github.com/andrsrxn/icons — retrieved via Iconify (`@iconify-json/andrsrxn`) by `scripts/gen-icons.mjs`. Icon bodies are used unchanged.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
@@ -22,7 +23,7 @@ Algorithms by Björn Ottosson — https://bottosson.github.io/posts/colorpicker/
 
 ## XKCD color survey names (`src/xkcd.js`)
 
-https://xkcd.com/color/rgb/ — CC0 1.0 Public Domain Dedication. Data taken from the `color-name-lists` package (MIT).
+https://xkcd.com/color/rgb/ — CC0 1.0 Public Domain Dedication. Data taken from the `color-name-lists` package (MIT) by `scripts/gen-xkcd.mjs`.
 
 ## PICO-8 palette (`src/palettes.js`)
 

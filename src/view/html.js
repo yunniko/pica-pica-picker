@@ -2,7 +2,7 @@
 // (an icon, or markup the tag already built). `setHtml` accepts nothing else, so an unescaped string
 // cannot reach the DOM by accident.
 import { esc } from "../util.js";
-import { icon } from "../icons.js";
+import { ICONS } from "../icons.js";
 
 /** Markup that is already safe. */
 export class Raw {
@@ -16,7 +16,7 @@ export class Raw {
 const part = (v) => (v instanceof Raw ? v.s : Array.isArray(v) ? v.map(part).join("") : v == null || v === false ? "" : esc(v));
 
 /**
- * Tagged template: html`<b title="${name}">${raw(icon("x"))}</b>`. Arrays are joined; null, undefined and
+ * Tagged template: html`<b title="${name}">${ico("close")}</b>`. Arrays are joined; null, undefined and
  * false render nothing.
  * @param {TemplateStringsArray} strings
  * @param {...unknown} vals
@@ -29,11 +29,13 @@ export function html(strings, ...vals) {
 }
 
 /**
- * An icon as trusted markup.
+ * An icon as trusted markup. The Mixer passes its own set (D013), so its icons ship only with it.
  * @param {string} name
  * @param {string} [cls]
+ * @param {Record<string, string>} [set]
  */
-export const ico = (name, cls = "") => new Raw(icon(name, cls));
+export const ico = (name, cls = "", set = ICONS) =>
+  new Raw(`<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${set[name] ?? ""}</svg>`);
 
 /**
  * The closest element matching `sel` from an event's target (delegated listeners).

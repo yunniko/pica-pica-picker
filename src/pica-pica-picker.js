@@ -8,7 +8,7 @@ import { sortOptions, startSort, startSimilar } from "./core/options.js";
 import { DEFAULT_STRINGS, fmt } from "./core/strings.js";
 import { acceptPalettes, forget, PaletteCache, swatchByHex, swatchById } from "./core/palette-model.js";
 import { initialState, applySelection, selectionOutcome } from "./core/selection.js";
-import { nearestXkcd, nearestSwatchName } from "./core/names.js";
+import { nearestXkcd, nearestSwatchName, loadXkcd } from "./core/names.js";
 import { warnOnce } from "./core/diagnostics.js";
 import { Marks } from "./core/marks.js";
 import { applyAccent, applyStates } from "./view/theme.js";
@@ -20,7 +20,7 @@ import { Frames } from "./view/frames.js";
 import { OptionStore, defineOptionAccessors } from "./view/option-store.js";
 import { lockOf, activePaletteOf } from "./view/layout.js";
 import { syncShell } from "./view/shell.js";
-import { updateFooter, updateHexRow, updateSliders } from "./view/values.js";
+import { updateFooter, updateHexRow, updateSliders, loadNames } from "./view/values.js";
 import { updateSwatches } from "./view/swatches.js";
 import { scrollToSelected, observeGrid, unobserveGrid } from "./view/grid.js";
 import { listen } from "./view/controls.js";
@@ -221,6 +221,11 @@ export class PicaPicaPicker extends Base {
     return best ? fmt(this._t("approx"), best) : "";
   }
 
+  /** Resolves once nearest-colour names are available and shown (at once unless `nameSource` is "xkcd"). */
+  get namesReady() {
+    return this._opts.get("nameSource") === "xkcd" ? loadXkcd().then(() => this._updates.complete) : Promise.resolve();
+  }
+
   /* ---------------- lifecycle ---------------- */
 
   connectedCallback() {
@@ -245,6 +250,7 @@ export class PicaPicaPicker extends Base {
       this._resolvePending();
     }
     applyStates(this._states, this._opts.get("theme"), this._opts.get("touch"));
+    loadNames(this[CONTEXT]);
     this._updates.flush();
     this._render();
     applyAccent(this._rootEl(), this._opts.get("accent"));
@@ -299,6 +305,7 @@ export class PicaPicaPicker extends Base {
     if (name === "accent") return applyAccent(this._rootEl(), this._opts.get("accent"));
     if (name === "theme" || name === "touch") applyStates(this._states, this._opts.get("theme"), this._opts.get("touch"));
     if (name === "theme") return;
+    if (name === "nameSource" || name === "showName") loadNames(this[CONTEXT]);
     if ((name === "defaultSort" && !t.has("sort")) || (name === "sortOptions" && !this._sortOffered())) this._applyStartSort();
     if (name === "defaultSimilar" && !t.has("similar")) {
       const { fH, fS, fL } = startSimilar(this._opts.get("defaultSimilar"), null);

@@ -3,6 +3,10 @@
 import { clamp, wrapDeg } from "../util.js";
 import { fmt } from "../core/strings.js";
 import { html, ico, setHtml, patchHtml } from "../view/html.js";
+import { MIXER_ICONS } from "./icons.js";
+
+/** A Mixer icon (D013: they ship only with the Mixer). @param {string} name */
+const mico = (name) => ico(name, "", MIXER_ICONS);
 import { hexToRel, relToHex, warpPos, warpVal } from "./gamut.js";
 import { SHAPES, regularCorners, verts, inPoly } from "./geometry.js";
 import { mixHS } from "./pigments.js";
@@ -154,7 +158,7 @@ export class Mixer {
           <span class="grp" role="group" aria-label="${this.t("mixer_shapes")}" data-rove="shape">
             ${shapeIds.map((id) => {
               const word = this.t(/** @type {keyof typeof MIXER_STRINGS} */ ("mixer_" + id));
-              return html`<button class="seg mx-shp" data-shape="${id}" aria-label="${word}" title="${word}">${ico(id)}</button>`;
+              return html`<button class="seg mx-shp" data-shape="${id}" aria-label="${word}" title="${word}">${mico(id)}</button>`;
             })}
           </span>
           <button class="seg mx-shp" data-lock="corners"></button>
@@ -162,10 +166,10 @@ export class Mixer {
           <span class="spacer"></span>
           <span class="grp" role="group" aria-label="${this.t("mixer_mix")}" data-rove="mix">
             <button class="seg mx-shp" data-mix="light" title="${this.t("mixer_light")}" aria-label="${this.t("mixer_light")}">
-              ${ico("bulb")}
+              ${mico("bulb")}
             </button>
             <button class="seg mx-shp" data-mix="paint" title="${this.t("mixer_paint")}" aria-label="${this.t("mixer_paint")}">
-              ${ico("brush")}
+              ${mico("brush")}
             </button>
           </span>
         </div>
@@ -262,11 +266,11 @@ export class Mixer {
     this.handles();
     const lc = this._q('[data-lock="corners"]'),
       lp = this._q('[data-lock="position"]');
-    patchHtml(lc, ico(this.lockCorners ? "lock" : "unlock"));
+    patchHtml(lc, mico(this.lockCorners ? "lock" : "unlock"));
     lc.setAttribute("aria-pressed", String(this.lockCorners));
     lc.title = this.t(this.lockCorners ? "mixer_cornersLocked" : "mixer_lockCorners");
     lc.setAttribute("aria-label", lc.title);
-    patchHtml(lp, ico(this.lockPos ? "pin" : "pinOff"));
+    patchHtml(lp, mico(this.lockPos ? "pin" : "pinOff"));
     lp.setAttribute("aria-pressed", String(this.lockPos));
     lp.title = this.t(this.lockPos ? "mixer_positionLocked" : "mixer_lockPosition");
     lp.setAttribute("aria-label", lp.title);

@@ -11,6 +11,6 @@
     "types": [],
     "skipLibCheck": false
   },
-  "include": ["src/**/*.js", "index.d.ts", "mixer.d.ts", "color.d.ts", "palettes.d.ts"],
-  "exclude": ["src/vendor/**", "src/xkcd.js", "src/icons.js"]
+  "include": ["src/**/*.js", "index.d.ts", "mixer.d.ts", "color.d.ts", "palettes.d.ts", "xkcd.d.ts"],
+  "exclude": ["src/vendor/**", "src/xkcd.js", "src/icons.js", "src/mixer/icons.js"]
 }

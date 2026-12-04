@@ -14,7 +14,11 @@ const types = {
   ".jpg": "image/jpeg",
   ".svg": "image/svg+xml",
 };
-const port = Number(process.env.PORT) || 4173;
+const port = Number(process.env.PORT) || (process.env.PPP_DIST ? 4174 : 4173);
+// PPP_DIST=1 serves the built bundle in place of the source entry points (scripts/e2e-dist.mjs). A redirect,
+// so the module's URL is the dist file's and its chunk imports resolve there.
+/** @type {Record<string, string>} */
+const DIST = process.env.PPP_DIST ? { "src/index.js": "/dist/index.min.js", "src/mixer.js": "/dist/mixer.min.js" } : {};
 
 createServer(async (req, res) => {
   let path;
@@ -22,6 +26,11 @@ createServer(async (req, res) => {
     path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "");
   } catch {
     res.writeHead(400); // a malformed escape gets an answer instead of crashing the server
+    return res.end();
+  }
+  const to = DIST[path.replaceAll("\\", "/")];
+  if (to) {
+    res.writeHead(302, { location: to });
     return res.end();
   }
   let file = resolve(root, path || "tests/fixture.html");

@@ -16,7 +16,7 @@ import { normPalette, acceptPalettes, normalizePalettes, swatchByHex, swatchById
 import { searchHit, codeTier, byCodeTier, matchSwatches, sortSwatches } from "../../src/core/swatch-query.js";
 import { initialState, applySelection, selectionOutcome } from "../../src/core/selection.js";
 import { sliderSpec, CHANNELS } from "../../src/core/color-models.js";
-import { nearestXkcd, nearestSwatchName } from "../../src/core/names.js";
+import { nearestSwatchName } from "../../src/core/names.js";
 
 /** Collect console.warn calls made by `fn`. */
 function warnings(fn) {
@@ -226,8 +226,7 @@ test("slider specs exist for every model with one range per channel", () => {
   assert.equal(sliderSpec("rgb", s).resolve([51, 102, 153]).hex, "#336699");
 });
 
-test("colour names: nearest xkcd name, and swatch names with their palette", () => {
-  assert.equal(nearestXkcd("#FF0000"), "Fire engine red");
+test("colour names: nearest swatch names with their palette", () => {
   const pals = [pal("p1", [{ name: "Brick", hex: "#B22222" }]), pal("p2", [{ name: "Sky", hex: "#87CEEB" }])];
   assert.equal(nearestSwatchName("#B02020", pals), "Brick · P1");
   assert.equal(nearestSwatchName("#B02020", pals.slice(0, 1)), "Brick");

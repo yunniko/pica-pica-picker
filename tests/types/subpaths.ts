@@ -3,6 +3,7 @@ import { PicaPicaPicker, BASIC as BASIC_ROOT, normalizeHex as normRoot } from "p
 import { hexToLab, isInGamut, normalizeHex } from "pica-pica-picker/color";
 import { BASIC, DEFAULT_PALETTES, type Palette } from "pica-pica-picker/palettes";
 import "pica-pica-picker/mixer";
+import "pica-pica-picker/xkcd";
 // @ts-expect-error the Mixer add-on exports nothing (D014)
 import { Mixer } from "pica-pica-picker/mixer";
 
@@ -27,3 +28,6 @@ type M = typeof Mixer;
 import type { PicaPicaPicker as Wrong } from "pica-pica-picker/color";
 export type { M, Wrong };
 export { lab, ok, hex, done };
+const names: Promise<void> = el.namesReady;
+// @ts-expect-error namesReady is read-only
+el.namesReady = names;

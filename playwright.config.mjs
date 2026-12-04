@@ -1,8 +1,9 @@
 // Run: npm run test:e2e:all (one engine after another, as CI does) or npx playwright test --project=chromium.
-// PORT picks the fixture server's port (default 4173). The server listens on 127.0.0.1, so URLs use that address. CHROME_PATH uses an installed Chrome for Chromium.
+// PORT picks the fixture server's port (default 4173; 4174 when PPP_DIST=1 runs against dist/, see
+// scripts/e2e-dist.mjs, so a running source server is never reused for it). The server listens on 127.0.0.1, so URLs use that address. CHROME_PATH uses an installed Chrome for Chromium.
 import { defineConfig, devices } from "@playwright/test";
 
-const port = Number(process.env.PORT) || 4173;
+const port = Number(process.env.PORT) || (process.env.PPP_DIST ? 4174 : 4173);
 
 export default defineConfig({
   testDir: "./tests",
@@ -25,6 +26,6 @@ export default defineConfig({
     command: "node tests/server.mjs",
     url: `http://127.0.0.1:${port}/tests/fixture.html`,
     reuseExistingServer: true,
-    env: { PORT: String(port) },
+    env: { PORT: String(port), PPP_DIST: process.env.PPP_DIST ?? "" },
   },
 });

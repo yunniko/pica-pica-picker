@@ -63,7 +63,13 @@ test.describe("current values", () => {
   test("writing the committed colour back keeps its swatch", async ({ page }) => {
     await mount(page, { confirm: "false" }, { palettes: "dup" });
     await shadow(page, '.cell[aria-label^="02"]').click();
-    expect(await run(page, (el) => ((el.current = el.current), el.selectedId))).toBe("b");
+    expect(
+      await run(page, (el) => {
+        const committed = el.current;
+        el.current = committed;
+        return el.selectedId;
+      })
+    ).toBe("b");
   });
 
   test("assigning the same selectedId again reverts the person's pick", async ({ page }) => {

@@ -5,3 +5,4 @@ playwright-report/
 GOALS.md
 docs/goals-archive.md
 *.tgz
+dist/

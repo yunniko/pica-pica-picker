@@ -7,3 +7,5 @@ assets/
 src/vendor/
 src/xkcd.js
 src/icons.js
+src/mixer/icons.js
+dist/

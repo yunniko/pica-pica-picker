@@ -1,23 +1,44 @@
 // Colour names for colours that are not swatches: the nearest XKCD survey name, or the nearest swatch.
 import { hexToOklab, oklabDistance2 } from "../color.js";
-import { XKCD_RAW } from "../xkcd.js";
 
 /** @typedef {{ L: number, a: number, b: number }} Oklab */
 
+// The XKCD table (about 17 kB) loads on demand (D013): `loadXkcd()` imports it once, and until it has
+// arrived `nearestXkcd` answers "". Importing `pica-pica-picker/xkcd` installs it at once.
 /** @type {{ name: string, lab: Oklab }[] | null} */
 let XKCD = null;
-function xkcdList() {
-  if (!XKCD) {
-    XKCD = XKCD_RAW.split("|").map((e) => {
-      const [name, h] = e.split(":");
-      return { name: name.charAt(0).toUpperCase() + name.slice(1), lab: hexToOklab("#" + h) };
-    });
-  }
-  return XKCD;
+/** @type {Promise<void> | null} */
+let loading = null;
+
+/**
+ * Install the table from its "name:rrggbb|…" text. Later calls are ignored.
+ * @param {string} raw
+ */
+export function installXkcd(raw) {
+  XKCD ??= raw.split("|").map((e) => {
+    const [name, h] = e.split(":");
+    return { name: name.charAt(0).toUpperCase() + name.slice(1), lab: hexToOklab("#" + h) };
+  });
 }
 
 /**
- * Nearest XKCD colour-survey name (OKLab distance).
+ * Start loading the table if nobody has; resolves once it is installed (or failed to load, which leaves
+ * nearest names empty rather than breaking the picker).
+ * @returns {Promise<void>}
+ */
+export function loadXkcd() {
+  if (XKCD) return Promise.resolve();
+  return (loading ??= import("../xkcd.js").then(
+    (m) => installXkcd(m.XKCD_RAW),
+    (err) => console.warn("pica-pica-picker: the XKCD colour names failed to load", err)
+  ));
+}
+
+/** Whether the table is installed. */
+export const xkcdLoaded = () => XKCD != null;
+
+/**
+ * Nearest XKCD colour-survey name (OKLab distance), or "" while the table has not loaded.
  * @param {string} hex normalised "#RRGGBB"
  * @returns {string}
  */
@@ -25,7 +46,7 @@ export function nearestXkcd(hex) {
   const a = hexToOklab(hex);
   let best = "",
     bd = Infinity;
-  for (const c of xkcdList()) {
+  for (const c of XKCD ?? []) {
     const d = oklabDistance2(a, c.lab);
     if (d < bd) {
       bd = d;

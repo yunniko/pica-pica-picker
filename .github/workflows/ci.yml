@@ -18,6 +18,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run knip
+      - run: npm run check:gen
       - run: npm run check:api
       - run: npm run check:package
       - run: npm run test:unit
@@ -38,3 +39,21 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npx playwright test --project=${{ matrix.browser }}
+
+  # The same suite against the minified bundle CDN users load (D013), with the core gzip budget.
+  e2e-dist:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run build
+      - run: node scripts/e2e-dist.mjs --project=${{ matrix.browser }}

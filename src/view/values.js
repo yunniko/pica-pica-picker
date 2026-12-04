@@ -4,8 +4,18 @@ import { compareColors, isInGamut, rgbToHex } from "../color.js";
 import { html, ico, patchHtml } from "./html.js";
 import { fmt } from "../core/strings.js";
 import { sliderSpec } from "../core/color-models.js";
+import { loadXkcd, xkcdLoaded } from "../core/names.js";
 
 /** @typedef {import("./context.js").PickerContext} PickerContext */
+
+/**
+ * Load the XKCD names when they will be shown; the picker redraws once they arrive (D013).
+ * @param {PickerContext} ctx
+ */
+export function loadNames(ctx) {
+  if (xkcdLoaded() || ctx.get("nameSource") !== "xkcd" || !ctx.get("showName")) return;
+  loadXkcd().then(() => ctx.el.isConnected && ctx.update());
+}
 
 /**
  * The compare chip and the lightness / saturation deltas.
