@@ -1,6 +1,6 @@
 # Handover — pica-pica-picker
 
-Last revised: 2026-12-04 at the 0.7.1 commit
+Last revised: 2026-12-04 at 70b3711
 
 ## What it is
 
