@@ -1,9 +1,13 @@
 // Color math for pica-pica-picker. All functions are pure and work on "#RRGGBB" strings.
 // Perceptual comparisons use OKLab / OKLCH (Björn Ottosson, 2020).
 
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+import { clamp } from "./util.js";
 
-/** Normalise "#abc", "abc", "#aabbcc" → "#AABBCC". Returns null when invalid. */
+/**
+ * Normalise "#abc", "abc", "#aabbcc" → "#AABBCC". Returns null when invalid.
+ * @param {unknown} input
+ * @returns {string | null}
+ */
 export function normalizeHex(input) {
   if (typeof input !== "string") return null;
   let h = input.trim().replace(/^#/, "");
@@ -15,14 +19,22 @@ export function normalizeHex(input) {
   return /^[0-9a-f]{6}$/i.test(h) ? "#" + h.toUpperCase() : null;
 }
 
-/** "#RRGGBB" or "#RGB" → [r, g, b] in 0–255. Throws a TypeError naming the input when it is not a hex colour. */
+/**
+ * "#RRGGBB" or "#RGB" → [r, g, b] in 0–255. Throws a TypeError naming the input when it is not a hex colour.
+ * @param {string} hex
+ * @returns {number[]}
+ */
 export function hexToRgb(hex) {
   const n = normalizeHex(hex);
   if (!n) throw new TypeError(`pica-pica-picker: not a hex colour: ${JSON.stringify(hex)}`);
   return [1, 3, 5].map((i) => parseInt(n.slice(i, i + 2), 16));
 }
 
-/** [r, g, b] (any range; clamped and rounded, non-numbers read as 0) → "#RRGGBB" */
+/**
+ * [r, g, b] (any range; clamped and rounded, non-numbers read as 0) → "#RRGGBB"
+ * @param {number[]} rgb
+ * @returns {string}
+ */
 export function rgbToHex(rgb) {
   return (
     "#" +
@@ -37,14 +49,17 @@ export function rgbToHex(rgb) {
   );
 }
 
+/** @param {number} x */
 const toLinear = (x) => {
   x /= 255;
   return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
 };
+/** @param {number} x */
 const fromLinear = (x) => 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055);
 
 /* ---------- HSV (for the picker field) ---------- */
 
+/** @param {number} r @param {number} g @param {number} b @param {number} mx @param {number} d */
 function hueOf(r, g, b, mx, d) {
   if (!d) return 0;
   let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
@@ -52,7 +67,10 @@ function hueOf(r, g, b, mx, d) {
   return h < 0 ? h + 360 : h;
 }
 
-/** → { h: 0–360, s: 0–1, v: 0–1 } */
+/**
+ * → { h: 0–360, s: 0–1, v: 0–1 }
+ * @param {string} hex
+ */
 export function hexToHsv(hex) {
   const [r, g, b] = hexToRgb(hex).map((x) => x / 255);
   const mx = Math.max(r, g, b),
@@ -60,7 +78,9 @@ export function hexToHsv(hex) {
   return { h: hueOf(r, g, b, mx, d), s: mx ? d / mx : 0, v: mx };
 }
 
+/** @param {{ h: number, s: number, v: number }} hsv */
 export function hsvToHex({ h, s, v }) {
+  /** @param {number} n */
   const f = (n) => {
     const k = (n + h / 60) % 6;
     return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
@@ -70,7 +90,10 @@ export function hsvToHex({ h, s, v }) {
 
 /* ---------- OKLab / OKLCH (perceptual) ---------- */
 
-/** → { L: 0–1, a, b } */
+/**
+ * → { L: 0–1, a, b }
+ * @param {string} hex
+ */
 export function hexToOklab(hex) {
   const [r, g, b] = hexToRgb(hex).map(toLinear);
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
@@ -83,7 +106,10 @@ export function hexToOklab(hex) {
   };
 }
 
-/** → { L: 0–1, C: chroma ≥ 0 (≈0–0.37 in sRGB), h: 0–360 } */
+/**
+ * → { L: 0–1, C: chroma ≥ 0 (≈0–0.37 in sRGB), h: 0–360 }
+ * @param {string} hex
+ */
 export function hexToOklch(hex) {
   const { L, a, b } = hexToOklab(hex);
   let h = (Math.atan2(b, a) * 180) / Math.PI;
@@ -91,7 +117,11 @@ export function hexToOklch(hex) {
   return { L, C: Math.hypot(a, b), h };
 }
 
-/** Squared OKLab distance — perceptual "how different" */
+/**
+ * Squared OKLab distance — perceptual "how different"
+ * @param {{ L: number, a: number, b: number }} p
+ * @param {{ L: number, a: number, b: number }} q
+ */
 export function oklabDistance2(p, q) {
   return (p.L - q.L) ** 2 + (p.a - q.a) ** 2 + (p.b - q.b) ** 2;
 }
@@ -100,6 +130,8 @@ export function oklabDistance2(p, q) {
  * Perceptual comparison of `next` against `current`.
  * lightness: difference in OKLCH L, in points on a 0–100 scale (+ = lighter).
  * saturation: relative chroma change in % (+ = more saturated); null when current is grey.
+ * @param {string} current
+ * @param {string} next
  */
 export function compareColors(current, next) {
   const a = hexToOklch(current),
@@ -118,22 +150,31 @@ const D65 = [0.95047, 1, 1.08883];
 const EPS = 216 / 24389,
   KAPPA = 24389 / 27;
 
-/** → [L 0–100, a, b] rounded */
+/**
+ * → [L 0–100, a, b] rounded
+ * @param {string} hex
+ */
 export function hexToLab(hex) {
   const [r, g, b] = hexToRgb(hex).map(toLinear);
   const X = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / D65[0];
   const Y = 0.2126729 * r + 0.7151522 * g + 0.072175 * b;
   const Z = (0.0193339 * r + 0.119192 * g + 0.9503041 * b) / D65[2];
+  /** @param {number} t */
   const f = (t) => (t > EPS ? Math.cbrt(t) : (KAPPA * t + 16) / 116);
+  /** @param {number} v */
   const n = (v) => Math.round(v) || 0;
   return [n(116 * f(Y) - 16), n(500 * (f(X) - f(Y))), n(200 * (f(Y) - f(Z)))];
 }
 
-/** CIELAB → unclamped sRGB [0–255…] (values outside 0–255 mean out of gamut) */
+/**
+ * CIELAB → unclamped sRGB [0–255…] (values outside 0–255 mean out of gamut)
+ * @param {number} L @param {number} a @param {number} b
+ */
 export function labToRgb(L, a, b) {
   const fy = (L + 16) / 116,
     fx = fy + a / 500,
     fz = fy - b / 200;
+  /** @param {number} t */
   const fi = (t) => (t ** 3 > EPS ? t ** 3 : (116 * t - 16) / KAPPA);
   const X = D65[0] * fi(fx),
     Y = L > KAPPA * EPS ? fi(fy) : L / KAPPA,
@@ -145,11 +186,16 @@ export function labToRgb(L, a, b) {
   ].map(fromLinear);
 }
 
+/** @param {number[]} rgb */
 export const isInGamut = (rgb) => rgb.every((v) => v > -0.5 && v < 255.5);
 
 /* ---------- CMYK (naive device CMYK, no ICC profile) ---------- */
 
-/** → [c, m, y, k] in 0–100 */
+/**
+ * → [c, m, y, k] in 0–100
+ * @param {string} hex
+ * @returns {number[]}
+ */
 export function hexToCmyk(hex) {
   const [r, g, b] = hexToRgb(hex).map((x) => x / 255);
   const k = 1 - Math.max(r, g, b);
@@ -157,12 +203,14 @@ export function hexToCmyk(hex) {
   return [r, g, b].map((x) => Math.round(((1 - x - k) / (1 - k)) * 100)).concat(Math.round(k * 100));
 }
 
+/** @param {number} c @param {number} m @param {number} y @param {number} k */
 export function cmykToRgb(c, m, y, k) {
   return [c, m, y].map((x) => 255 * (1 - x / 100) * (1 - k / 100));
 }
 
 /* ---------- Okhsl (Björn Ottosson, MIT — https://bottosson.github.io/posts/colorpicker/) ---------- */
 
+/** @param {number} L @param {number} a @param {number} b */
 const okLab2Lin = (L, a, b) => {
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3,
     m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3,
@@ -174,16 +222,22 @@ const okLab2Lin = (L, a, b) => {
   ];
 };
 
-/** OKLab → sRGB [0–255…], unclamped; an out-of-gamut channel keeps its sign. */
+/**
+ * OKLab → sRGB [0–255…], unclamped; an out-of-gamut channel keeps its sign.
+ * @param {number} L @param {number} a @param {number} b
+ */
 export function oklabToRgb(L, a, b) {
   return okLab2Lin(L, a, b).map((x) => Math.sign(x) * fromLinear(Math.abs(x)));
 }
 const K1 = 0.206,
   K2 = 0.03,
   K3 = (1 + K1) / (1 + K2);
+/** @param {number} x */
 const toe = (x) => 0.5 * (K3 * x - K1 + Math.sqrt((K3 * x - K1) ** 2 + 4 * K2 * K3 * x));
+/** @param {number} x */
 const toeInv = (x) => (x * x + K1 * x) / (K3 * (x + K2));
 
+/** @param {number} a @param {number} b */
 function maxSaturation(a, b) {
   let k0, k1, k2, k3, k4, wl, wm, ws;
   if (-1.88170328 * a - 0.80936493 * b > 1) {
@@ -229,12 +283,17 @@ function maxSaturation(a, b) {
   const f2 = wl * 6 * kl * kl * l_ + wm * 6 * km * km * m_ + ws * 6 * ks * ks * s_;
   return S - (f * f1) / (f1 * f1 - 0.5 * f * f2);
 }
+/** @param {number} a @param {number} b */
 function findCusp(a, b) {
   const S = maxSaturation(a, b),
     rgb = okLab2Lin(1, S * a, S * b),
     L = Math.cbrt(1 / Math.max(rgb[0], rgb[1], rgb[2]));
   return { L, C: L * S };
 }
+/**
+ * @param {number} a @param {number} b @param {number} L1 @param {number} C1 @param {number} L0
+ * @param {{ L: number, C: number }} cusp
+ */
 function gamutT(a, b, L1, C1, L0, cusp) {
   if ((L1 - L0) * cusp.C - (cusp.L - L0) * C1 <= 0) return (cusp.C * L0) / (C1 * cusp.L + cusp.C * (L0 - L1));
   const t = (cusp.C * (L0 - 1)) / (C1 * (cusp.L - 1) + cusp.C * (L0 - L1));
@@ -260,6 +319,7 @@ function gamutT(a, b, L1, C1, L0, cusp) {
   const l2 = 6 * ldt * ldt * l_,
     m2 = 6 * mdt * mdt * m_,
     s2 = 6 * sdt * sdt * s_;
+  /** @param {number} w0 @param {number} w1 @param {number} w2 */
   const step = (w0, w1, w2) => {
     const f = w0 * l + w1 * m + w2 * s - 1,
       f1 = w0 * l1 + w1 * m1 + w2 * s1,
@@ -276,6 +336,7 @@ function gamutT(a, b, L1, C1, L0, cusp) {
     )
   );
 }
+/** @param {number} L @param {number} a @param {number} b */
 function getCs(L, a, b) {
   const cusp = findCusp(a, b),
     Cmax = gamutT(a, b, L, 1, L, cusp);
@@ -300,7 +361,10 @@ function getCs(L, a, b) {
   return { C0: Math.sqrt(1 / (1 / Ca ** 2 + 1 / Cb ** 2)), Cmid, Cmax };
 }
 
-/** Okhsl [h 0–360, s 0–100, l 0–100] → sRGB [0–255…] (unclamped) */
+/**
+ * Okhsl [h 0–360, s 0–100, l 0–100] → sRGB [0–255…] (unclamped)
+ * @param {number} H @param {number} S @param {number} Lp
+ */
 export function okhslToRgb(H, S, Lp) {
   const l = Lp / 100,
     sat = S / 100;
@@ -325,7 +389,12 @@ export function okhslToRgb(H, S, Lp) {
   return oklabToRgb(L, C * a, C * b);
 }
 
-/** "#RRGGBB" → Okhsl [h 0–360, s 0–100, l 0–100]. Greys keep `prevHue` (or 0). */
+/**
+ * "#RRGGBB" → Okhsl [h 0–360, s 0–100, l 0–100]. Greys keep `prevHue` (or 0).
+ * @param {string} hex
+ * @param {number} [prevHue]
+ * @returns {number[]}
+ */
 export function hexToOkhsl(hex, prevHue = 0) {
   const { L, a: A, b: B } = hexToOklab(hex);
   const C = Math.hypot(A, B),

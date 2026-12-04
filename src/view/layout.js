@@ -1,5 +1,5 @@
 // Which layout the picker shows: the `only` lock, the tab mode, the colour model and the active palette.
-import { MODELS, modelOptions } from "../core/options.js";
+import { MODELS } from "../core/options.js";
 import { registry } from "./context.js";
 
 /** @typedef {import("./context.js").PickerContext} PickerContext */
@@ -41,7 +41,7 @@ export function modeOf(ctx) {
 export function modelOf(ctx) {
   const lk = lockOf(ctx);
   if (lk && lk.model) return lk.model;
-  const mo = modelOptions(ctx.get("modelOptions"));
+  const mo = ctx.models();
   return mo.includes(ctx.s.model) ? ctx.s.model : mo[0] || null;
 }
 

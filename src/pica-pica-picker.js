@@ -13,7 +13,7 @@ import { CONTEXT, registry } from "./view/context.js";
 import { Frames } from "./view/frames.js";
 import { OptionStore } from "./view/option-store.js";
 import { lockOf, modeOf, modelOf, activePaletteOf } from "./view/layout.js";
-import { shellHtml } from "./view/template.js";
+import { renderShell } from "./view/template.js";
 import { updateFooter, updateHexRow, updateSliders } from "./view/values.js";
 import { updateSwatches, scrollToSelected } from "./view/swatches.js";
 import { wire, onClick, onKey } from "./view/controls.js";
@@ -24,10 +24,11 @@ export { DEFAULT_STRINGS };
 /** @typedef {import("./core/palette-model.js").NormPalette} NormPalette */
 /** @typedef {import("./core/selection.js").SelectOpts} SelectOpts */
 /** @typedef {import("./view/context.js").PickerContext} PickerContext */
-/** @typedef {import("./view/context.js").Lock} Lock */
+/** @typedef {import("./view/context.js").ContextOwner} ContextOwner */
 
 // On a server (SSR) there is no HTMLElement; the class is then inert and nothing is registered.
-const Base = /** @type {typeof HTMLElement} */ (typeof HTMLElement === "undefined" ? class {} : HTMLElement);
+// Typed to declare the CONTEXT property the constructor sets.
+const Base = /** @type {new () => HTMLElement & ContextOwner} */ (typeof HTMLElement === "undefined" ? class {} : HTMLElement);
 // Public properties a framework may set on the element before this module upgrades it.
 const UPGRADE_PROPS = ["palettes", "inUse", "chosen", "strings", "similarTest", ...Object.keys(OPTIONS), "current"];
 // Connected pickers, so a late-loaded Mixer reaches pickers inside other shadow roots too.
@@ -57,11 +58,11 @@ export class PicaPicaPicker extends Base {
 
   /**
    * Optional add-on: `import 'pica-pica-picker/mixer'` registers the Mixer tab.
-   * @param {NonNullable<typeof registry.mixer>} mixer
+   * @param {import("./view/context.js").MixerRegistration} mixer
    */
   static registerMixer(mixer) {
     registry.mixer = mixer;
-    LIVE.forEach((el) => el._render());
+    LIVE.forEach((el) => el[CONTEXT].render());
   }
 
   constructor() {
@@ -78,7 +79,6 @@ export class PicaPicaPicker extends Base {
       }
     }
     this.attachShadow({ mode: "open" });
-    /** @type {PickerContext} */
     this[CONTEXT] = this._context();
     const root = /** @type {ShadowRoot} */ (this.shadowRoot);
     root.addEventListener("click", (e) => onClick(this[CONTEXT], /** @type {MouseEvent} */ (e)));
@@ -442,7 +442,7 @@ export class PicaPicaPicker extends Base {
   _endDrag() {
     if (this._pendingCommit) this.commit();
   }
-  /** @param {NormSwatch | null} sw */
+  /** @param {NormSwatch | null | undefined} sw */
   _toggleUse(sw) {
     if (!sw || this._opts.get("inUseMode") !== "edit") return;
     const on = !this._inUse.has(sw.id);
@@ -458,8 +458,7 @@ export class PicaPicaPicker extends Base {
   _render() {
     if (!this.isConnected) return;
     const ctx = this[CONTEXT];
-    const { html, mode, model } = shellHtml(ctx);
-    ctx.root.innerHTML = html;
+    const { mode, model } = renderShell(ctx);
     ctx.built = { mode, model };
     ctx.grid = null;
     wire(ctx);

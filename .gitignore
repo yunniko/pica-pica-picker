@@ -4,3 +4,4 @@ playwright-report/
 .env
 GOALS.md
 docs/goals-archive.md
+*.tgz

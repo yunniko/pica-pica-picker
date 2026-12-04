@@ -1,7 +1,7 @@
 // The picker's markup for one layout (tabs, the active view and the footer), as an HTML string.
 // Every interpolated value is escaped; icons are trusted markup.
 import { icon } from "../icons.js";
-import { esc } from "../util.js";
+import { esc, setHtml } from "../util.js";
 import { fmt } from "../core/strings.js";
 import { CHANNELS } from "../core/color-models.js";
 import { STYLE } from "./styles.js";
@@ -11,9 +11,9 @@ import { registry } from "./context.js";
 
 /**
  * @param {PickerContext} ctx
- * @returns {{ html: string, mode: "all" | "mixer" | "sw", model: string | null }}
+ * @returns {{ mode: "all" | "mixer" | "sw", model: string | null }}
  */
-export function shellHtml(ctx) {
+export function renderShell(ctx) {
   const T = (/** @type {string} */ k) => esc(ctx.t(k));
   const lk = ctx.lock(),
     mode = ctx.mode(),
@@ -89,9 +89,9 @@ export function shellHtml(ctx) {
       filters = ctx.filters(),
       showSearch = ctx.get("showSearch");
     const bands = ctx.get("similarBands");
-    const sortIcon = { default: "list", name: "alpha", hue: "hue", sat: "sat", light: "sun" };
-    const fIcon = { hue: "hue", sat: "sat", light: "sun" },
-      fWord = { hue: "sort_hue", sat: "sort_sat", light: "sort_light" };
+    const sortIcon = /** @type {Record<string, string>} */ ({ default: "list", name: "alpha", hue: "hue", sat: "sat", light: "sun" });
+    const fIcon = /** @type {Record<string, string>} */ ({ hue: "hue", sat: "sat", light: "sun" }),
+      fWord = /** @type {Record<string, string>} */ ({ hue: "sort_hue", sat: "sort_sat", light: "sort_light" });
     const inUseEdit = ctx.get("inUseMode") === "edit";
     body = `
         <section class="sec">
@@ -156,5 +156,6 @@ export function shellHtml(ctx) {
         ${headingText ? `<div class="heading">${esc(headingText)}</div>` : ""}
         ${top}${body}${footer}
       </div>`;
-  return { html, mode, model };
+  setHtml(ctx.root, html);
+  return { mode, model };
 }

@@ -4,7 +4,12 @@ import spectral from "../vendor/spectral.js";
 import { cmax, cmFast, relToHex } from "./gamut.js";
 import { polyWeights } from "./geometry.js";
 
+/** @typedef {import("../vendor/spectral.js").Color} SpectralColor */
+/** @typedef {import("./geometry.js").Corner} Corner */
+
+/** @type {Record<number, SpectralColor>} */
 const PIG = {};
+/** @param {number} h */
 function pigment(h) {
   const key = ((Math.round(h) % 360) + 360) % 360;
   if (!PIG[key]) {
@@ -22,16 +27,19 @@ function pigment(h) {
   }
   return PIG[key];
 }
+/** @type {SpectralColor | null} */
 let CENTER = null;
 function centerPigment() {
   if (!CENTER) {
-    CENTER = spectral.mix(...Array.from({ length: 12 }, (_, i) => [pigment(i * 30), 1]));
+    CENTER = spectral.mix(...Array.from({ length: 12 }, (_, i) => /** @type {[SpectralColor, number]} */ ([pigment(i * 30), 1])));
     CENTER.tintingStrength = 1 / Math.sqrt(CENTER.luminance);
   }
   return CENTER;
 }
+/** @type {Record<string, SpectralColor>} */
 const CPIG = {};
 // a corner pulled inward mixes its pigment toward the neutral
+/** @param {number} h @param {number} r */
 function cornerPigment(h, r) {
   if (r >= 0.995) return pigment(h);
   // Mix at the quantised distance the cache is keyed on, so a state always gives the same colour.
@@ -44,12 +52,18 @@ function cornerPigment(h, r) {
   }
   return CPIG[key];
 }
+/**
+ * Hue and relative saturation of the colour at a point of the shape.
+ * @param {{ phi: number, x: number, y: number }} tri rotation in degrees and the point on the unit disc
+ * @param {Corner[] | null} corners null for the circle
+ * @param {string} mode "light" or "paint"
+ */
 export function mixHS(tri, corners, mode) {
   const c = polyWeights(tri.x, tri.y, corners),
-    u = (h) => [Math.cos((h * Math.PI) / 180), Math.sin((h * Math.PI) / 180)];
-  const hues = corners ? corners.map((k) => tri.phi + k.a) : [tri.phi + c.ang];
+    u = (/** @type {number} */ h) => [Math.cos((h * Math.PI) / 180), Math.sin((h * Math.PI) / 180)];
+  const hues = corners ? corners.map((k) => tri.phi + k.a) : [tri.phi + /** @type {number} */ (c.ang)];
   const sats = corners ? corners.map((k) => k.r) : [1];
-  const ws = corners ? c.w : [c.r];
+  const ws = corners ? /** @type {number[]} */ (c.w) : [/** @type {number} */ (c.r)];
   if (mode !== "paint") {
     let vx = 0,
       vy = 0;
@@ -63,11 +77,12 @@ export function mixHS(tri, corners, mode) {
     if (h < 0) h += 360;
     return { h: s < 1e-6 ? tri.phi : h, s };
   }
+  /** @type {[SpectralColor, number][]} */
   const parts = [];
   hues.forEach((h, i) => {
     if (ws[i] > 1e-4) parts.push([cornerPigment(h, sats[i]), ws[i]]);
   });
-  if (!corners && c.r < 1 - 1e-4) parts.push([centerPigment(), 1 - c.r]);
+  if (!corners && /** @type {number} */ (c.r) < 1 - 1e-4) parts.push([centerPigment(), 1 - /** @type {number} */ (c.r)]);
   const lab = spectral.mix(...parts).OKLab,
     C = Math.hypot(lab[1], lab[2]);
   let h = (Math.atan2(lab[2], lab[1]) * 180) / Math.PI;

@@ -1,6 +1,6 @@
 // The code people copy must run as pasted: the README's plain-page example and the configurator's output,
-// each loaded into a blank page with the CDN served from this checkout.
-import { test, expect } from "@playwright/test";
+// each loaded into a blank page with the CDN served from this checkout. Page errors fail the test (helpers/test.mjs).
+import { test, expect } from "./helpers/test.mjs";
 import { readFileSync } from "node:fs";
 
 const CDN = /^https:\/\/cdn\.jsdelivr\.net\/npm\/pica-pica-picker@[^/]+\/src\/(.+)$/;
@@ -11,8 +11,6 @@ const serveCdnFromCheckout = (page) =>
   });
 
 async function runInBlankPage(page, html) {
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(String(e)));
   await serveCdnFromCheckout(page);
   await page.goto("/tests/blank.html");
   await page.evaluate((h) => {
@@ -21,17 +19,15 @@ async function runInBlankPage(page, html) {
     document.close();
   }, html);
   await page.waitForFunction(() => customElements.get("pica-pica-picker") && document.querySelector("pica-pica-picker")?.shadowRoot);
-  return errors;
 }
 
 test("the README's plain-page example runs as pasted", async ({ page }) => {
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   const html = readme.match(/```html\n(<pica-pica-picker[\s\S]*?)```/)[1];
   expect(html).toContain("cdn.jsdelivr.net/npm/pica-pica-picker@");
-  const errors = await runInBlankPage(page, html);
+  await runInBlankPage(page, html);
   await page.locator("pica-pica-picker").locator(".cell").first().click();
   await expect(page.locator("#out")).toContainText("#");
-  expect(errors).toEqual([]);
 });
 
 for (const set of ["threads", "pico8", "custom"])
@@ -39,10 +35,9 @@ for (const set of ["threads", "pico8", "custom"])
     await page.goto("/demo/");
     await page.locator("#f-paletteSet").selectOption(set);
     const code = await page.locator("#out").textContent();
-    const errors = await runInBlankPage(page, code);
+    await runInBlankPage(page, code);
     const n = await page.locator("pica-pica-picker").evaluate((el) => el.palettes.length);
     expect(n).toBeGreaterThan(0);
-    expect(errors).toEqual([]);
   });
 
 test("the README and the configurator load the version in package.json", async () => {

@@ -2,6 +2,16 @@
 
 All notable changes to `pica-pica-picker`. Versions follow [semantic versioning](https://semver.org/); before 1.0, a minor version may change the API.
 
+## Unreleased
+
+### Added
+
+- `oklabToRgb(L, a, b)` in `pica-pica-picker/color`.
+
+### Fixed
+
+- Mixer: releasing the pointer right after a move no longer drops that last move, so the final shape, colour and commit match where you let go.
+
 ## 0.7.1 — 2026-12-04
 
 ### Fixed

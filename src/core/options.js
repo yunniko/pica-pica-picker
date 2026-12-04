@@ -4,9 +4,11 @@
 /** @typedef {"bool" | "str" | "num" | "list" | "json"} OptionType */
 /** @typedef {[attribute: string, type: OptionType, def: unknown]} OptionSpec */
 
+import { clamp } from "../util.js";
+
 export const MODELS = ["lab", "rgb", "cmyk", "okhsl"];
-export const BUILTIN_SORTS = ["default", "name", "hue", "sat", "light"];
-export const FILTERS = ["hue", "sat", "light"];
+const BUILTIN_SORTS = ["default", "name", "hue", "sat", "light"];
+const FILTERS = ["hue", "sat", "light"];
 
 // name → [attribute, type, default]. Types: bool, str, num, list, json (property-only values are accepted for every option).
 /** @type {Record<string, OptionSpec>} */
@@ -145,7 +147,7 @@ export function startSimilar(raw, tolerance) {
     fH: on.has("hue"),
     fS: on.has("sat"),
     fL: on.has("light"),
-    tol: Number.isFinite(t) ? Math.max(3, Math.min(40, Math.round(t))) : null,
+    tol: Number.isFinite(t) ? clamp(Math.round(t), 3, 40) : null,
   };
 }
 

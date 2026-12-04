@@ -4,22 +4,38 @@ import { clamp } from "../util.js";
 /** Corner count per shape; 0 is the circle. @type {Record<string, number>} */
 export const SHAPES = { triangle: 3, square: 4, pentagon: 5, hexagon: 6, circle: 0 };
 
+/** @typedef {{ a: number, r: number }} Corner angle offset in degrees (clockwise from top) and radius 0–1 */
+/** @typedef {number[]} Point [x, y] on the unit disc */
+
 /* ---------- geometry ---------- */
 // Move corner i toward (lx, ly). The corner may go anywhere in the disc, through the centre too,
 // as long as the outline stays a simple (non-self-crossing) polygon with a little room between parts.
 // If the target is not allowed, it stops at the last allowed point on the way, so it never jumps.
+/**
+ * @param {Corner[]} corners
+ * @param {number} i
+ * @param {number} lx
+ * @param {number} ly
+ * @param {number} GAP
+ * @returns {Corner[]}
+ */
 export function moveCorner(corners, i, lx, ly, GAP) {
+  /** @param {Corner} c */
   const toXY = (c) => [c.r * Math.sin((c.a * Math.PI) / 180), -c.r * Math.cos((c.a * Math.PI) / 180)];
   const V = corners.map(toXY),
     n = V.length;
+  /** @param {Point} p @param {Point} a @param {Point} b */
   const seg = (p, a, b) => {
     const dx = b[0] - a[0],
       dy = b[1] - a[1],
-      t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+      t = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1);
     return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]);
   };
+  /** @param {Point} a @param {Point} b @param {Point} c */
   const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  /** @param {Point} a @param {Point} b @param {Point} c @param {Point} d */
   const hits = (a, b, c, d) => cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0;
+  /** @param {Point[]} W */
   const ok = (W) => {
     for (let k = 0; k < n; k++)
       for (let e = 0; e < n; e++) {
@@ -35,7 +51,7 @@ export function moveCorner(corners, i, lx, ly, GAP) {
     ly /= r;
   }
   const from = V[i],
-    at = (t) => {
+    at = (/** @type {number} */ t) => {
       const W = V.slice();
       W[i] = [from[0] + (lx - from[0]) * t, from[1] + (ly - from[1]) * t];
       return W;
@@ -57,11 +73,14 @@ export function moveCorner(corners, i, lx, ly, GAP) {
   const [x, y] = at(t)[i],
     rr = Math.hypot(x, y);
   const a = rr < 1e-4 ? corners[i].a : ((((Math.atan2(x, -y) * 180) / Math.PI) % 360) + 360) % 360;
-  return corners.map((c, j) => (j === i ? { a, r: Math.max(0.001, Math.min(1, rr)) } : c));
+  return corners.map((c, j) => (j === i ? { a, r: clamp(rr, 0.001, 1) } : c));
 }
 // corners: [{ a, r }] — angle offset from the rotation (deg, clockwise from top) and radius 0–1. null = circle.
+/** @param {number} N @returns {Corner[]} */
 export const regularCorners = (N) => Array.from({ length: N }, (_, i) => ({ a: (i * 360) / N, r: 1 }));
+/** @param {Corner[]} corners @returns {Point[]} */
 export const verts = (corners) => corners.map((c) => [c.r * Math.sin((c.a * Math.PI) / 180), -c.r * Math.cos((c.a * Math.PI) / 180)]);
+/** @param {number} x @param {number} y @param {Point[]} V */
 export function inPoly(x, y, V) {
   let inside = false;
   for (let i = 0, j = V.length - 1; i < V.length; j = i++) {
@@ -71,8 +90,13 @@ export function inPoly(x, y, V) {
   }
   return inside;
 }
+/**
+ * @param {number} x @param {number} y @param {Point[]} V
+ * @returns {[number, number, boolean]}
+ */
 function clampPoly(x, y, V) {
   if (inPoly(x, y, V)) return [x, y, true];
+  /** @type {[number, number, boolean] | null} */
   let best = null,
     bd = Infinity;
   for (let i = 0; i < V.length; i++) {
@@ -89,9 +113,10 @@ function clampPoly(x, y, V) {
       best = [px, py, false];
     }
   }
-  return best;
+  return /** @type {[number, number, boolean]} */ (best);
 }
 // mean value coordinates (Floater): smooth for any simple polygon; = barycentric for the triangle
+/** @param {number} x @param {number} y @param {Point[]} V @returns {number[]} */
 function mvc(x, y, V) {
   const n = V.length,
     d = V.map((v) => [v[0] - x, v[1] - y]),
@@ -117,6 +142,11 @@ function mvc(x, y, V) {
   sum = w.reduce((a, b) => a + b, 0) || 1;
   return w.map((v) => v / sum);
 }
+/**
+ * Weights of a point inside the shape: per-corner `w` for a polygon, or polar `r` / `ang` for the circle (corners null).
+ * @param {number} x @param {number} y @param {Corner[] | null} corners
+ * @returns {{ x: number, y: number, inside: boolean, w?: number[], r?: number, ang?: number }}
+ */
 export function polyWeights(x, y, corners) {
   if (!corners) {
     const r = Math.hypot(x, y),

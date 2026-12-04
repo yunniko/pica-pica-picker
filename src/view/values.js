@@ -2,7 +2,7 @@
 // every change, writing into the markup `template.js` built.
 import { compareColors, isInGamut, rgbToHex } from "../color.js";
 import { icon } from "../icons.js";
-import { esc } from "../util.js";
+import { esc, setHtml } from "../util.js";
 import { fmt } from "../core/strings.js";
 import { sliderSpec } from "../core/color-models.js";
 
@@ -16,28 +16,33 @@ export function updateFooter(ctx) {
   const sel = ctx.s.sel,
     cur = ctx.el.current,
     root = ctx.root;
-  // footer
   root.querySelectorAll(".c-sel").forEach((el) => el.setAttribute("fill", sel));
   root.querySelectorAll(".c-cur").forEach((el) => el.setAttribute("fill", cur));
   const dlEl = ctx.q(".dl");
   if (dlEl) {
     const cmp = compareColors(cur, sel),
       dl = cmp.lightness;
-    dlEl.innerHTML =
+    setHtml(
+      dlEl,
       icon(dl >= 0 ? "sun" : "moon", "s") +
-      esc(Math.abs(dl) < 0.5 ? ctx.t("sameLightness") : fmt(ctx.t(dl > 0 ? "lighter" : "darker"), Math.round(Math.abs(dl))));
-    let ct, ci;
-    if (cmp.currentIsGrey) {
-      ct = cmp.nextIsGrey ? ctx.t("sameSaturation") : ctx.t("saturatedVsGrey");
-      ci = cmp.nextIsGrey ? "sat" : "satFull";
-    } else {
-      const p = cmp.saturation,
-        n = Math.abs(p) > 999 ? ">999" : Math.round(Math.abs(p));
-      ct = Math.abs(p) < 0.5 ? ctx.t("sameSaturation") : fmt(ctx.t(p > 0 ? "moreSaturated" : "lessSaturated"), n);
-      ci = Math.abs(p) < 0.5 ? "sat" : p > 0 ? "satFull" : "satEmpty";
-    }
-    ctx.q(".dc").innerHTML = icon(ci, "s") + esc(ct);
+        esc(Math.abs(dl) < 0.5 ? ctx.t("sameLightness") : fmt(ctx.t(dl > 0 ? "lighter" : "darker"), Math.round(Math.abs(dl))))
+    );
+    setHtml(ctx.q(".dc"), saturationNote(ctx, cmp));
   }
+}
+
+/**
+ * Icon and text for the saturation comparison in the footer.
+ * @param {PickerContext} ctx
+ * @param {ReturnType<typeof compareColors>} cmp
+ */
+function saturationNote(ctx, cmp) {
+  if (cmp.currentIsGrey)
+    return cmp.nextIsGrey ? icon("sat", "s") + esc(ctx.t("sameSaturation")) : icon("satFull", "s") + esc(ctx.t("saturatedVsGrey"));
+  const p = /** @type {number} */ (cmp.saturation);
+  if (Math.abs(p) < 0.5) return icon("sat", "s") + esc(ctx.t("sameSaturation"));
+  const n = Math.abs(p) > 999 ? ">999" : Math.round(Math.abs(p));
+  return icon(p > 0 ? "satFull" : "satEmpty", "s") + esc(fmt(ctx.t(p > 0 ? "moreSaturated" : "lessSaturated"), n));
 }
 
 /** @param {PickerContext} ctx */
@@ -76,20 +81,20 @@ export function updateSliders(ctx) {
   if (g) g.classList.toggle("invisible", !(ctx.model() === "lab" && s.labRaw && !isInGamut(sp.toRgb(s.labRaw))));
   sp.vals.forEach((val, i) => {
     const [lo, hi] = sp.ranges[i];
-    const wrap = ctx.root.querySelector(`.slider[data-i="${i}"]`);
+    const wrap = /** @type {HTMLElement | null} */ (ctx.root.querySelector(`.slider[data-i="${i}"]`));
     if (!wrap) return;
     const stops = Array.from({ length: sp.samples }, (_, j) => {
       const v = sp.vals.slice();
       v[i] = lo + ((hi - lo) * j) / (sp.samples - 1);
       return rgbToHex(sp.toRgb(v));
     });
-    wrap.querySelector(".bar").style.background = `linear-gradient(90deg,${stops.join(",")})`;
-    wrap.querySelector(".knob").style.left = ((val - lo) / (hi - lo)) * 100 + "%";
+    /** @type {HTMLElement} */ (wrap.querySelector(".bar")).style.background = `linear-gradient(90deg,${stops.join(",")})`;
+    /** @type {HTMLElement} */ (wrap.querySelector(".knob")).style.left = ((val - lo) / (hi - lo)) * 100 + "%";
     const shown = sp.round ? Math.round(val) : val;
     for (const el of wrap.querySelectorAll("input")) {
-      el.min = lo;
-      el.max = hi;
-      if (!ctx.focused(el)) el.value = shown;
+      el.min = String(lo);
+      el.max = String(hi);
+      if (!ctx.focused(el)) el.value = String(shown);
     }
   });
 }

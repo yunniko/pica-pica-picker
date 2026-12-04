@@ -17,5 +17,7 @@ export declare function labToRgb(L: number, a: number, b: number): [number, numb
 export declare function isInGamut(rgb: number[]): boolean;
 export declare function hexToCmyk(hex: string): [number, number, number, number];
 export declare function cmykToRgb(c: number, m: number, y: number, k: number): [number, number, number];
+/** OKLab (L 0–1) to RGB 0–255, unrounded and unclamped: values outside 0–255 mean out of gamut. */
+export declare function oklabToRgb(L: number, a: number, b: number): [number, number, number];
 export declare function hexToOkhsl(hex: string, prevHue?: number): [number, number, number];
 export declare function okhslToRgb(h: number, s: number, l: number): [number, number, number];

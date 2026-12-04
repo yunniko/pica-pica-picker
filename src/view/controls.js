@@ -6,6 +6,7 @@ import { sliderSpec } from "../core/color-models.js";
 import { cellSwatch, rovingTo, gridKey, updateInfo, scrollToSelected } from "./swatches.js";
 
 /** @typedef {import("./context.js").PickerContext} PickerContext */
+/** @typedef {import("../core/palette-model.js").NormSwatch} NormSwatch */
 
 /**
  * Attach the listeners for freshly built markup.
@@ -17,7 +18,7 @@ export function wire(ctx) {
   if (strip)
     strip.addEventListener(
       "wheel",
-      (e) => {
+      (/** @type {WheelEvent} */ e) => {
         if (strip.scrollWidth > strip.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
           strip.scrollLeft += e.deltaY;
           e.preventDefault();
@@ -28,6 +29,7 @@ export function wire(ctx) {
 
   const sv = ctx.q(".sv");
   if (sv) {
+    /** @param {PointerEvent} e */
     const at = (e) => {
       const r = sv.getBoundingClientRect();
       const hsv = {
@@ -35,11 +37,12 @@ export function wire(ctx) {
         s: clamp((e.clientX - r.left) / r.width, 0, 1),
         v: 1 - clamp((e.clientY - r.top) / r.height, 0, 1),
       };
-      ctx.select(hsvToHex(hsv), { hsv }, true);
+      selectHsv(ctx, hsv);
     };
-    let last = null,
-      dragging = false;
-    sv.addEventListener("pointerdown", (e) => {
+    /** @type {PointerEvent | null} */
+    let last = null;
+    let dragging = false;
+    sv.addEventListener("pointerdown", (/** @type {PointerEvent} */ e) => {
       e.preventDefault();
       sv.focus();
       try {
@@ -50,7 +53,7 @@ export function wire(ctx) {
       dragging = true;
       at(e);
     });
-    sv.addEventListener("pointermove", (e) => {
+    sv.addEventListener("pointermove", (/** @type {PointerEvent} */ e) => {
       if (!dragging) return;
       last = e;
       // through the picker's frame queue, which disconnectedCallback clears
@@ -58,9 +61,11 @@ export function wire(ctx) {
         if (last && dragging) at(last);
       });
     });
-    const end = () => {
+    /** @param {PointerEvent} e */
+    const end = (e) => {
       if (!dragging) return;
-      ctx.flush(); // the last move counts before the release commits
+      // A release applies the last move first; a cancel drops it (the queued frame sees dragging === false).
+      if (e.type === "pointerup") ctx.flush();
       dragging = false;
       ctx.endDrag();
     };
@@ -73,21 +78,15 @@ export function wire(ctx) {
     hue.addEventListener("input", () =>
       ctx.frame("hue", () => {
         const hsv = { ...ctx.s.hsv, h: Number(hue.value) };
-        ctx.select(hsvToHex(hsv), { hsv }, true);
+        selectHsv(ctx, hsv);
       })
     );
-    hue.addEventListener("change", () => {
-      ctx.flush();
-      ctx.endDrag();
-    });
-    root.querySelectorAll(".sr").forEach((el) => {
+    hue.addEventListener("change", () => release(ctx));
+    /** @type {NodeListOf<HTMLInputElement>} */ (root.querySelectorAll(".sr")).forEach((el) => {
       el.addEventListener("input", () => ctx.frame("sr" + el.dataset.i, () => onSlider(ctx, Number(el.dataset.i), el.value, true)));
-      el.addEventListener("change", () => {
-        ctx.flush();
-        ctx.endDrag();
-      });
+      el.addEventListener("change", () => release(ctx));
     });
-    root.querySelectorAll(".num").forEach((el) => {
+    /** @type {NodeListOf<HTMLInputElement>} */ (root.querySelectorAll(".num")).forEach((el) => {
       el.addEventListener("change", () => onSlider(ctx, Number(el.dataset.i), el.value, false));
       el.addEventListener("blur", () => ctx.update());
     });
@@ -126,10 +125,10 @@ export function wire(ctx) {
   }
   const grid = ctx.q(".grid");
   if (grid) {
-    grid.addEventListener("mouseover", (e) => {
-      const c = e.target.closest(".cell");
+    grid.addEventListener("mouseover", (/** @type {MouseEvent} */ e) => {
+      const c = /** @type {Element} */ (e.target).closest(".cell");
       if (c && ctx.s.hover !== cellSwatch(c)) {
-        ctx.s.hover = cellSwatch(c);
+        ctx.s.hover = /** @type {NormSwatch | null} */ (cellSwatch(c));
         updateInfo(ctx);
       }
     });
@@ -137,14 +136,32 @@ export function wire(ctx) {
       ctx.s.hover = null;
       updateInfo(ctx);
     });
-    grid.addEventListener("contextmenu", (e) => {
-      const c = e.target.closest(".cell");
+    grid.addEventListener("contextmenu", (/** @type {MouseEvent} */ e) => {
+      const c = /** @type {Element} */ (e.target).closest(".cell");
       if (c) {
         e.preventDefault();
         ctx.toggleUse(cellSwatch(c));
       }
     });
   }
+}
+
+/**
+ * Select a colour picked in HSV (the field, the hue slider, the field's keys) as a drag step.
+ * @param {PickerContext} ctx
+ * @param {{ h: number, s: number, v: number }} hsv
+ */
+function selectHsv(ctx, hsv) {
+  ctx.select(hsvToHex(hsv), { hsv }, true);
+}
+
+/**
+ * A slider let go: apply its last queued value, then end the drag.
+ * @param {PickerContext} ctx
+ */
+function release(ctx) {
+  ctx.flush();
+  ctx.endDrag();
 }
 
 /**
@@ -198,7 +215,7 @@ export function onClick(ctx, e) {
     case "tab-pal": {
       const id = b.dataset.id;
       s.mode = "sw";
-      s.pal = id;
+      s.pal = /** @type {string} */ (id);
       s.hover = null;
       ctx.emit("palettechange", { id });
       ctx.render();
@@ -206,12 +223,12 @@ export function onClick(ctx, e) {
       break;
     }
     case "model":
-      s.model = b.dataset.model;
+      s.model = /** @type {string} */ (b.dataset.model);
       ctx.render();
       break;
     case "sort": {
-      const k = b.dataset.key;
-      if (s.sortKey === k) s.sortDir = -s.sortDir;
+      const k = /** @type {string} */ (b.dataset.key);
+      if (s.sortKey === k) s.sortDir = /** @type {1 | -1} */ (-s.sortDir);
       else {
         s.sortKey = k;
         s.sortDir = 1;
@@ -221,7 +238,9 @@ export function onClick(ctx, e) {
       break;
     }
     case "sim": {
-      const k = { hue: "fH", sat: "fS", light: "fL" }[b.dataset.key];
+      const k = /** @type {Record<string, "fH" | "fS" | "fL">} */ ({ hue: "fH", sat: "fS", light: "fL" })[
+        /** @type {string} */ (b.dataset.key)
+      ];
       s[k] = !s[k];
       ctx.update();
       ctx.emitSimilar();
@@ -239,7 +258,7 @@ export function onClick(ctx, e) {
       ctx.toggleUse(s.hover || ctx.swatchById(s.selId, s.selPal));
       break;
     case "cell":
-      pickCell(ctx, b);
+      pickCell(ctx, /** @type {HTMLButtonElement} */ (b));
       break;
     case "eyedropper":
       ctx.emit("eyedropper", {});
@@ -260,7 +279,7 @@ export function onClick(ctx, e) {
  */
 export function onKey(ctx, e) {
   if (e.key === "Escape") {
-    const t = e.target;
+    const t = /** @type {HTMLInputElement | null} */ (e.target);
     if (t && t.tagName === "INPUT" && t.type === "search" && t.value) {
       e.preventDefault();
       t.value = "";
@@ -273,7 +292,7 @@ export function onKey(ctx, e) {
       return;
     }
   }
-  const t = e.target;
+  const t = /** @type {HTMLElement} */ (e.target);
   if (t.classList && t.classList.contains("sv")) return svKey(ctx, e);
   if (t.classList && t.classList.contains("cell")) return gridKey(ctx, e, (c) => pickCell(ctx, c));
 }
@@ -309,5 +328,5 @@ function svKey(ctx, e) {
       return;
   }
   e.preventDefault();
-  ctx.select(hsvToHex(hsv), { hsv }, true);
+  selectHsv(ctx, hsv);
 }

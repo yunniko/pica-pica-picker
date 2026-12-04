@@ -1,0 +1,7 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": ["demo/configurator.js", "scripts/*.mjs", "tests/**/*.mjs"],
+  "project": ["src/**/*.js", "demo/**/*.js", "scripts/**/*.mjs", "tests/**/*.mjs"],
+  "ignoreDependencies": ["publint", "@arethetypeswrong/cli"],
+  "playwright": { "config": "playwright.config.mjs", "entry": ["tests/**/*.spec.mjs"] }
+}

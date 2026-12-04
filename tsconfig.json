@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "strict": true,
+    "noEmit": true,
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "types": [],
+    "skipLibCheck": false
+  },
+  "include": ["src/**/*.js", "index.d.ts", "mixer.d.ts", "color.d.ts", "palettes.d.ts"],
+  "exclude": ["src/vendor/**", "src/xkcd.js", "src/icons.js"]
+}

@@ -1,14 +1,5 @@
 // The published configurator page (demo/index.html): options drive the live picker, the code and the link.
-import { test, expect } from "@playwright/test";
-
-test.beforeEach(async ({ page }) => {
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(String(e)));
-  page.__errors = errors;
-});
-test.afterEach(async ({ page }) => {
-  expect(page.__errors).toEqual([]);
-});
+import { test, expect } from "./helpers/test.mjs";
 
 const picker = (page) => page.locator("#host pica-pica-picker");
 

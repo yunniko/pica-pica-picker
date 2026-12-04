@@ -1,5 +1,10 @@
 // Ready-made palettes. A palette is { id, name, colors: [{ name, hex }] }.
 
+/**
+ * @param {string} id
+ * @param {string} name
+ * @param {[string, string][]} list
+ */
 const mk = (id, name, list) => ({ id, name, colors: list.map(([n, hex]) => ({ name: n, hex })) });
 
 export const BASIC = mk("basic", "Basic", [

@@ -1,0 +1,28 @@
+// Shared locators and actions for the picker fixture page (tests/fixture.html).
+export const P = "#p";
+
+/** Open the fixture page and wait until its picker module has loaded. */
+export async function openFixture(page) {
+  await page.goto("/tests/fixture.html");
+  await page.waitForFunction(() => window.ready);
+}
+
+/**
+ * Mount a fresh picker with attributes and properties. `palettes` may name fixture palettes
+ * ("dup", "big40", comma-separated) so that arguments stay serialisable.
+ */
+export const mount = (page, attrs = {}, props = {}) =>
+  page.evaluate(
+    ([a, p]) => {
+      if (typeof p.palettes === "string")
+        p.palettes = p.palettes.split(",").map((n) => (n.startsWith("big") ? window.palettes.big(Number(n.slice(3))) : window.palettes[n]));
+      return window.mount(a, p);
+    },
+    [attrs, props]
+  );
+
+/** Events the fixture recorded, optionally of one type. */
+export const events = (page, type) => page.evaluate((t) => window.events.filter((e) => !t || e.type === t), type);
+
+/** A locator inside the picker's shadow root. */
+export const shadow = (page, sel) => page.locator(P).locator(sel);

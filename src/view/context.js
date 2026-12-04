@@ -4,9 +4,12 @@
 
 export const CONTEXT = Symbol("pica-pica-picker context");
 
+/** @typedef {{ [CONTEXT]: PickerContext }} ContextOwner a picker element, as the Mixer sees it */
+/** @typedef {{ label?: string, title?: string, mount: (picker: ContextOwner, host: HTMLElement) => { update(): void } }} MixerRegistration */
+
 /**
  * The registered Mixer add-on (see `registerMixer`), shared by every picker.
- * @type {{ mixer: { label?: string, title?: string, mount: (picker: any, host: HTMLElement) => { update(): void } } | null }}
+ * @type {{ mixer: MixerRegistration | null }}
  */
 export const registry = { mixer: null };
 
@@ -30,7 +33,7 @@ export const registry = { mixer: null };
  * @property {import("../core/selection.js").ViewState} s
  * @property {{ mode: string, model: string | null } | null} built what the shadow DOM was last built for
  * @property {GridState | null} grid
- * @property {{ shape: string, corners: { a: number, r: number }[] } | null} mixerCorners corners kept across Mixer re-mounts
+ * @property {{ shape: string, corners: import("../mixer/geometry.js").Corner[] } | null} mixerCorners corners kept across Mixer re-mounts
  * @property {(name: string) => any} get
  * @property {(name: string, v: unknown) => void} setQuiet set an option without re-rendering (the Mixer's own controls)
  * @property {(key: string) => string} t
@@ -47,7 +50,7 @@ export const registry = { mixer: null };
  * @property {(hex: string) => { id?: string, paletteId?: string }} idFor
  * @property {(hex: string, opts: SelectOpts, drag?: boolean) => void} select
  * @property {() => void} endDrag
- * @property {(sw: NormSwatch | null) => void} toggleUse
+ * @property {(sw: NormSwatch | null | undefined) => void} toggleUse
  * @property {(id: string) => boolean} isInUse
  * @property {(id: string) => boolean} isChosen
  * @property {() => void} update

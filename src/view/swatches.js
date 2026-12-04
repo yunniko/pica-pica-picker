@@ -1,7 +1,7 @@
 // The swatch view: the grid of cells (built once per palette, then only updated), the sort and
 // filter buttons, the info row, and keyboard movement inside the grid.
 import { icon } from "../icons.js";
-import { esc, clamp } from "../util.js";
+import { esc, clamp, setHtml } from "../util.js";
 import { fmt } from "../core/strings.js";
 import { matchSwatches, sortSwatches, searchHit, byCodeTier } from "../core/swatch-query.js";
 
@@ -83,7 +83,7 @@ function ensureGrid(ctx, pal) {
         return `<button class="cell" role="option" tabindex="-1" data-act="cell" data-i="${i}" aria-selected="false" title="${esc(c.code ? c.code + " · " + c.name : c.name)}" style="background:${c.hex}"><span class="use" style="background:${mark};box-shadow:0 0 0 1px ${edge}"></span><svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" fill="none" stroke="${edge}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path><path d="M20 6L9 17l-5-5" fill="none" stroke="${mark}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>`;
       })
       .join("") + `<div class="empty" hidden>${esc(ctx.t("noMatch"))}</div>`;
-  grid.innerHTML = html;
+  setHtml(grid, html);
   /** @type {HTMLButtonElement[]} */
   const cells = [...grid.querySelectorAll(".cell")];
   const byKey = new Map();
@@ -109,7 +109,7 @@ export function updateSwatches(ctx) {
     b.setAttribute("aria-pressed", String(on));
     const want = (b.dataset.icon ? icon(b.dataset.icon) : esc(b.dataset.label)) + (on ? icon(s.sortDir > 0 ? "up" : "down", "s") : "");
     if (BUTTON_HTML.get(b) !== want) {
-      b.innerHTML = want;
+      setHtml(b, want);
       BUTTON_HTML.set(b, want);
     }
   });
