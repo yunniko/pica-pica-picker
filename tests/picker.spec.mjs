@@ -1,6 +1,6 @@
 // Playwright tests for <pica-pica-picker>: keyboard paths, events, options and layout.
 import { test, expect } from "./helpers/test.mjs";
-import { P, openFixture, mount, events, shadow, cells } from "./helpers/picker.mjs";
+import { P, openFixture, mount, events, shadow, cells, collectWarnings } from "./helpers/picker.mjs";
 
 test.beforeEach(async ({ page }) => {
   await openFixture(page);
@@ -239,8 +239,7 @@ test.describe("options", () => {
     const labels = () => shadow(page, ".sr").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
     await mount(page, { only: "rgb" }, { strings: { ch_rgb_g: "Vert" } });
     expect(await labels()).toEqual(["Red", "Vert", "Blue"]);
-    const warnings = [];
-    page.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
+    const warnings = collectWarnings(page);
     await mount(page, { only: "rgb" }, { strings: { ch_rgb: "R1|G1|B1" } });
     expect(await labels()).toEqual(["R1", "G1", "B1"]);
     expect(warnings.join(" ")).toContain("ch_rgb_r");
@@ -830,8 +829,7 @@ test.describe("full-evaluation fixes (2026-12-04)", () => {
   });
 
   test("malformed palettes are skipped with a warning instead of breaking the picker", async ({ page }) => {
-    const warnings = [];
-    page.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
+    const warnings = collectWarnings(page);
     await mount(page, {});
     const r = await page.evaluate(async () => {
       const el = document.getElementById("p");

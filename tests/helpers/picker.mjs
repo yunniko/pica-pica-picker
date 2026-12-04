@@ -38,3 +38,20 @@ export const cells = (page, pick = "name") =>
     if (pos.some((p, i) => i > 0 && p <= pos[i - 1])) throw new Error("grid DOM order is not the visual order: " + pos.join());
     return list.map((c) => (how === "code" ? c.title.split(" · ")[0] : how === "bg" ? c.style.background : c.title.split(" · ").pop()));
   }, pick);
+
+/** Run `fn(el, arg)` on the picker in the page. */
+export const run = (page, fn, arg) => page.locator(P).evaluate(fn, arg);
+
+/** A custom property's computed value inside the picker, where the accent is set (D010). */
+export const token = (page, name) =>
+  run(page, (el, n) => getComputedStyle(el.shadowRoot.querySelector(".root")).getPropertyValue(n).trim(), name);
+
+/** Whether the picker has a custom state (theme and touch are states, not reflected attributes; D010). */
+export const state = (page, name) => run(page, (el, n) => el.matches(`:state(${n})`), name);
+
+/** Console warnings from now on, collected into the returned array. */
+export function collectWarnings(page) {
+  const warnings = [];
+  page.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
+  return warnings;
+}

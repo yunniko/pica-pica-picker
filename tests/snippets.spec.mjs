@@ -2,15 +2,17 @@
 // each loaded into a blank page with the CDN served from this checkout. Page errors fail the test (helpers/test.mjs).
 import { test, expect } from "./helpers/test.mjs";
 import { readFileSync } from "node:fs";
+import { DIST_ENTRIES } from "./helpers/dist-entries.mjs";
 
 // The snippets load dist/ bundles. With PPP_DIST=1 (scripts/e2e-dist.mjs) the built dist/ answers; otherwise
-// each bundle is answered by its source entry, so the source run needs no build.
+// each bundle is answered by its source entry, and the modules that entry imports (which resolve under
+// dist/ too) by their sources, so the source run needs no build.
+const SOURCE_OF = Object.fromEntries(Object.entries(DIST_ENTRIES).map(([src, dist]) => [dist, src]));
 const CDN = /^https:\/\/cdn\.jsdelivr\.net\/npm\/pica-pica-picker@[^/]+\/((?:src|dist)\/.+)$/;
 const serveCdnFromCheckout = (page) =>
   page.route(CDN, (route) => {
     let file = route.request().url().match(CDN)[1];
-    // A bundle and the modules its source entry imports, which resolve under dist/ too, come from src/.
-    if (!process.env.PPP_DIST) file = file.replace(/^dist\/(.+?)(\.min)?\.js$/, "src/$1.js");
+    if (!process.env.PPP_DIST) file = SOURCE_OF[file] ?? file.replace(/^dist\//, "src/");
     route.fulfill({ contentType: "text/javascript", body: readFileSync(new URL("../" + file, import.meta.url)) });
   });
 

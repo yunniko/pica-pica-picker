@@ -87,7 +87,7 @@ export function hostFor(ctx) {
  * @property {PickerHost["panelState"]} mixerState what the Mixer keeps across re-mounts
  * @property {(name: string) => any} get
  * @property {(name: string, v: unknown) => void} setOption store a value the person chose in the Mixer, without re-rendering
- * @property {(setting: "pal" | "sort" | "similar" | "tol" | "model") => void} touch the person changed a setting; its default-* option no longer applies
+ * @property {(setting: import("./current-values.js").Setting) => void} touch the person changed a setting; its default-* option no longer applies
  * @property {(key: string) => string} t
  * @property {() => NormPalette[]} palettes
  * @property {() => NormPalette} activePalette

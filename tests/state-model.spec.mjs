@@ -1,12 +1,9 @@
 // 0.9.0 state model (D010) and the non-bubbling cancel (D016): one live value per option, current values that
 // behave like `<input>.value`, swatch identity keyed by (paletteId, id), and batched DOM updates.
 import { test, expect } from "./helpers/test.mjs";
-import { P, openFixture, mount, shadow } from "./helpers/picker.mjs";
+import { openFixture, mount, shadow, run } from "./helpers/picker.mjs";
 
 test.beforeEach(async ({ page }) => openFixture(page));
-
-/** Run `fn(el, arg)` on the picker. */
-const run = (page, fn, arg) => page.locator(P).evaluate(fn, arg);
 
 const TWINS = [
   { id: "p1", name: "One", swatches: [{ id: "x", name: "Dark", hex: "#111111" }] },

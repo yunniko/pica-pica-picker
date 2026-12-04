@@ -1,11 +1,9 @@
 // Writes src/icons.js (the picker's icons) and src/mixer/icons.js (the Mixer's) from the pinned
 // @iconify-json/andrsrxn package (D013). Run: npm run gen. `--check` writes nothing and exits 1 if either
 // file differs from what it would write (CI runs it, so a hand edit or a package bump cannot drift).
-import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { resolve } from "node:path";
+import { writeOrCheck } from "./lib.mjs";
 
-const root = resolve(import.meta.dirname, "..");
 const require = createRequire(import.meta.url);
 const set = require("@iconify-json/andrsrxn/icons.json");
 const version = require("@iconify-json/andrsrxn/package.json").version;
@@ -70,20 +68,4 @@ const outputs = {
   "src/mixer/icons.js": file(MIXER, "MIXER_ICONS", "the Mixer's"),
 };
 
-const check = process.argv.includes("--check");
-let stale = 0;
-for (const [path, text] of Object.entries(outputs)) {
-  const full = resolve(root, path);
-  let old = "";
-  try {
-    old = readFileSync(full, "utf8");
-  } catch {
-    /* new file */
-  }
-  if (old === text) continue;
-  if (check) {
-    console.error(`${path} differs from scripts/gen-icons.mjs output; run npm run gen`);
-    stale++;
-  } else writeFileSync(full, text);
-}
-process.exit(stale ? 1 : 0);
+writeOrCheck(outputs, "scripts/gen-icons.mjs");

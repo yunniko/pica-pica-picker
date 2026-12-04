@@ -1,63 +1,95 @@
 // The current values (D010): settings the person changes in the picker, which a host may also assign.
 // Like `<input>.value`: an assignment applies at once, the person may change it later, no event fires for
 // it, and a host reverts a change by assigning the old value. null hands a setting back to its default-*
-// option. They are the element's own accessors, kept in their own module and installed on its prototype,
-// so they run with the element as `this` (D009).
-import { MODELS, startSimilar } from "../core/options.js";
+// option, which then moves it whenever it changes. They are the element's own accessors, kept in their own
+// module and installed on its prototype, so they run with the element as `this` (D009).
+import { MODELS, startSimilar, startSort, sortOptions, toleranceOf, sortOf, similarOf } from "../core/options.js";
 import { warnOnce } from "../core/diagnostics.js";
-import { clamp } from "../util.js";
 import { CONTEXT } from "./context.js";
 import { activePaletteOf, modelOf } from "./layout.js";
 
 /** @typedef {import("../pica-pica-picker.js").PicaPicaPicker} Picker */
-/** @typedef {import("../core/selection.js").ViewState} ViewState */
+/** @typedef {"palette" | "sort" | "similar" | "tolerance" | "model"} Setting */
+
+/** The default-* option each setting falls back to. */
+const DEFAULTS = /** @type {const} */ ({
+  palette: "defaultPalette",
+  sort: "defaultSort",
+  similar: "defaultSimilar",
+  tolerance: "defaultTolerance",
+  model: "defaultModel",
+});
 
 /**
- * A tolerance value clamped to 3–40, or `fallback` when it is not a number.
- * @param {unknown} v
- * @param {number} fallback
+ * Put a value into a setting's state; `v` is an assigned value or its default-* option's.
+ * @type {Record<Setting, (this: Picker, v: unknown) => void>}
  */
-export const toleranceOf = (v, fallback) => {
-  const t = Number(v);
-  return Number.isFinite(t) ? clamp(Math.round(t), 3, 40) : fallback;
+const APPLY = {
+  palette(v) {
+    this._s.pal = v == null ? null : String(v);
+  },
+  sort(v) {
+    const { key, dir } = startSort(
+      v,
+      sortOptions(this._opts.get("sortOptions")).map((x) => x.id)
+    );
+    Object.assign(this._s, { sortKey: key, sortDir: dir });
+  },
+  similar(v) {
+    const { fH, fS, fL } = startSimilar(v, null);
+    Object.assign(this._s, { fH, fS, fL });
+  },
+  tolerance(v) {
+    this._s.tol = toleranceOf(v, this._s.tol);
+  },
+  model(v) {
+    if (MODELS.includes(/** @type {string} */ (v))) this._s.model = /** @type {string} */ (v);
+  },
 };
 
 /**
- * The sort shown, in the `defaultSort` form ("-hue" is descending).
- * @param {ViewState} s
- */
-export const sortOf = (s) => (s.sortDir < 0 ? "-" : "") + s.sortKey;
-
-/**
- * The "similar" filters on, in the `defaultSimilar` form.
- * @param {ViewState} s
- */
-export const similarOf = (s) => /** @type {string[]} */ ([s.fH && "hue", s.fS && "sat", s.fL && "light"].filter(Boolean));
-
-/**
- * Record that a setting was assigned (null hands it back to its default).
+ * Move a setting to its default-* option, unless the person or the host has set it. `force` moves it
+ * anyway (a sort no longer on offer). Called with the element as `this`.
  * @this {Picker}
- * @param {string} setting
- * @param {unknown} v
+ * @param {Setting} setting
+ * @param {boolean} [force]
  */
-function touch(setting, v) {
-  if (v == null) this._touched.delete(setting);
-  else this._touched.add(setting);
+export function applyDefault(setting, force = false) {
+  if (force || !this._touched.has(setting)) APPLY[setting].call(this, this._opts.get(DEFAULTS[setting]));
 }
 
-/** @type {Record<string, { get(this: Picker): unknown, set(this: Picker, v: unknown): void }>} */
+/**
+ * The setting a default-* option moves, if it is one.
+ * @param {string} option
+ * @returns {Setting | undefined}
+ */
+export const settingOfDefault = (option) =>
+  /** @type {Setting | undefined} */ (Object.keys(DEFAULTS).find((k) => DEFAULTS[/** @type {Setting} */ (k)] === option));
+
+/**
+ * The host assigned a setting: it applies now, and null hands it back to its default.
+ * @this {Picker}
+ * @param {Setting} setting
+ * @param {unknown} v
+ */
+function assign(setting, v) {
+  if (v == null) this._touched.delete(setting);
+  else this._touched.add(setting);
+  APPLY[setting].call(this, v ?? this._opts.get(DEFAULTS[setting]));
+}
+
+/** @type {Record<Setting, { get(this: Picker): unknown, set(this: Picker, v: unknown): void }>} */
 const ACCESSORS = {
-  // The palette tab shown. Assigning one shows it; null returns to `defaultPalette`.
+  // The palette tab shown. Assigning one shows it.
   palette: {
     get() {
       return activePaletteOf(this[CONTEXT]).id || null;
     },
     set(v) {
-      const s = this._s;
-      const id = v == null ? this._opts.get("defaultPalette") : String(v);
-      touch.call(this, "pal", v);
-      if (s.pal === id && s.mode === "sw") return;
-      s.pal = id;
+      const s = this._s,
+        was = s.pal;
+      assign.call(this, "palette", v);
+      if (s.pal === was && s.mode === "sw") return;
       s.mode = "sw";
       s.hover = null;
       this._updates.schedule("render");
@@ -69,8 +101,7 @@ const ACCESSORS = {
       return sortOf(this._s);
     },
     set(v) {
-      touch.call(this, "sort", v);
-      Object.assign(this._s, this._sortFrom(v == null ? this._opts.get("defaultSort") : v));
+      assign.call(this, "sort", v);
       this._updates.schedule("update");
     },
   },
@@ -79,9 +110,7 @@ const ACCESSORS = {
       return similarOf(this._s);
     },
     set(v) {
-      touch.call(this, "similar", v);
-      const { fH, fS, fL } = startSimilar(v == null ? this._opts.get("defaultSimilar") : v, null);
-      Object.assign(this._s, { fH, fS, fL });
+      assign.call(this, "similar", v);
       this._updates.schedule("update");
     },
   },
@@ -90,8 +119,7 @@ const ACCESSORS = {
       return this._s.tol;
     },
     set(v) {
-      touch.call(this, "tol", v);
-      this._s.tol = toleranceOf(v == null ? this._opts.get("defaultTolerance") : v, this._s.tol);
+      assign.call(this, "tolerance", v);
       this._updates.schedule("update");
     },
   },
@@ -101,17 +129,16 @@ const ACCESSORS = {
       return modelOf(this[CONTEXT]);
     },
     set(v) {
-      touch.call(this, "model", v);
-      const m = v == null ? this._opts.get("defaultModel") : v;
-      if (MODELS.includes(/** @type {string} */ (m))) this._s.model = /** @type {string} */ (m);
-      else warnOnce("model", `model: ${JSON.stringify(m)} is not one of ${MODELS.join(", ")}`);
+      const m = v ?? this._opts.get("defaultModel");
+      if (!MODELS.includes(/** @type {string} */ (m))) warnOnce("model", `model: ${JSON.stringify(m)} is not one of ${MODELS.join(", ")}`);
+      assign.call(this, "model", v);
       this._updates.schedule("render");
     },
   },
 };
 
 /** The names, in the order they apply when set before the element upgrades. */
-export const CURRENT_VALUES = Object.keys(ACCESSORS);
+export const CURRENT_VALUES = /** @type {Setting[]} */ (Object.keys(ACCESSORS));
 
 /** @param {object} proto */
 export function defineCurrentValues(proto) {

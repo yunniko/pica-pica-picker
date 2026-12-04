@@ -6,10 +6,10 @@
 export class Updates {
   #job = { render: false, update: false, scroll: false };
   #queued = false;
-  /** @type {Promise<boolean>} */
-  #done = Promise.resolve(true);
-  /** @type {(v: boolean) => void} */
-  #resolve = () => {};
+  /** @type {Promise<void> | null} made only when someone waits for the queued batch */
+  #done = null;
+  /** @type {(() => void) | null} */
+  #resolve = null;
 
   /** @param {(job: Job) => void} run */
   constructor(run) {
@@ -21,7 +21,6 @@ export class Updates {
     this.#job[kind] = true;
     if (this.#queued) return;
     this.#queued = true;
-    this.#done = new Promise((r) => (this.#resolve = r));
     queueMicrotask(() => this.flush());
   }
 
@@ -29,17 +28,20 @@ export class Updates {
   flush() {
     if (!this.#queued) return;
     this.#queued = false;
-    const job = this.#job;
+    const job = this.#job,
+      resolve = this.#resolve;
     this.#job = { render: false, update: false, scroll: false };
+    this.#done = this.#resolve = null;
     try {
       this.run(job);
     } finally {
-      this.#resolve(true);
+      resolve?.();
     }
   }
 
   /** Resolves once the DOM shows every change made before it was read. */
   get complete() {
-    return this.#done;
+    if (!this.#queued) return Promise.resolve();
+    return (this.#done ??= new Promise((r) => (this.#resolve = r)));
   }
 }

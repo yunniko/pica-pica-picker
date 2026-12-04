@@ -3,8 +3,7 @@
 // logic lives in core/, the drawing and input in view/.
 import { normalizeHex } from "./color.js";
 import { DEFAULT_PALETTES } from "./palettes.js";
-import { MODELS, OPTIONS, optionForAttribute, enumProblem } from "./core/options.js";
-import { sortOptions, startSort, startSimilar } from "./core/options.js";
+import { OPTIONS, optionForAttribute, enumProblem, sortOptions } from "./core/options.js";
 import { DEFAULT_STRINGS, fmt } from "./core/strings.js";
 import { acceptPalettes, forget, PaletteCache, swatchByHex, swatchById } from "./core/palette-model.js";
 import { initialState, applySelection, selectionOutcome } from "./core/selection.js";
@@ -13,7 +12,7 @@ import { warnOnce } from "./core/diagnostics.js";
 import { Marks } from "./core/marks.js";
 import { applyAccent, applyStates } from "./view/theme.js";
 import { Updates } from "./view/updates.js";
-import { CURRENT_VALUES, defineCurrentValues, toleranceOf } from "./view/current-values.js";
+import { CURRENT_VALUES, defineCurrentValues, applyDefault, settingOfDefault } from "./view/current-values.js";
 import { CONTEXT, registry } from "./view/context.js";
 import { createContext } from "./view/picker-context.js";
 import { Frames } from "./view/frames.js";
@@ -236,13 +235,8 @@ export class PicaPicaPicker extends Base {
       const self = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (this));
       for (const [k, v] of this._preUpgrade) self[k] = v;
       this._preUpgrade = [];
-      const s = this._s,
-        t = this._touched;
-      if (!t.has("pal")) s.pal = this._opts.get("defaultPalette");
-      if (!t.has("sort")) this._applyStartSort();
-      if (!t.has("similar")) this._optChanged("defaultSimilar");
-      if (!t.has("tol")) s.tol = toleranceOf(this._opts.get("defaultTolerance"), s.tol);
-      if (!t.has("model")) this._optChanged("defaultModel");
+      const s = this._s;
+      for (const setting of CURRENT_VALUES) applyDefault.call(this, setting);
       // the starting colour, given or default, selects the swatch it matches
       if (this._currentId == null) this._setCurrent(this._current, this._idFor(this._current));
       if (s.sel === this._current && s.selId == null)
@@ -251,8 +245,8 @@ export class PicaPicaPicker extends Base {
     }
     applyStates(this._states, this._opts.get("theme"), this._opts.get("touch"));
     loadNames(this[CONTEXT]);
+    this._updates.schedule("render"); // with anything already queued, drawn once
     this._updates.flush();
-    this._render();
     applyAccent(this._rootEl(), this._opts.get("accent"));
     observeGrid(this[CONTEXT]);
     this._frames.frame("scroll", () => scrollToSelected(this[CONTEXT]));
@@ -298,41 +292,20 @@ export class PicaPicaPicker extends Base {
    * @param {string} name
    */
   _optChanged(name) {
-    const s = this._s,
-      t = this._touched;
     const bad = enumProblem(name, this._opts.get(name));
     if (bad) warnOnce(name, bad);
     if (name === "accent") return applyAccent(this._rootEl(), this._opts.get("accent"));
     if (name === "theme" || name === "touch") applyStates(this._states, this._opts.get("theme"), this._opts.get("touch"));
     if (name === "theme") return;
     if (name === "nameSource" || name === "showName") loadNames(this[CONTEXT]);
-    if ((name === "defaultSort" && !t.has("sort")) || (name === "sortOptions" && !this._sortOffered())) this._applyStartSort();
-    if (name === "defaultSimilar" && !t.has("similar")) {
-      const { fH, fS, fL } = startSimilar(this._opts.get("defaultSimilar"), null);
-      Object.assign(s, { fH, fS, fL });
-    }
-    if (name === "defaultTolerance" && !t.has("tol")) s.tol = toleranceOf(this._opts.get("defaultTolerance"), s.tol);
-    if (name === "defaultModel" && !t.has("model")) {
-      const m = this._opts.get("defaultModel");
-      if (MODELS.includes(m)) s.model = m;
-    }
-    if (name === "defaultPalette" && !t.has("pal")) s.pal = this._opts.get("defaultPalette");
+    const setting = settingOfDefault(name);
+    if (setting) applyDefault.call(this, setting);
+    if (name === "sortOptions" && !this._sortOffered()) applyDefault.call(this, "sort", true);
     this._updates.schedule("render");
   }
   /** @param {string} key */
   _t(key) {
     return this._strings[key] ?? DEFAULT_STRINGS[/** @type {keyof typeof DEFAULT_STRINGS} */ (key)] ?? key;
-  }
-  /** @param {unknown} v a sort in the `defaultSort` form */
-  _sortFrom(v) {
-    const { key, dir } = startSort(
-      v,
-      sortOptions(this._opts.get("sortOptions")).map((x) => x.id)
-    );
-    return { sortKey: key, sortDir: dir };
-  }
-  _applyStartSort() {
-    Object.assign(this._s, this._sortFrom(this._opts.get("defaultSort")));
   }
   /** Whether the sort shown is still one the buttons offer. */
   _sortOffered() {

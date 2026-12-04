@@ -1,10 +1,8 @@
 // Writes src/xkcd.js from the pinned color-name-lists package (D013). Run: npm run gen. `--check` writes
 // nothing and exits 1 if the file differs from what it would write.
-import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { resolve } from "node:path";
+import { writeOrCheck } from "./lib.mjs";
 
-const root = resolve(import.meta.dirname, "..");
 const require = createRequire(import.meta.url);
 const { lists, meta } = require("color-name-lists/dist/colorlists.json");
 const version = require("color-name-lists/package.json").version;
@@ -21,10 +19,4 @@ const text = [
   "",
 ].join("\n");
 
-const path = resolve(root, "src/xkcd.js");
-if (readFileSync(path, "utf8") === text) process.exit(0);
-if (process.argv.includes("--check")) {
-  console.error("src/xkcd.js differs from scripts/gen-xkcd.mjs output; run npm run gen");
-  process.exit(1);
-}
-writeFileSync(path, text);
+writeOrCheck({ "src/xkcd.js": text }, "scripts/gen-xkcd.mjs");

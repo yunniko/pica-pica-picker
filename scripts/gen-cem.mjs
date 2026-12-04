@@ -6,11 +6,11 @@
 import ts from "typescript";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { root, pkg, apiMemberName } from "./lib.mjs";
 import { pathToFileURL } from "node:url";
 import { PicaPicaPicker } from "../src/index.js";
 import { OPTIONS } from "../src/core/options.js";
 
-const root = resolve(import.meta.dirname, "..");
 const camel = (/** @type {string} */ s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 
 /** The doc comment above a declaration node, as plain text. */
@@ -34,9 +34,8 @@ export function buildManifest() {
   /** @type {Map<string, any>} */
   const members = new Map();
   for (const m of cls.members) {
-    if (!m.name || ts.isComputedPropertyName(m.name)) continue;
-    const name = m.name.getText(sf);
-    if (name === "addEventListener" || name === "removeEventListener") continue;
+    const name = apiMemberName(m, sf);
+    if (!name) continue;
     if (ts.isMethodDeclaration(m)) {
       if (!members.has(name)) members.set(name, { kind: "method", name, description: doc(m, sf) });
       continue;
@@ -72,7 +71,6 @@ export function buildManifest() {
     return set ? { name, default: set[1].trim() } : { name };
   });
 
-  const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
   return {
     schemaVersion: "2.1.0",
     readme: "README.md",

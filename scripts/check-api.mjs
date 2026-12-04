@@ -8,15 +8,19 @@
 import ts from "typescript";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { root, pkg, apiMemberName } from "./lib.mjs";
 import { OPTIONS } from "../src/core/options.js";
 import { CURRENT_VALUES } from "../src/view/current-values.js";
 import { DEFAULT_STRINGS } from "../src/core/strings.js";
 import { MIXER_STRINGS } from "../src/mixer/strings.js";
 
-const root = resolve(import.meta.dirname, "..");
-const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
-// Types-only entries ("./react") have no runtime module to compare.
-const entries = Object.entries(pkg.exports).filter(([, v]) => typeof v === "object" && v.default);
+// Types-only entries have no runtime module to compare; their type tests own them.
+const TYPES_ONLY = { "./react": "tests/types/react.test-d.tsx" };
+const entries = Object.entries(pkg.exports).filter(([key, v]) => {
+  if (key in TYPES_ONLY) return false;
+  if (typeof v === "object" && !v.default) throw new Error(`export "${key}" has no runtime module; list it in TYPES_ONLY`);
+  return typeof v === "object";
+});
 
 const files = entries.flatMap(([, v]) => [resolve(root, v.default), resolve(root, v.types)]);
 const program = ts.createProgram(files, {
@@ -66,25 +70,19 @@ function classMembers(file, name) {
   if (!found) throw new Error(`class ${name} not found in ${file}`);
   const out = new Set();
   for (const m of found.members) {
-    // Computed keys (the internal CONTEXT symbol) are not part of the named API.
-    if (!m.name || ts.isConstructorDeclaration(m) || ts.isComputedPropertyName(m.name)) continue;
-    if (m.modifiers?.some((x) => x.kind === ts.SyntaxKind.PrivateKeyword)) continue;
-    const n = m.name.getText(sf);
-    if (n.startsWith("_") || n.startsWith("#")) continue;
-    out.add(n);
+    const n = apiMemberName(m, sf);
+    if (n) out.add(n);
   }
   return out;
 }
 
 // Lifecycle callbacks and observedAttributes belong to the custom-element contract, not to this API.
 const PLATFORM = new Set(["connectedCallback", "disconnectedCallback", "attributeChangedCallback", "observedAttributes"]);
-// Overloads typed only in the declaration, for the event map.
-const TYPING_ONLY = new Set(["addEventListener", "removeEventListener"]);
 
 const code = new Set(
   [...classMembers("src/pica-pica-picker.js", "PicaPicaPicker"), ...Object.keys(OPTIONS), ...CURRENT_VALUES].filter((n) => !PLATFORM.has(n))
 );
-const decl = new Set([...classMembers("index.d.ts", "PicaPicaPicker")].filter((n) => !TYPING_ONLY.has(n)));
+const decl = classMembers("index.d.ts", "PicaPicaPicker");
 diff("PicaPicaPicker", code, decl);
 
 /** Member names of every `interface <name>` in a declaration file, including module augmentations. */

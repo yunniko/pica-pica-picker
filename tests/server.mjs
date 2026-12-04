@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DIST_ENTRIES } from "./helpers/dist-entries.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const types = {
@@ -14,11 +15,11 @@ const types = {
   ".jpg": "image/jpeg",
   ".svg": "image/svg+xml",
 };
-const port = Number(process.env.PORT) || (process.env.PPP_DIST ? 4174 : 4173);
+const port = Number(process.env.PORT) || 4173; // playwright.config.mjs passes the port it uses
 // PPP_DIST=1 serves the built bundle in place of the source entry points (scripts/e2e-dist.mjs). A redirect,
 // so the module's URL is the dist file's and its chunk imports resolve there.
 /** @type {Record<string, string>} */
-const DIST = process.env.PPP_DIST ? { "src/index.js": "/dist/index.min.js", "src/mixer.js": "/dist/mixer.min.js" } : {};
+const DIST = process.env.PPP_DIST ? DIST_ENTRIES : {};
 
 createServer(async (req, res) => {
   let path;
@@ -30,7 +31,7 @@ createServer(async (req, res) => {
   }
   const to = DIST[path.replaceAll("\\", "/")];
   if (to) {
-    res.writeHead(302, { location: to });
+    res.writeHead(302, { location: "/" + to });
     return res.end();
   }
   let file = resolve(root, path || "tests/fixture.html");

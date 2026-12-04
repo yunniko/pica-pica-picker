@@ -1,10 +1,8 @@
 // The context the element hands its views and the Mixer: everything they may read or call, so they never
 // reach into the element's fields. This is the element's own method, kept in its own module: it runs with
 // the element as `this` (D009).
-import { sortOptions, filterOptions, modelOptions, greyChroma } from "../core/options.js";
-import { CONTEXT } from "./context.js";
+import { sortOptions, filterOptions, modelOptions, greyChroma, sortOf, similarOf } from "../core/options.js";
 import { lockOf, modeOf, modelOf, activePaletteOf } from "./layout.js";
-import { sortOf, similarOf } from "./current-values.js";
 
 /**
  * @this {import("../pica-pica-picker.js").PicaPicaPicker}
@@ -13,7 +11,8 @@ import { sortOf, similarOf } from "./current-values.js";
 export function createContext() {
   const el = this,
     root = /** @type {ShadowRoot} */ (this.shadowRoot);
-  return {
+  /** @type {import("./context.js").PickerContext} */
+  const ctx = {
     el,
     root,
     s: this._s,
@@ -28,11 +27,11 @@ export function createContext() {
     touch: (setting) => this._touched.add(setting),
     t: (key) => this._t(key),
     palettes: () => this._allPalettes(),
-    activePalette: () => activePaletteOf(el[CONTEXT]),
-    lock: () => lockOf(el[CONTEXT]),
-    mode: () => modeOf(el[CONTEXT]),
+    activePalette: () => activePaletteOf(ctx),
+    lock: () => lockOf(ctx),
+    mode: () => modeOf(ctx),
     models: () => modelOptions(this._opts.get("modelOptions")),
-    model: () => modelOf(el[CONTEXT]),
+    model: () => modelOf(ctx),
     sorts: () => sortOptions(this._opts.get("sortOptions")),
     filters: () => filterOptions(this._opts.get("filterOptions")),
     grey: () => greyChroma(this._opts.get("greyChroma")),
@@ -54,4 +53,5 @@ export function createContext() {
     q: (sel) => root.querySelector(sel),
     focused: (el) => !!el && root.activeElement === el,
   };
+  return ctx;
 }

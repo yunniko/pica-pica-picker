@@ -1,14 +1,8 @@
 // 0.8.0 rendering, theming and keyboard (D012, D015, D016): behaviour 0.7.x did not have.
 import { test, expect } from "./helpers/test.mjs";
-import { P, openFixture, mount, events, shadow } from "./helpers/picker.mjs";
+import { P, openFixture, mount, events, shadow, run, token, state, collectWarnings } from "./helpers/picker.mjs";
 
 test.beforeEach(async ({ page }) => openFixture(page));
-
-/** A custom property's computed value inside the picker, where the accent is set (D010). */
-const token = (page, name) =>
-  page.locator(P).evaluate((el, n) => getComputedStyle(el.shadowRoot.querySelector(".root")).getPropertyValue(n).trim(), name);
-/** Whether the picker has a custom state (theme and touch are states, not reflected attributes; D010). */
-const state = (page, name) => page.locator(P).evaluate((el, n) => el.matches(`:state(${n})`), name);
 
 test.describe("theme", () => {
   test("auto follows the colour scheme; dark and light fix it; the host sees a state, not an attribute", async ({ page }) => {
@@ -17,31 +11,31 @@ test.describe("theme", () => {
     await expect.poll(() => token(page, "--ppp-bg")).toBe("#FFFFFF");
     await page.emulateMedia({ colorScheme: "dark" });
     await expect.poll(() => token(page, "--ppp-bg")).toBe("#26272D");
-    await page.locator(P).evaluate((el) => (el.theme = "light"));
+    await run(page, (el) => (el.theme = "light"));
     await expect(page.locator(P)).not.toHaveAttribute("theme");
     expect(await state(page, "light")).toBe(true);
     await expect.poll(() => token(page, "--ppp-bg")).toBe("#FFFFFF");
     await page.emulateMedia({ colorScheme: "light" });
-    await page.locator(P).evaluate((el) => el.setAttribute("theme", "dark"));
-    expect(await page.locator(P).evaluate((el) => el.theme)).toBe("dark");
+    await run(page, (el) => el.setAttribute("theme", "dark"));
+    expect(await run(page, (el) => el.theme)).toBe("dark");
     expect(await state(page, "dark")).toBe(true);
     await expect.poll(() => token(page, "--ppp-bg")).toBe("#26272D");
     // the attribute and the property write one value: the last write wins (D010)
-    await page.locator(P).evaluate((el) => (el.theme = "light"));
-    expect(await page.locator(P).evaluate((el) => [el.theme, el.getAttribute("theme")])).toEqual(["light", "dark"]);
-    await page.locator(P).evaluate((el) => el.removeAttribute("theme"));
-    expect(await page.locator(P).evaluate((el) => el.theme)).toBe("auto");
+    await run(page, (el) => (el.theme = "light"));
+    expect(await run(page, (el) => [el.theme, el.getAttribute("theme")])).toEqual(["light", "dark"]);
+    await run(page, (el) => el.removeAttribute("theme"));
+    expect(await run(page, (el) => el.theme)).toBe("auto");
     await expect.poll(() => token(page, "--ppp-bg")).toBe("#FFFFFF");
   });
 
   test("a hex accent gets a readable on-accent colour inside the picker; the host's own inline tokens are left alone", async ({ page }) => {
     await mount(page, { accent: "#FFE000" });
     await expect.poll(() => token(page, "--ppp-on-accent")).toBe("#0B1020");
-    await page.locator(P).evaluate((el) => (el.accent = "#1E3A8A"));
+    await run(page, (el) => (el.accent = "#1E3A8A"));
     await expect.poll(() => token(page, "--ppp-on-accent")).toBe("#FFFFFF");
-    expect(await page.locator(P).evaluate((el) => el.style.getPropertyValue("--ppp-accent"))).toBe("");
+    expect(await run(page, (el) => el.style.getPropertyValue("--ppp-accent"))).toBe("");
     // with no accent option, a token the host sets on the element reaches the picker
-    await page.locator(P).evaluate((el) => {
+    await run(page, (el) => {
       el.accent = null;
       el.style.setProperty("--ppp-accent", "#123456");
     });
@@ -49,10 +43,9 @@ test.describe("theme", () => {
   });
 
   test("an unknown enum value warns once and behaves as the default", async ({ page }) => {
-    const warns = [];
-    page.on("console", (m) => m.type() === "warning" && warns.push(m.text()));
+    const warns = collectWarnings(page);
     await mount(page, { "similar-mode": "blur" }, { palettes: "dup" });
-    await page.locator(P).evaluate((el) => {
+    await run(page, (el) => {
       el.similarMode = "blur";
       el.similarMode = "blur";
     });
@@ -78,10 +71,10 @@ test.describe("theme", () => {
   ])
     test(`no control overflows at the minimum width (${width}px${label})`, async ({ page }) => {
       await mount(page, attrs, { palettes: "BASIC,PICO8,dup" });
-      await page.locator(P).evaluate((el, w) => (el.style.width = w + "px"), width);
+      await run(page, (el, w) => (el.style.width = w + "px"), width);
       for (const tab of ["[data-act=tab-all]", "[data-act=tab-pal]"]) {
         await shadow(page, tab).first().click();
-        const over = await page.locator(P).evaluate((el) => {
+        const over = await run(page, (el) => {
           const box = el.getBoundingClientRect();
           return [...el.shadowRoot.querySelectorAll("button, input, .sv, .grid, .count, .cname")]
             .filter((n) => n.getClientRects().length && !n.closest(".strip"))
@@ -111,7 +104,7 @@ test.describe("keyboard groups", () => {
     await active.focus();
     const before = await active.getAttribute("id");
     await page.keyboard.press("ArrowRight");
-    const focused = await page.locator(P).evaluate((el) => el.shadowRoot.activeElement.id);
+    const focused = await run(page, (el) => el.shadowRoot.activeElement.id);
     expect(focused).not.toBe(before);
     await expect(shadow(page, '[role="tab"][aria-selected="true"]')).toHaveAttribute("id", before);
     await page.keyboard.press("Enter");
@@ -205,7 +198,7 @@ test.describe("mixer (0.8.0)", () => {
     for (const sel of ["[data-shape=square]", "[data-mix=paint]", "[data-shape=circle]", "[data-mix=light]"])
       await shadow(page, sel).click();
     expect(await events(page, "preview")).toHaveLength(0);
-    expect(await page.locator(P).evaluate((el) => el.selected.hex)).toBe("#3366CC");
+    expect(await run(page, (el) => el.selected.hex)).toBe("#3366CC");
     expect((await events(page, "shapechange")).map((e) => e.detail.shape)).toEqual(["square", "circle"]);
   });
 
@@ -233,7 +226,7 @@ test.describe("mixer (0.8.0)", () => {
   test("Mixer options set while it is open take effect, and touch resizes it", async ({ page }) => {
     await openMixer(page);
     const before = await shadow(page, ".mx-field").evaluate((f) => f.getBoundingClientRect().width);
-    await page.locator(P).evaluate((el) => {
+    await run(page, (el) => {
       el.shape = "square";
       el.mixMode = "paint";
       el.lockCorners = true;
@@ -241,7 +234,7 @@ test.describe("mixer (0.8.0)", () => {
     await expect(shadow(page, "[data-shape=square]")).toHaveAttribute("aria-pressed", "true");
     await expect(shadow(page, "[data-mix=paint]")).toHaveAttribute("aria-pressed", "true");
     await expect(shadow(page, '[data-lock="corners"]')).toHaveAttribute("aria-pressed", "true");
-    await page.locator(P).evaluate((el) => (el.touch = true));
+    await run(page, (el) => (el.touch = true));
     await expect.poll(() => shadow(page, ".mx-field").evaluate((f) => f.getBoundingClientRect().width)).toBeGreaterThan(before);
   });
 

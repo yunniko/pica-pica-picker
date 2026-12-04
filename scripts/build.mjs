@@ -6,13 +6,13 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { dirname, relative, resolve } from "node:path";
 
-const root = resolve(import.meta.dirname, "..");
+import { root, pkg } from "./lib.mjs";
 const outdir = resolve(root, "dist");
 
 // The core bundle (index.js and every chunk it loads statically) must stay under this; see D013.
 const CORE_BUDGET = 30 * 1024;
 
-const { version } = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
+const { version } = pkg;
 // Minifying drops the source files' licence headers, so each output names the third-party works it
 // contains (from the metafile) and points at the full texts that ship beside it.
 const THIRD_PARTY = {

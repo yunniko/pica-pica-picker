@@ -13,9 +13,16 @@ import { loadXkcd, xkcdLoaded } from "../core/names.js";
  * @param {PickerContext} ctx
  */
 export function loadNames(ctx) {
-  if (xkcdLoaded() || ctx.get("nameSource") !== "xkcd" || !ctx.get("showName")) return;
-  loadXkcd().then(() => ctx.el.isConnected && ctx.update());
+  if (xkcdLoaded() || waiting.has(ctx) || ctx.get("nameSource") !== "xkcd" || !ctx.get("showName")) return;
+  waiting.add(ctx);
+  loadXkcd().then(() => {
+    waiting.delete(ctx);
+    if (ctx.el.isConnected) ctx.update();
+  });
 }
+
+/** Pickers already waiting for the names, so repeated calls add no second redraw. */
+const waiting = new WeakSet();
 
 /**
  * The compare chip and the lightness / saturation deltas.

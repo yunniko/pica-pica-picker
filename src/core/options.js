@@ -164,14 +164,32 @@ export function startSimilar(raw, tolerance) {
   /** @type {Record<string, string>} */
   const long = { saturation: "sat", lightness: "light" };
   const on = new Set((Array.isArray(raw) ? raw : []).map((k) => long[k] || k));
-  const t = Number(tolerance);
-  return {
-    fH: on.has("hue"),
-    fS: on.has("sat"),
-    fL: on.has("light"),
-    tol: Number.isFinite(t) ? clamp(Math.round(t), 3, 40) : null,
-  };
+  return { fH: on.has("hue"), fS: on.has("sat"), fL: on.has("light"), tol: toleranceOf(tolerance, null) };
 }
+
+/**
+ * A tolerance clamped to 3–40, or `fallback` when it is not a number.
+ * @template F
+ * @param {unknown} v
+ * @param {F} fallback
+ * @returns {number | F}
+ */
+export function toleranceOf(v, fallback) {
+  const t = Number(v);
+  return Number.isFinite(t) ? clamp(Math.round(t), 3, 40) : fallback;
+}
+
+/**
+ * The sort shown, in the `defaultSort` form ("-hue" is descending).
+ * @param {{ sortKey: string, sortDir: number }} s
+ */
+export const sortOf = (s) => (s.sortDir < 0 ? "-" : "") + s.sortKey;
+
+/**
+ * The "similar" filters on, in the `defaultSimilar` form.
+ * @param {{ fH: boolean, fS: boolean, fL: boolean }} s
+ */
+export const similarOf = (s) => /** @type {string[]} */ ([s.fH && "hue", s.fS && "sat", s.fL && "light"].filter(Boolean));
 
 /**
  * Grey threshold (OKLCH chroma) from `greyChroma`; invalid values give 0.03.

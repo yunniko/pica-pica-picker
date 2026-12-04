@@ -117,7 +117,7 @@ function onInput(ctx, e) {
   } else if (c.contains("tol"))
     ctx.frame("tol", () => {
       ctx.s.tol = Number(v);
-      ctx.touch("tol");
+      ctx.touch("tolerance");
       ctx.update();
     });
 }
@@ -135,7 +135,7 @@ function onChange(ctx, e) {
   else if (c.contains("hex")) applyHex(ctx, t.value);
   else if (c.contains("tol")) {
     ctx.s.tol = Number(t.value);
-    ctx.touch("tol");
+    ctx.touch("tolerance");
     ctx.emitSimilar(); // once, on release
   }
 }
@@ -227,7 +227,7 @@ function onClick(ctx, e) {
       s.mode = "sw";
       s.pal = id;
       s.hover = null;
-      ctx.touch("pal");
+      ctx.touch("palette");
       ctx.emit("palettechange", { id });
       ctx.render();
       scrollToSelected(ctx);
