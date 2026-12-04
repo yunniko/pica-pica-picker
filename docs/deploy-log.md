@@ -7,3 +7,4 @@
 | 2026-12-04 | 70b3711 | Configurator for 0.7.1 on GitHub Pages; tag v0.7.1       | CI and Pages green; live page headless: generated Threads code complete, 640 cells, no errors or 4xx                  |
 | 2026-12-04 | 70b3711 | 0.7.1 published to npm                                   | `npm view`: latest 0.7.1; clean install imports root, `/color`, `/palettes`; jsDelivr 0.7.1 index.js and mixer.js 200 |
 | 2026-12-04 | 727c3cd | Configurator for 0.8.0 on GitHub Pages; tag v0.8.0       | Pages workflow green; npm 0.8.0 publish staged, awaiting the Owner's approval on npmjs.com (D007)                     |
+| 2026-12-04 | 727c3cd | 0.8.0 published to npm, approved by the Owner            | `npm view`: latest 0.8.0; clean install imports `/color` (incl. `maxChroma`) and `/palettes`, 4 `.d.ts`; jsDelivr 0.8.0 index.js and mixer.js 200 |
