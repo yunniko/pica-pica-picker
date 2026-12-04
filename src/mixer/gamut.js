@@ -1,30 +1,14 @@
 // Mixer gamut helpers: hue / relative-saturation / lightness coordinates where saturation 1 is the
 // most chroma sRGB holds at that lightness and hue, and the lightness slider's distribution.
-import { hexToOklab, oklabToRgb, rgbToHex, isInGamut } from "../color.js";
+import { hexToOklab, oklabToRgb, rgbToHex, maxChroma } from "../color.js";
 import { clamp } from "../util.js";
 
-/**
- * Largest OKLab chroma sRGB holds at lightness L and hue h (degrees).
- * @param {number} L
- * @param {number} h
- */
-export function cmax(L, h) {
-  if (L <= 0.0001 || L >= 0.9999) return 0;
-  const r = (h * Math.PI) / 180,
-    c = Math.cos(r),
-    sn = Math.sin(r);
-  let lo = 0,
-    hi = 0.4;
-  for (let i = 0; i < 18; i++) {
-    const m = (lo + hi) / 2;
-    isInGamut(oklabToRgb(L, m * c, m * sn)) ? (lo = m) : (hi = m);
-  }
-  return lo;
-}
+/** Largest OKLab chroma sRGB holds at lightness L and hue h (degrees): the analytic gamut boundary. */
+export const cmax = maxChroma;
 /** @type {Float32Array | null} */
 let CM = null;
 /**
- * `cmax` from a lookup table, interpolated.
+ * `cmax` from a lookup table, interpolated (built on first use, about 20 ms; D014).
  * @param {number} L
  * @param {number} h
  */

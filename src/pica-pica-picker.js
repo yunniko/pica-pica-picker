@@ -295,6 +295,7 @@ export class PicaPicaPicker extends Base {
     // Nothing queued may fire events from a detached picker.
     this._frames.cancel();
     observeGrid(this[CONTEXT], false);
+    this[CONTEXT].mixer?.destroy?.(); // drops the Mixer's caches; a reconnect rebuilds them on demand
     this._pendingCommit = false;
   }
 

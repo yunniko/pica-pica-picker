@@ -99,14 +99,17 @@ function syncRegion(ctx, name) {
         { passive: false }
       );
   }
-  if (name === "mixer")
+  if (name === "mixer") {
+    ctx.mixer?.destroy?.();
+    const mh = host.querySelector(".mixer-host");
     ctx.mixer =
-      registry.mixer && host.querySelector(".mixer-host")
+      registry.mixer && mh
         ? registry.mixer.mount(
             /** @type {import("./context.js").ContextOwner} */ (/** @type {unknown} */ (ctx.el)),
-            /** @type {HTMLElement} */ (host.querySelector(".mixer-host"))
+            /** @type {HTMLElement} */ (mh)
           )
         : null;
+  }
   if (key) {
     const twin = [...host.querySelectorAll("button, input, [tabindex]")].find((e) => focusKey(e) === key);
     if (twin instanceof HTMLElement) twin.focus();

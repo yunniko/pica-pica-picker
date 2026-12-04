@@ -1,0 +1,25 @@
+// The Mixer's interface text. Each key can be replaced through the picker's `strings` property.
+
+export const MIXER_STRINGS = {
+  mixer_field: "Color mixer",
+  mixer_fieldValue: "Hue {0}°, {1}, mixed like {2}",
+  mixer_shapes: "Shape",
+  mixer_triangle: "Triangle",
+  mixer_square: "Square",
+  mixer_pentagon: "Pentagon",
+  mixer_hexagon: "Hexagon",
+  mixer_circle: "Circle",
+  mixer_mix: "Mixing",
+  mixer_light: "Mix like light: toward grey",
+  mixer_paint: "Mix like paint: blue + yellow = green",
+  mixer_lightWord: "light",
+  mixer_paintWord: "paint",
+  mixer_lockCorners: "Lock corners (drag corner handles to reshape)",
+  mixer_cornersLocked: "Corners locked",
+  mixer_lockPosition: "Lock position (shape stops turning)",
+  mixer_positionLocked: "Position locked: colors from elsewhere show where they sit on the wheel",
+  mixer_lightness: "Lightness",
+  mixer_corner: "Corner {0}",
+  mixer_cornerValue: "Hue {0}° from corner 1, {1}% from the center",
+  mixer_outside: "Selected color (set outside the mixer)",
+};

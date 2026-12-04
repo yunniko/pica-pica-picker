@@ -1,30 +1,19 @@
 // The Mixer panel: a hue ring with a rotatable shape whose corners are hues, a lightness slider and
-// shape / lock / mix-mode buttons. Mounted by the picker into its Mixer tab.
+// shape / lock / mix-mode buttons. Mounted by the picker into its Mixer tab. Input lives in input.js.
 import { clamp } from "../util.js";
-import { html, ico, setHtml, Raw } from "../view/html.js";
+import { fmt } from "../core/strings.js";
+import { html, ico, setHtml } from "../view/html.js";
 import { CONTEXT } from "../view/context.js";
 import { hexToRel, relToHex, warpPos, warpVal } from "./gamut.js";
-import { SHAPES, moveCorner, regularCorners, verts, inPoly, polyWeights } from "./geometry.js";
-import { mixHS } from "./pigments.js";
+import { SHAPES, regularCorners, verts, inPoly } from "./geometry.js";
+import { mixHS, clearPigmentCache } from "./pigments.js";
 import { mixGrid, paintPixels } from "./image.js";
+import { MIXER_STRINGS } from "./strings.js";
+import { adoptMixerSheet } from "./styles.js";
+import { wireMixer } from "./input.js";
 
 /** @typedef {import("./geometry.js").Corner} Corner */
 /** @typedef {{ phi: number, x: number, y: number, free?: boolean }} Tri rotation in degrees, the point on the unit disc, and whether it lies outside the shape */
-
-const STYLE = `
-.mx-field{position:relative;margin:0 auto;touch-action:none;cursor:crosshair}
-.mx-ring{position:absolute;inset:0;border-radius:50%}
-.mx-cover{position:absolute;border-radius:50%;background:var(--ppp-bg)}
-.mx-rk{position:absolute;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #000;pointer-events:none}
-.mx-shape,.mx-over{position:absolute;transform-origin:50% 50%}
-.mx-shape canvas{width:100%;height:100%;display:block}
-.mx-over{pointer-events:none}
-.mx-mark{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border:2px solid #fff;box-shadow:0 0 0 1px #000}
-.mx-mark.free{width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border-style:dashed}
-.mx-h{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--ppp-bg);border:2px solid #fff;box-shadow:0 0 0 1px #000;box-sizing:border-box}
-.mx-field:focus-visible{outline:2px solid var(--ppp-focus);outline-offset:2px;border-radius:50%}
-.mx-shp svg{width:var(--ico);height:var(--ico)}
-`;
 
 export class Mixer {
   /**
@@ -51,8 +40,18 @@ export class Mixer {
     this.corners = ctx.mixerCorners && ctx.mixerCorners.shape === this.shape ? ctx.mixerCorners.corners : null; // survives re-renders
     this.lockCorners = !!ctx.get("lockCorners");
     this.lockPos = !!ctx.get("lockPosition");
+    /** a pointer drag is running: the image is painted at half resolution */
+    this.dragging = false;
     this.syncFrom(sel);
     this.build();
+  }
+  /**
+   * Interface text: the host's `strings`, else the Mixer's English default.
+   * @param {keyof typeof MIXER_STRINGS} key
+   */
+  t(key) {
+    const v = this.ctx.t(key);
+    return v === key ? MIXER_STRINGS[key] : v;
   }
   N() {
     return SHAPES[this.shape];
@@ -78,6 +77,7 @@ export class Mixer {
     const r = hexToRel(hex, this.tri.phi),
       corners = this.cornersOf();
     this.L = r.l;
+    this.last = hex;
     /** @param {number} phi @param {boolean} free */
     const polar = (phi, free) => {
       const d = ((r.h - phi) * Math.PI) / 180;
@@ -127,19 +127,19 @@ export class Mixer {
     return /** @type {NodeListOf<HTMLElement>} */ (this.host.querySelectorAll(sel));
   }
   build() {
+    adoptMixerSheet(this.host);
     const g = this.geom(),
-      shapeIds = Object.keys(SHAPES);
+      shapeIds = /** @type {(keyof typeof SHAPES)[]} */ (Object.keys(SHAPES));
     const box = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w) =>
       `left:${x}px;top:${y}px;width:${w}px;height:${w}px`;
     const rk = g.ringW - 2;
     setHtml(
       this.host,
-      html`${new Raw(`<style>${STYLE}</style>`)}
-        <div
+      html`<div
           class="mx-field"
           tabindex="0"
           role="slider"
-          aria-label="Color mixer"
+          aria-label="${this.t("mixer_field")}"
           aria-valuemin="0"
           aria-valuemax="100"
           style="${`width:${g.D}px;height:${g.D}px`}"
@@ -153,32 +153,33 @@ export class Mixer {
             <div class="mx-mark"></div>
           </div>
         </div>
-        <div class="row" style="flex-wrap:wrap">
-          ${shapeIds.map((id) => html`<button class="seg mx-shp" data-shape="${id}" aria-label="${id}" title="${id}">${ico(id)}</button>`)}
-          <span style="width:6px"></span>
+        <div class="row mx-row">
+          <span class="grp" role="group" aria-label="${this.t("mixer_shapes")}" data-rove="shape">
+            ${shapeIds.map((id) => {
+              const word = this.t(/** @type {keyof typeof MIXER_STRINGS} */ ("mixer_" + id));
+              return html`<button class="seg mx-shp" data-shape="${id}" aria-label="${word}" title="${word}">${ico(id)}</button>`;
+            })}
+          </span>
           <button class="seg mx-shp" data-lock="corners"></button>
           <button class="seg mx-shp" data-lock="position"></button>
           <span class="spacer"></span>
-          <button class="seg mx-shp" data-mix="light" title="Mix like light: toward grey" aria-label="Mix like light: toward grey">
-            ${ico("bulb")}
-          </button>
-          <button
-            class="seg mx-shp"
-            data-mix="paint"
-            title="Mix like paint: blue + yellow = green"
-            aria-label="Mix like paint: blue + yellow = green"
-          >
-            ${ico("brush")}
-          </button>
+          <span class="grp" role="group" aria-label="${this.t("mixer_mix")}" data-rove="mix">
+            <button class="seg mx-shp" data-mix="light" title="${this.t("mixer_light")}" aria-label="${this.t("mixer_light")}">
+              ${ico("bulb")}
+            </button>
+            <button class="seg mx-shp" data-mix="paint" title="${this.t("mixer_paint")}" aria-label="${this.t("mixer_paint")}">
+              ${ico("brush")}
+            </button>
+          </span>
         </div>
         <div class="slider">
           <span class="lbl" aria-hidden="true">L</span>
           <div class="track">
             <div class="bar"></div>
             <div class="knob"></div>
-            <input type="range" class="mx-l" min="0" max="1000" aria-label="Lightness" />
+            <input type="range" class="mx-l" min="0" max="1000" aria-label="${this.t("mixer_lightness")}" />
           </div>
-          <span class="mono muted" style="width:3.5ch;text-align:right"></span>
+          <span class="mono muted mx-lv" aria-hidden="true"></span>
         </div>`
     );
     const ring = Array.from({ length: 25 }, (_, j) => relToHex(j * 15, 1, 0.72) + " " + j * 15 + "deg");
@@ -189,189 +190,10 @@ export class Mixer {
     this.mixCache = null;
     /** @type {string | null} */
     this.imgKey = null;
-    this.wire();
+    /** @type {ImageData | null} */
+    this.im = null;
+    wireMixer(this);
     this.update();
-  }
-  wire() {
-    const f = /** @type {HTMLElement} */ (this.field);
-    /** @type {string | null} */
-    let drag = null;
-    /** @type {PointerEvent | null} */
-    let last = null;
-    /** @param {PointerEvent} e */
-    const local = (e) => {
-      const r = f.getBoundingClientRect(),
-        g = this.geom(),
-        dx = e.clientX - (r.left + r.width / 2),
-        dy = e.clientY - (r.top + r.height / 2);
-      const ph = (Math.PI / 180) * this.tri.phi,
-        cs = Math.cos(ph),
-        sn = Math.sin(ph);
-      return { dx, dy, g, lx: (dx * cs + dy * sn) / g.R, ly: (-dx * sn + dy * cs) / g.R };
-    };
-    /** @param {PointerEvent} e */
-    const hit = (e) => {
-      const { dx, dy, g } = local(e),
-        corners = this.cornersOf();
-      if (corners && !this.lockCorners) {
-        const ph = (Math.PI / 180) * this.tri.phi,
-          cs = Math.cos(ph),
-          sn = Math.sin(ph),
-          hitR = this.ctx.get("touch") ? 22 : 10;
-        let best = -1,
-          bd = Infinity;
-        verts(corners).forEach(([vx, vy], i) => {
-          const d = Math.hypot((vx * cs - vy * sn) * g.R - dx, (vx * sn + vy * cs) * g.R - dy);
-          if (d < bd) {
-            bd = d;
-            best = i;
-          }
-        });
-        if (bd <= hitR) return "corner:" + best;
-      }
-      if (Math.hypot(dx, dy) > g.R + 1) return this.lockPos ? null : "ring";
-      return "shape";
-    };
-    /** @param {PointerEvent} e */
-    const apply = (e) => {
-      const { dx, dy, lx, ly } = local(e),
-        corners = this.cornersOf();
-      if (drag === "ring") {
-        let a = (Math.atan2(dx, -dy) * 180) / Math.PI;
-        if (a < 0) a += 360;
-        const c = polyWeights(this.tri.x, this.tri.y, corners);
-        this.tri = { phi: a, x: c.x, y: c.y };
-      } else if (/** @type {string} */ (drag).startsWith("corner:")) {
-        const i = Number(/** @type {string} */ (drag).slice(7));
-        this.corners = moveCorner(/** @type {Corner[]} */ (corners), i, lx, ly, 0.06);
-        const c = polyWeights(this.tri.x, this.tri.y, this.corners);
-        this.tri = { phi: this.tri.phi, x: c.x, y: c.y };
-        this.ctx.mixerCorners = { shape: this.shape, corners: this.corners };
-        this.ctx.emit("cornerschange", { corners: this.corners.map((k) => ({ ...k })) });
-      } else {
-        const c = polyWeights(lx, ly, corners);
-        this.tri = { phi: this.tri.phi, x: c.x, y: c.y };
-      }
-      this.pick(true);
-    };
-    /** @type {number | null} */
-    let pid = null; // one pointer drives a drag; a second finger or pen is ignored until it ends
-    f.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      f.focus();
-      if (drag) return;
-      drag = hit(e);
-      if (!drag) return;
-      pid = e.pointerId;
-      last = null;
-      try {
-        f.setPointerCapture(e.pointerId);
-      } catch (err) {
-        /* ignore */
-      }
-      apply(e);
-    });
-    f.addEventListener("pointermove", (e) => {
-      if (!drag || e.pointerId !== pid) return;
-      last = e;
-      // through the picker's frame queue, which its disconnectedCallback clears
-      this.ctx.frame("mixerField", () => {
-        if (last && drag) apply(last);
-      });
-    });
-    /** @param {PointerEvent} [e] */
-    const end = (e) => {
-      if (!drag || (e && e.pointerId !== pid)) return;
-      // A release applies the last move first; a cancel drops it (the queued frame sees drag === null).
-      if (e && e.type === "pointerup") this.ctx.flush();
-      drag = null;
-      pid = null;
-      last = null;
-      this.ctx.endDrag();
-    };
-    f.addEventListener("pointerup", end);
-    f.addEventListener("pointercancel", end);
-    f.addEventListener("lostpointercapture", end);
-    f.addEventListener("keydown", (e) => {
-      const st = e.shiftKey ? 0.1 : 0.02;
-      let { x, y, phi } = this.tri;
-      if (e.key === "ArrowLeft") x -= st;
-      else if (e.key === "ArrowRight") x += st;
-      else if (e.key === "ArrowUp") y -= st;
-      else if (e.key === "ArrowDown") y += st;
-      else if (e.key === "PageUp") phi = (phi + (e.shiftKey ? 30 : 5)) % 360;
-      else if (e.key === "PageDown") phi = (phi + 360 - (e.shiftKey ? 30 : 5)) % 360;
-      else return;
-      e.preventDefault();
-      keyMoved = true;
-      if (this.lockPos) phi = this.tri.phi;
-      const c = polyWeights(x, y, this.cornersOf());
-      this.tri = { phi, x: c.x, y: c.y };
-      this.pick(true);
-    });
-    // Only a key that moved the point ends a step; Tab arriving from elsewhere must not commit.
-    let keyMoved = false;
-    f.addEventListener("keyup", () => {
-      if (keyMoved) {
-        keyMoved = false;
-        this.ctx.endDrag();
-      }
-    });
-    /** @param {string} sel */
-    this._qa("[data-shape]").forEach((b) =>
-      b.addEventListener("click", () => {
-        // picking the active shape again resets dragged corners to the regular shape
-        const changed = this.shape !== b.dataset.shape;
-        this.shape = /** @type {string} */ (b.dataset.shape);
-        this.corners = null;
-        this.ctx.mixerCorners = null;
-        this.ctx.setQuiet("shape", this.shape);
-        const c = polyWeights(this.tri.x, this.tri.y, this.cornersOf());
-        this.tri = { phi: this.tri.phi, x: c.x, y: c.y };
-        if (changed) this.ctx.emit("shapechange", { shape: this.shape });
-        this.pick(false);
-      })
-    );
-    this._qa("[data-lock]").forEach((b) =>
-      b.addEventListener("click", () => {
-        if (b.dataset.lock === "corners") this.lockCorners = !this.lockCorners;
-        else this.lockPos = !this.lockPos;
-        this.ctx.setQuiet("lockCorners", this.lockCorners);
-        this.ctx.setQuiet("lockPosition", this.lockPos);
-        this.ctx.emit("lockchange", { lockCorners: this.lockCorners, lockPosition: this.lockPos });
-        this.update();
-      })
-    );
-    this._qa("[data-mix]").forEach((b) =>
-      b.addEventListener("click", () => {
-        this.mode = /** @type {string} */ (b.dataset.mix);
-        this.ctx.setQuiet("mixMode", this.mode);
-        this.ctx.emit("mixchange", { mode: this.mode });
-        this.pick(false);
-      })
-    );
-    const lin = /** @type {HTMLInputElement} */ (this.host.querySelector(".mx-l"));
-    lin.addEventListener("input", () =>
-      this.ctx.frame("mxL", () => {
-        // Keep hue and saturation from the start of the drag: re-reading them from the rounded hex each step
-        // drifts, and at L = 0 or 1 (pure black or white) loses them for good.
-        const sel = this.ctx.s.sel;
-        if (!this._lhs || this._lhs.from !== sel) {
-          const r = hexToRel(sel, this.tri.phi);
-          /** @type {{ h: number, s: number, from?: string } | undefined} */
-          this._lhs = { h: r.h, s: r.s };
-        }
-        const l = warpVal(Number(lin.value) / 1000, this.k());
-        this.L = l;
-        this.last = relToHex(this._lhs.h, this._lhs.s, l);
-        this._lhs.from = this.last;
-        this.ctx.select(this.last, {}, true);
-      })
-    );
-    lin.addEventListener("change", () => {
-      this.ctx.flush();
-      this.ctx.endDrag();
-    });
   }
   /** @param {boolean} drag */
   pick(drag) {
@@ -383,14 +205,18 @@ export class Mixer {
     const g = this.geom(),
       corners = this.cornersOf(),
       paint = this.mode === "paint",
-      w = Math.max(16, Math.round(2 * g.R * (paint ? 0.4 : 0.6)));
+      full = Math.max(16, Math.round(2 * g.R * (paint ? 0.4 : 0.6))),
+      w = this.dragging ? Math.max(16, full >> 1) : full;
+    // light mixing turns with the shape, so its grid is computed once at rotation 0 (D014)
+    const gphi = paint ? this.tri.phi : 0;
     const ck = corners ? corners.map((c) => Math.round(c.a * 10) + ":" + Math.round(c.r * 100)).join(",") : "circle";
-    const mkey = [Math.round(this.tri.phi * 10), this.mode, ck, w].join("|");
+    const mkey = [Math.round(gphi * 10), this.mode, ck, w].join("|");
     if (!this.mixCache || this.mixCache.key !== mkey) {
-      this.mixCache = { key: mkey, hs: mixGrid(this.tri.phi, corners, this.mode, w), w };
+      this.mixCache = { key: mkey, hs: mixGrid(gphi, corners, this.mode, w), w };
       this.imgKey = null;
     }
-    const key = mkey + "|" + Math.round(this.L * 1000);
+    const dphi = this.tri.phi - gphi;
+    const key = mkey + "|" + Math.round(this.L * 1000) + "|" + Math.round(dphi * 10);
     if (this.imgKey === key) return;
     this.imgKey = key;
     const cv = /** @type {HTMLCanvasElement} */ (this.canvas);
@@ -398,18 +224,35 @@ export class Mixer {
       cv.width = w;
       cv.height = w;
     }
-    const ctx = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")),
-      im = ctx.createImageData(w, w);
-    paintPixels(im.data, this.mixCache.hs, w, this.L);
-    ctx.putImageData(im, 0, 0);
+    const c2 = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d"));
+    if (!this.im || this.im.width !== w) this.im = c2.createImageData(w, w);
+    paintPixels(this.im.data, this.mixCache.hs, w, this.L, dphi);
+    c2.putImageData(this.im, 0, 0);
+  }
+  /** Corner handles: one focusable element per corner while corners are unlocked; moved, not rebuilt. */
+  handles() {
+    const corners = this.cornersOf(),
+      V = corners && !this.lockCorners ? verts(corners) : [],
+      box = this._q(".mx-handles");
+    if (box.children.length !== V.length)
+      setHtml(
+        box,
+        html`${V.map(
+          (_, i) =>
+            html`<div class="mx-h" tabindex="0" role="slider" data-i="${i}" aria-label="${fmt(this.t("mixer_corner"), i + 1)}"></div>`
+        )}`
+      );
+    V.forEach(([x, y], i) => {
+      const h = /** @type {HTMLElement} */ (box.children[i]),
+        c = /** @type {Corner[]} */ (corners)[i];
+      h.style.left = 50 + 50 * x + "%";
+      h.style.top = 50 + 50 * y + "%";
+      h.setAttribute("aria-valuetext", fmt(this.t("mixer_cornerValue"), Math.round(c.a), Math.round(c.r * 100)));
+    });
   }
   update() {
-    /** @param {string} q */
     const sel = this.ctx.s.sel;
-    if (sel !== this.last) {
-      this.syncFrom(sel);
-      this.last = sel;
-    }
+    if (sel !== this.last) this.syncFrom(sel);
     const g = this.geom(),
       corners = this.cornersOf(),
       k = this.k(),
@@ -419,23 +262,16 @@ export class Mixer {
     const clip = V
       ? "polygon(" + V.map(([x, y]) => (50 + 50 * x).toFixed(2) + "% " + (50 + 50 * y).toFixed(2) + "%").join(", ") + ")"
       : "circle(50%)";
-    setHtml(
-      this._q(".mx-handles"),
-      V && !this.lockCorners
-        ? html`${V.map(([x, y]) => html`<div class="mx-h" style="${`left:${50 + 50 * x}%;top:${50 + 50 * y}%`}"></div>`)}`
-        : html``
-    );
+    this.handles();
     const lc = this._q('[data-lock="corners"]'),
       lp = this._q('[data-lock="position"]');
     setHtml(lc, ico(this.lockCorners ? "lock" : "unlock"));
     lc.setAttribute("aria-pressed", String(this.lockCorners));
-    lc.title = this.lockCorners ? "Corners locked" : "Lock corners (drag corner handles to reshape)";
+    lc.title = this.t(this.lockCorners ? "mixer_cornersLocked" : "mixer_lockCorners");
     lc.setAttribute("aria-label", lc.title);
     setHtml(lp, ico(this.lockPos ? "pin" : "pinOff"));
     lp.setAttribute("aria-pressed", String(this.lockPos));
-    lp.title = this.lockPos
-      ? "Position locked: colours from elsewhere show where they sit on the wheel"
-      : "Lock position (shape stops turning)";
+    lp.title = this.t(this.lockPos ? "mixer_positionLocked" : "mixer_lockPosition");
     lp.setAttribute("aria-label", lp.title);
     const shape = this._q(".mx-shape"),
       over = this._q(".mx-over");
@@ -448,11 +284,17 @@ export class Mixer {
     mk.style.left = 50 + 50 * this.tri.x + "%";
     mk.style.top = 50 + 50 * this.tri.y + "%";
     mk.classList.toggle("free", !!this.tri.free);
-    mk.title = this.tri.free ? "Selected color (set outside the mixer)" : "";
-    /** @type {HTMLElement} */ (this.field).setAttribute("aria-valuenow", String(Math.round(Math.hypot(this.tri.x, this.tri.y) * 100)));
-    /** @type {HTMLElement} */ (this.field).setAttribute(
+    mk.title = this.tri.free ? this.t("mixer_outside") : "";
+    const field = /** @type {HTMLElement} */ (this.field);
+    field.setAttribute("aria-valuenow", String(Math.round(Math.hypot(this.tri.x, this.tri.y) * 100)));
+    field.setAttribute(
       "aria-valuetext",
-      `Hue ${Math.round(this.tri.phi)}°, ${this.shape}, ${this.mode} mix`
+      fmt(
+        this.t("mixer_fieldValue"),
+        Math.round(this.tri.phi),
+        this.t(/** @type {keyof typeof MIXER_STRINGS} */ ("mixer_" + this.shape)),
+        this.t(this.mode === "paint" ? "mixer_paintWord" : "mixer_lightWord")
+      )
     );
     this._qa("[data-shape]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.shape === this.shape)));
     this._qa("[data-mix]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mix === this.mode)));
@@ -463,11 +305,18 @@ export class Mixer {
       knob = /** @type {HTMLElement} */ (linBox.querySelector(".knob"));
     bar.style.background =
       "linear-gradient(90deg, " + Array.from({ length: 11 }, (_, j) => relToHex(cur.h, cur.s, warpVal(j / 10, k))).join(", ") + ")";
-    const pos = warpPos(this.L, k);
+    const pos = warpPos(this.L, k),
+      pct = Math.round(this.L * 100) + "%";
     knob.style.left = pos * 100 + "%";
     if (!this.ctx.focused(lin)) lin.value = String(Math.round(pos * 1000));
-    /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (linBox.parentElement).querySelector(".mono")).textContent =
-      Math.round(this.L * 100) + "%";
+    lin.setAttribute("aria-valuetext", pct); // the slider's 0–1000 steps are not what the reader sees
+    this._q(".mx-lv").textContent = pct;
     this.image();
+  }
+  /** The panel is gone: drop the shared pigment cache (rebuilt on demand). */
+  destroy() {
+    clearPigmentCache();
+    this.im = null;
+    this.mixCache = null;
   }
 }

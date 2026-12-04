@@ -1,6 +1,6 @@
-// The Mixer's shape image: hue and relative saturation per pixel (cached by the caller while shape,
-// rotation and mode stay), then painted at the current lightness.
-import { oklabToRgb } from "../color.js";
+// The Mixer's shape image: hue and relative saturation per pixel (cached by the caller), then painted
+// at the current lightness. In light mode the mix is rotation-invariant, so the grid is computed at
+// rotation 0 and the rotation is added while painting (D014).
 import { cmFast } from "./gamut.js";
 import { mixHS } from "./pigments.js";
 
@@ -27,24 +27,34 @@ export function mixGrid(phi, corners, mode, w) {
   return hs;
 }
 
+const D2R = Math.PI / 180;
+/** @param {number} x linear-light channel → sRGB 0–255, clamped */
+const enc = (x) => (x <= 0 ? 0 : x >= 1 ? 255 : 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055));
+
 /**
- * Write RGBA pixels for a `mixGrid` result at OKLab lightness L; pixels outside the disc are left as they are.
+ * Write RGBA pixels for a `mixGrid` result at OKLab lightness L, hues turned by `dphi` degrees. Pixels
+ * outside the disc are left as they are. No allocation per pixel.
  * @param {Uint8ClampedArray} d image data, w×w×4
  * @param {Float32Array} hs
  * @param {number} w
  * @param {number} L
+ * @param {number} [dphi]
  */
-export function paintPixels(d, hs, w, L) {
+export function paintPixels(d, hs, w, L, dphi = 0) {
   for (let q = 0; q < w * w; q++) {
-    const h = hs[q * 2];
-    if (h < 0) continue;
-    const C = hs[q * 2 + 1] * cmFast(L, h),
-      r = (h * Math.PI) / 180,
-      rgb = oklabToRgb(L, C * Math.cos(r), C * Math.sin(r)),
+    const h0 = hs[q * 2];
+    if (h0 < 0) continue;
+    const h = h0 + dphi,
+      C = hs[q * 2 + 1] * cmFast(L, h),
+      a = C * Math.cos(h * D2R),
+      b = C * Math.sin(h * D2R);
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3,
+      m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3,
+      s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3,
       o = q * 4;
-    d[o] = rgb[0];
-    d[o + 1] = rgb[1];
-    d[o + 2] = rgb[2];
+    d[o] = enc(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s);
+    d[o + 1] = enc(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s);
+    d[o + 2] = enc(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s);
     d[o + 3] = 255;
   }
 }

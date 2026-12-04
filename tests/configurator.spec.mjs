@@ -3,6 +3,10 @@ import { test, expect } from "./helpers/test.mjs";
 
 const picker = (page) => page.locator("#host pica-pica-picker");
 
+// The page loads about 44 unbundled modules (about 1.8 s alone, 5–7 s with six Firefox workers) and some
+// tests load it twice; the default 20 s limit measured the machine's load, not the page.
+test.describe.configure({ timeout: 45000 });
+
 test("loads with the header picture, a live picker and generated code", async ({ page }) => {
   await page.goto("/demo/");
   await expect(picker(page)).toHaveCount(1);

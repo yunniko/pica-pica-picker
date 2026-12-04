@@ -25,7 +25,7 @@ export const registry = { mixer: null };
  * @property {import("../core/selection.js").ViewState} s
  * @property {{ mode: string, model: string | null } | null} built what the shadow DOM was last built for
  * @property {GridState | null} grid
- * @property {{ update(): void } | null} mixer the mounted Mixer, if its panel was built
+ * @property {{ update(): void, destroy?(): void } | null} mixer the mounted Mixer, if its panel was built
  * @property {{ sel: string, text: string } | null} hexError a rejected hex entry, shown until the selection moves
  * @property {number} ver bumped when every region's text changes (the strings)
  * @property {{ shape: string, corners: import("../mixer/geometry.js").Corner[] } | null} mixerCorners corners kept across Mixer re-mounts

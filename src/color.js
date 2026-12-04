@@ -336,6 +336,18 @@ function gamutT(a, b, L1, C1, L0, cusp) {
     )
   );
 }
+/**
+ * Largest OKLab chroma sRGB holds at lightness L and hue h (degrees), from the analytic gamut cusp.
+ * @param {number} L
+ * @param {number} h
+ */
+export function maxChroma(L, h) {
+  if (L <= 0.0001 || L >= 0.9999) return 0;
+  const r = (h * Math.PI) / 180,
+    a = Math.cos(r),
+    b = Math.sin(r);
+  return Math.max(0, gamutT(a, b, L, 1, L, findCusp(a, b)));
+}
 /** @param {number} L @param {number} a @param {number} b */
 function getCs(L, a, b) {
   const cusp = findCusp(a, b),

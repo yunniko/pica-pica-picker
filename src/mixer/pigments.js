@@ -36,8 +36,15 @@ function centerPigment() {
   }
   return CENTER;
 }
-/** @type {Record<string, SpectralColor>} */
-const CPIG = {};
+/**
+ * Pulled-in corner pigments, oldest dropped first. The cap holds every hue × distance a full hexagon
+ * reshape touches (6 corners × 41 distances = 246); unbounded it reached 15 MB (D014).
+ */
+export const CPIG_CAP = 256;
+/** @type {Map<string, SpectralColor>} */
+const CPIG = new Map();
+/** Drop the cached corner pigments (the base pigments are bounded at 360 and kept). */
+export const clearPigmentCache = () => CPIG.clear();
 // a corner pulled inward mixes its pigment toward the neutral
 /** @param {number} h @param {number} r */
 function cornerPigment(h, r) {
@@ -45,13 +52,18 @@ function cornerPigment(h, r) {
   // Mix at the quantised distance the cache is keyed on, so a state always gives the same colour.
   const rq = Math.round(r * 40) / 40;
   const key = (((Math.round(h) % 360) + 360) % 360) + "|" + Math.round(r * 40);
-  if (!CPIG[key]) {
-    const col = spectral.mix([pigment(h), rq], [centerPigment(), 1 - rq]);
+  let col = CPIG.get(key);
+  if (!col) {
+    col = spectral.mix([pigment(h), rq], [centerPigment(), 1 - rq]);
     col.tintingStrength = 1 / Math.sqrt(col.luminance);
-    CPIG[key] = col;
+    if (CPIG.size >= CPIG_CAP) CPIG.delete(/** @type {string} */ (CPIG.keys().next().value));
+    CPIG.set(key, col);
   }
-  return CPIG[key];
+  return col;
 }
+/** Number of cached corner pigments (for tests). */
+export const pigmentCacheSize = () => CPIG.size;
+
 /**
  * Hue and relative saturation of the colour at a point of the shape.
  * @param {{ phi: number, x: number, y: number }} tri rotation in degrees and the point on the unit disc
