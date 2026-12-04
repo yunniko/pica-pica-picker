@@ -2,6 +2,12 @@
 
 All notable changes to `pica-pica-picker`. Versions follow [semantic versioning](https://semver.org/); before 1.0, a minor version may change the API.
 
+## Unreleased
+
+### Fixed
+
+- At 300 px and narrower, the OK and Cancel buttons move to their own line, so the compare readouts are never cut off, whatever the font.
+
 ## 0.8.0 — 2026-12-04
 
 Rendering, accessibility and theming. No API is removed; behaviour that changed is listed under "Changed".
