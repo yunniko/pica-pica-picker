@@ -10,7 +10,7 @@ import { setItems } from "./grid.js";
 /** @typedef {import("../core/palette-model.js").NormPalette} NormPalette */
 /** @typedef {{ key: string, list: NormSwatch[], items: NormSwatch[], dim: Set<NormSwatch>, visible: number, m: ReturnType<typeof matchSwatches> }} Shown */
 
-/** Sorted swatches per context, reused while palette and sort are unchanged. @type {WeakMap<PickerContext, { pal: NormPalette, key: string, list: NormSwatch[] }>} */
+/** Sorted swatches per context, reused while palette and sort are unchanged. @type {WeakMap<PickerContext, { pal: NormPalette, key: string, cmp: unknown, list: NormSwatch[] }>} */
 const SORTED = new WeakMap();
 /** The last grid contents per context, reused while nothing that decides them changed. @type {WeakMap<PickerContext, Shown>} */
 const SHOWN = new WeakMap();
@@ -26,10 +26,10 @@ function sorted(ctx, pal) {
     grey = ctx.grey(),
     key = s.sortKey + "|" + s.sortDir + "|" + grey;
   const hit = SORTED.get(ctx);
-  if (hit && hit.pal === pal && hit.key === key) return hit.list;
   const custom = ctx.sorts().find((x) => x.id === s.sortKey && !x.builtin);
+  if (hit && hit.pal === pal && hit.key === key && hit.cmp === custom?.compare) return hit.list;
   const list = sortSwatches(pal.swatches, s.sortKey, s.sortDir, grey, custom);
-  SORTED.set(ctx, { pal, key, list });
+  SORTED.set(ctx, { pal, key, cmp: custom?.compare, list });
   return list;
 }
 

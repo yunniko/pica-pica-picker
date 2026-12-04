@@ -143,6 +143,8 @@ input[aria-invalid="true"]{border-color:var(--ppp-warn)}
   .hex{width:68px}
   .tablist{flex-wrap:wrap}
   .strip{flex-basis:100%}
+  .foot{gap:6px;--chip-w:32px}
+  .ok{padding:0 8px 0 4px}
 }
 @media (forced-colors:active){
   .cell,.sv,.bar,.isw,.chip,.svk,.knob,.mixer-host canvas{forced-color-adjust:none}

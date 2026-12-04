@@ -6,7 +6,7 @@ import { html, ico, setHtml, patchHtml } from "../view/html.js";
 import { CONTEXT } from "../view/context.js";
 import { hexToRel, relToHex, warpPos, warpVal } from "./gamut.js";
 import { SHAPES, regularCorners, verts, inPoly } from "./geometry.js";
-import { mixHS, clearPigmentCache } from "./pigments.js";
+import { mixHS } from "./pigments.js";
 import { mixGrid, paintPixels } from "./image.js";
 import { MIXER_STRINGS } from "./strings.js";
 import { adoptMixerSheet } from "./styles.js";
@@ -313,9 +313,8 @@ export class Mixer {
     this._q(".mx-lv").textContent = pct;
     this.image();
   }
-  /** The panel is gone: drop the shared pigment cache (rebuilt on demand). */
+  /** The panel is gone: drop its images. The pigment cache is shared by every picker and capped, so it stays. */
   destroy() {
-    clearPigmentCache();
     this.im = null;
     this.mixCache = null;
   }

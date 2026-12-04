@@ -16,6 +16,7 @@ const SEEN = new Set();
 export function warnOnce(key, msg) {
   const k = key + "\u0000" + msg;
   if (SEEN.has(k)) return;
+  if (SEEN.size >= 500) SEEN.clear(); // a host feeding a new bad value every frame must not grow this without end
   SEEN.add(k);
   warn(msg);
 }

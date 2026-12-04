@@ -107,7 +107,10 @@ export function syncShell(ctx) {
     el.hidden = p !== mode;
     if (hasTabs) {
       el.setAttribute("role", "tabpanel");
-      el.setAttribute("aria-labelledby", p === "sw" ? "t-p" + ctx.palettes().indexOf(ctx.activePalette()) : "t-" + p);
+      const by = p === "sw" ? "t-p" + ctx.palettes().indexOf(ctx.activePalette()) : "t-" + p;
+      // only a tab that exists names the panel (no Mixer registered, or a palette without a tab)
+      if (ctx.root.getElementById(by)) el.setAttribute("aria-labelledby", by);
+      else el.removeAttribute("aria-labelledby");
     } else {
       el.removeAttribute("role");
       el.removeAttribute("aria-labelledby");

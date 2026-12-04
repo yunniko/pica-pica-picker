@@ -27,8 +27,8 @@ Rendering, accessibility and theming. No API is removed; behaviour that changed 
 ### Fixed
 
 - Mixer: releasing the pointer right after a move no longer drops that last move, so the final shape, color and commit match where you let go.
-- Mixer: the gamut boundary is computed exactly; dark blues no longer show chroma sRGB cannot hold. Opening the Mixer no longer blocks for over 100 ms, turning the shape in light mode reuses the image, dragging paints at half resolution, and the paint-mixing cache is bounded and freed when the picker goes away.
-- Narrow widths: no control overflows at 240 px, or at 300 px with `touch`.
+- Mixer: the gamut boundary is computed exactly; dark blues no longer show chroma sRGB cannot hold. Opening the Mixer no longer blocks for over 100 ms, turning the shape in light mode reuses the image, dragging paints at half resolution, and the paint-mixing cache, shared by every picker on the page, is bounded.
+- Narrow widths: no control overflows at 240 px, or at 300 px with `touch`, and the compare readouts show in full.
 - Naming colors from palettes (`nameSource="palettes"`) and finding a swatch by hex no longer convert or scan every swatch on each move.
 
 ## 0.7.1 — 2026-12-04

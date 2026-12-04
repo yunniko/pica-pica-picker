@@ -81,6 +81,14 @@ test.describe("theme", () => {
         });
         expect(over).toEqual([]);
       }
+      // the footer readouts keep their whole text (they are clipped, not wrapped, when too long)
+      await shadow(page, "[data-act=tab-all]").click();
+      const clipped = await page
+        .locator(P)
+        .evaluate((el) =>
+          [...el.shadowRoot.querySelectorAll(".deltas span")].filter((s) => s.scrollWidth > s.clientWidth + 0.5).map((s) => s.textContent)
+        );
+      expect(clipped).toEqual([]);
     });
 });
 
@@ -211,6 +219,21 @@ test.describe("mixer (0.8.0)", () => {
     await expect(l).toHaveAttribute("aria-valuetext", /^\d+%$/);
     await expect(l).toHaveAttribute("aria-label", "Helligkeit");
     await expect(shadow(page, "[data-shape=triangle]")).toHaveAttribute("aria-label", "Dreieck");
+  });
+
+  test("Mixer options set while it is open take effect, and touch resizes it", async ({ page }) => {
+    await openMixer(page);
+    const before = await shadow(page, ".mx-field").evaluate((f) => f.getBoundingClientRect().width);
+    await page.locator(P).evaluate((el) => {
+      el.shape = "square";
+      el.mixMode = "paint";
+      el.lockCorners = true;
+    });
+    await expect(shadow(page, "[data-shape=square]")).toHaveAttribute("aria-pressed", "true");
+    await expect(shadow(page, "[data-mix=paint]")).toHaveAttribute("aria-pressed", "true");
+    await expect(shadow(page, '[data-lock="corners"]')).toHaveAttribute("aria-pressed", "true");
+    await page.locator(P).evaluate((el) => (el.touch = true));
+    await expect.poll(() => shadow(page, ".mx-field").evaluate((f) => f.getBoundingClientRect().width)).toBeGreaterThan(before);
   });
 
   test("shape buttons are one tab stop", async ({ page }) => {

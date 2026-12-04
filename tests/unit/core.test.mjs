@@ -263,3 +263,14 @@ test("swatch by hex: the first swatch with a repeated hex wins, through the per-
   assert.equal(swatchByHex([p], p, "#123456")?.id, "one");
   assert.equal(swatchByHex([p], p, "#123456"), swatchByHex([p], p, "#123456"));
 });
+test("a sort key with no compare function falls back to lightness (as in 0.7)", () => {
+  const sw = [
+    { L: 0.9, index: 0 },
+    { L: 0.1, index: 1 },
+    { L: 0.5, index: 2 },
+  ];
+  assert.deepEqual(
+    sortSwatches(sw, "mine", 1, 0.02, { id: "mine", label: "Mine" }).map((c) => c.index),
+    [1, 2, 0]
+  );
+});

@@ -158,7 +158,8 @@ export function allPanel(ctx) {
 export function mixerPanel(ctx) {
   const mixer = registry.mixer;
   return {
-    sig: mixer ? "m" : "-",
+    // the Mixer reads these when it is built: a change rebuilds it (its corners live on in ctx.mixerCorners)
+    sig: mixer ? ["shape", "mixMode", "lockCorners", "lockPosition", "touch"].map((k) => String(ctx.get(k))).join("|") : "-",
     markup: () =>
       mixer
         ? html`<div class="mixer-host sec"></div>

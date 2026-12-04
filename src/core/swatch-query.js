@@ -144,7 +144,13 @@ export function sortSwatches(swatches, key, dir, grey, custom) {
     // numeric keys are computed once per swatch, not once per comparison; ties keep palette order
     /** @type {(c: NormSwatch) => number} */
     const keyOf =
-      key === "hue" ? (c) => (c.C < grey ? 400 + c.L : c.h) : key === "sat" ? (c) => c.C : key === "light" ? (c) => c.L : () => 0;
+      key === "hue"
+        ? (c) => (c.C < grey ? 400 + c.L : c.h)
+        : key === "sat"
+          ? (c) => c.C
+          : key === "default"
+            ? () => 0 // reversed palette order
+            : (c) => c.L; // light, and the fallback for a custom key without compare
     const n = list.length,
       k = new Float64Array(n),
       at = new Float64Array(n),
