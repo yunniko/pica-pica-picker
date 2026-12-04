@@ -73,7 +73,7 @@ export interface PicaPicaPickerEventMap {
 export declare const DEFAULT_STRINGS: Record<string, string>;
 
 export declare class PicaPicaPicker extends HTMLElement {
-  /** Applied colour "#RRGGBB". Setting it resets the selection (as a free colour). Attribute: `current`. */
+  /** Applied colour "#RRGGBB". Setting it selects that colour (its swatch, if one matches; writing back the committed colour keeps its swatch). Attribute: `current`. */
   current: string;
   /** Applied swatch by id; the picker opens with it selected and scrolled into view. Attribute: `selected-id`. */
   selectedId: string | null;
@@ -195,30 +195,8 @@ declare global {
   }
 }
 
-export declare const BASIC: Palette;
-export declare const PICO8: Palette;
-export declare const GAMEBOY: Palette;
-export declare const DEFAULT_PALETTES: Palette[];
-
-export declare function normalizeHex(input: string): string | null;
-export declare function hexToRgb(hex: string): [number, number, number];
-export declare function rgbToHex(rgb: number[]): string;
-export declare function hexToHsv(hex: string): { h: number; s: number; v: number };
-export declare function hsvToHex(hsv: { h: number; s: number; v: number }): string;
-export declare function hexToOklab(hex: string): { L: number; a: number; b: number };
-export declare function hexToOklch(hex: string): { L: number; C: number; h: number };
-export declare function oklabDistance2(p: { L: number; a: number; b: number }, q: { L: number; a: number; b: number }): number;
-export declare function compareColors(
-  current: string,
-  next: string
-): { lightness: number; saturation: number | null; currentIsGrey: boolean; nextIsGrey: boolean };
-export declare function hexToLab(hex: string): [number, number, number];
-export declare function labToRgb(L: number, a: number, b: number): [number, number, number];
-export declare function isInGamut(rgb: number[]): boolean;
-export declare function hexToCmyk(hex: string): [number, number, number, number];
-export declare function cmykToRgb(c: number, m: number, y: number, k: number): [number, number, number];
-export declare function hexToOkhsl(hex: string, prevHue?: number): [number, number, number];
-export declare function okhslToRgb(h: number, s: number, l: number): [number, number, number];
+export * from "./palettes.js";
+export * from "./color.js";
 
 /** Color data given to `similarTest`. OKLCH L 0–1, C chroma, h degrees; okhsl values 0–1 (hue in turns). */
 export interface SimilarColor {

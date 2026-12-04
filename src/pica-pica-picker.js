@@ -149,14 +149,22 @@ function xkcdList() {
 const NORM = new WeakMap();
 // Connected pickers, so a late-loaded Mixer reaches pickers inside other shadow roots too.
 const LIVE = new Set();
+function warn(msg) {
+  if (typeof console !== "undefined") console.warn("<pica-pica-picker> " + msg);
+}
 function normPalette(p, pi) {
   if (NORM.has(p)) return NORM.get(p);
   const id = p.id != null ? String(p.id) : "palette-" + pi;
-  const src = p.swatches || p.colors || [];
+  let src = p.swatches || p.colors || [];
+  if (!Array.isArray(src)) {
+    warn(`palette "${id}": swatches must be an array; ignored`);
+    src = [];
+  }
   const swatches = [];
   src.forEach((c, index) => {
+    if (!c || typeof c !== "object") return warn(`palette "${id}": swatch ${index} is not an object; skipped`);
     const hex = normalizeHex(c.hex);
-    if (!hex) return;
+    if (!hex) return warn(`palette "${id}": swatch ${index} has no valid hex (${JSON.stringify(c.hex)}); skipped`);
     const o = hexToOklch(hex),
       hs = hexToOkhsl(hex);
     swatches.push({
@@ -352,11 +360,15 @@ export class PicaPicaPicker extends Base {
   set current(v) {
     const h = normalizeHex(v);
     if (!h) return;
-    this._current = h;
-    this._currentId = null;
-    this._currentPal = null;
-    this._resolvedSelId = this._get("selectedId"); // a free colour replaces the swatch; don't snap back to it
-    this._setSel(h, { id: null, paletteId: null }, false);
+    // Writing back the committed colour keeps its swatch; another colour takes the matching swatch, if any.
+    if (h !== this._current) {
+      const sw = this._swatchByHex(h);
+      this._current = h;
+      this._currentId = sw ? sw.id : null;
+      this._currentPal = sw ? sw.paletteId : null;
+    }
+    this._resolvedSelId = this._get("selectedId"); // the set colour replaces the swatch; don't snap back to it
+    this._setSel(h, { id: this._currentId, paletteId: this._currentPal }, false);
     this._update();
     this._scrollToSelected();
   }
@@ -379,11 +391,26 @@ export class PicaPicaPicker extends Base {
     return this._palettes || DEFAULT_PALETTES;
   }
   set palettes(v) {
-    this._palettes = Array.isArray(v) && v.length ? v : null;
+    const list = Array.isArray(v) ? v.filter((p) => p && typeof p === "object") : null;
+    if (v != null && !Array.isArray(v)) warn("palettes must be an array; using the built-in palettes");
+    else if (list && list.length !== v.length) warn("palettes: entries that are not objects were skipped");
+    this._palettes = list && list.length ? list : null;
     // Re-normalise even when the same (mutated) array or palette objects are passed again.
     this._normSrc = null;
-    (this._palettes || []).forEach((p) => p && typeof p === "object" && NORM.delete(p));
-    this._s.hover = null;
+    (this._palettes || []).forEach((p) => NORM.delete(p));
+    const s = this._s;
+    s.hover = null;
+    // Identities from the old palettes must not survive the swap: re-resolve them by hex.
+    if (s.selId != null && !this._swatchById(s.selId, s.selPal)) {
+      const o = this._idFor(s.sel);
+      s.selId = o.id ?? null;
+      s.selPal = o.paletteId ?? null;
+    }
+    if (this._currentId != null && !this._swatchById(this._currentId, this._currentPal)) {
+      const o = this._idFor(this._current);
+      this._currentId = o.id ?? null;
+      this._currentPal = o.paletteId ?? null;
+    }
     this._resolveSelectedId();
     this._render();
   }
@@ -480,8 +507,12 @@ export class PicaPicaPicker extends Base {
       this._initDone = true;
       const cur = normalizeHex(this.getAttribute("current"));
       if (cur) {
+        // a starting colour that is a swatch selects that swatch
+        const sw = this._swatchByHex(cur);
         this._current = cur;
-        this._setSel(cur, { id: null, paletteId: null }, false);
+        this._currentId = sw ? sw.id : null;
+        this._currentPal = sw ? sw.paletteId : null;
+        this._setSel(cur, { id: this._currentId, paletteId: this._currentPal }, false);
       }
       for (const [k, v] of this._preUpgrade) this[k] = v;
       this._preUpgrade = [];
@@ -532,7 +563,7 @@ export class PicaPicaPicker extends Base {
       case "bool":
         return raw !== "false";
       case "num": {
-        const n = Number(raw);
+        const n = raw.trim() === "" ? NaN : Number(raw);
         return isNaN(n) ? def : n;
       }
       case "list":
@@ -641,7 +672,16 @@ export class PicaPicaPicker extends Base {
     const src = this.palettes;
     if (this._normSrc !== src) {
       this._normSrc = src;
-      this._norm = src.map((p, i) => normPalette(p, i));
+      const seen = new Set();
+      this._norm = src.map((p, i) => {
+        const n = normPalette(p, i);
+        if (!seen.has(n.id)) return seen.add(n.id), n;
+        // Tabs and event paletteIds need unique ids: a repeat gets its position appended.
+        const id = n.id + "-" + i;
+        warn(`palettes: id "${n.id}" is used twice; the palette at index ${i} is "${id}"`);
+        seen.add(id);
+        return { ...n, id, swatches: n.swatches.map((c) => ({ ...c, paletteId: id })) };
+      });
     }
     return this._norm;
   }
@@ -731,6 +771,8 @@ export class PicaPicaPicker extends Base {
     if (!opts.hsv && s.hsv.s === 0) s.hsv.h = prevH; // greys keep the hue the user was on
     s.lab = opts.lab || hexToLab(hex);
     s.labRaw = opts.lab || null;
+    // Lab sliders show rounded values; returning to them must give back the colour they came from.
+    if (!opts.lab) s.labAnchor = { hex, id: s.selId, paletteId: s.selPal };
     s.cmyk = opts.cmyk || hexToCmyk(hex);
     s.okhsl = opts.okhsl || hexToOkhsl(hex, s.okhsl ? s.okhsl[0] : 0);
     if (!emit) return;
@@ -743,7 +785,10 @@ export class PicaPicaPicker extends Base {
     if (drag) {
       this._pendingCommit = true;
       this._emit("preview", detail);
-    } else this.commit();
+    } else {
+      this._emit("preview", detail); // every selection change previews, as documented
+      this.commit();
+    }
   }
   _select(hex, opts, drag = false) {
     this._setSel(hex, opts, "auto", drag);
@@ -956,8 +1001,7 @@ export class PicaPicaPicker extends Base {
         };
         this._select(hsvToHex(hsv), { hsv }, true);
       };
-      let raf = 0,
-        last = null;
+      let last = null;
       sv.addEventListener("pointerdown", (e) => {
         e.preventDefault();
         sv.focus();
@@ -972,14 +1016,14 @@ export class PicaPicaPicker extends Base {
       sv.addEventListener("pointermove", (e) => {
         if (!this._dragging) return;
         last = e;
-        if (!raf)
-          raf = requestAnimationFrame(() => {
-            raf = 0;
-            if (last) at(last);
-          });
+        // through the picker's frame queue, which disconnectedCallback clears
+        this._frame("sv", () => {
+          if (last && this._dragging) at(last);
+        });
       });
       const end = () => {
         if (!this._dragging) return;
+        this._flush(); // the last move counts before the release commits
         this._dragging = false;
         this._endDrag();
       };
@@ -1016,6 +1060,10 @@ export class PicaPicaPicker extends Base {
       hex.addEventListener("input", () => {
         const h = normalizeHex(hex.value);
         if (h && hex.value.replace("#", "").trim().length === 6) this._select(h, this._idFor(h));
+      });
+      hex.addEventListener("change", () => {
+        const h = normalizeHex(hex.value);
+        if (h && h !== this._s.sel) this._select(h, this._idFor(h));
       });
       hex.addEventListener("blur", () => this._update());
     }
@@ -1239,6 +1287,8 @@ export class PicaPicaPicker extends Base {
         toRgb: (v) => labToRgb(v[0], v[1], v[2]),
         samples: 9,
         apply: (v, d) => {
+          const a = s.labAnchor;
+          if (a && hexToLab(a.hex).every((x, i) => x === v[i])) return this._select(a.hex, { id: a.id, paletteId: a.paletteId }, d);
           const hx = rgbToHex(labToRgb(v[0], v[1], v[2]));
           this._select(hx, { ...this._idFor(hx), lab: v }, d);
         },
@@ -1359,7 +1409,8 @@ export class PicaPicaPicker extends Base {
     const sp = this._sliderSpec();
     if (!sp) return;
     const g = this._q(".gamut");
-    if (g) g.classList.toggle("invisible", !(this._model() === "lab" && !isInGamut(sp.toRgb(sp.vals))));
+    // Only Lab values the person set can leave sRGB; rounding a real colour's Lab must not raise the flag.
+    if (g) g.classList.toggle("invisible", !(this._model() === "lab" && s.labRaw && !isInGamut(sp.toRgb(s.labRaw))));
     sp.vals.forEach((val, i) => {
       const [lo, hi] = sp.ranges[i];
       const wrap = this.shadowRoot.querySelector(`.slider[data-i="${i}"]`);

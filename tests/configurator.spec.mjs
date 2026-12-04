@@ -62,3 +62,23 @@ test("phone width: no sideways page scroll", async ({ page }) => {
   await expect(picker(page)).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
+
+test("the Threads code defines what it uses, and attribute values are escaped", async ({ page }) => {
+  await page.goto("/demo/");
+  await page.locator("#f-paletteSet").selectOption("threads");
+  const code = await page.locator("#out").textContent();
+  expect(code).toContain("const threads = {");
+  expect(code.indexOf("const threads")).toBeLessThan(code.indexOf("picker.palettes = [threads]"));
+  expect(code).toContain('<script type="importmap">');
+  await page.locator("#f-heading").fill('Say "hi" & <go>');
+  await expect(page.locator("#out")).toContainText('heading="Say &quot;hi&quot; &amp; &lt;go>"');
+});
+
+test("a colour committed in the preview survives an option change", async ({ page }) => {
+  await page.goto("/demo/");
+  await page.locator("#f-confirm").uncheck();
+  await picker(page).locator(".cell").nth(3).click();
+  const chosen = await picker(page).evaluate((el) => el.current);
+  await page.locator("#f-touch").check();
+  expect(await picker(page).evaluate((el) => el.current)).toBe(chosen);
+});

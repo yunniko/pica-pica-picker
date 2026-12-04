@@ -1,6 +1,6 @@
 # Handover — pica-pica-picker
 
-Last revised: 2026-12-03 at 35c6ca2
+Last revised: 2026-12-04 at the 0.7.1 commit
 
 ## What it is
 
@@ -12,22 +12,23 @@ Last revised: 2026-12-03 at 35c6ca2
 - The element renders into a shadow root. Properties set before upgrade are captured in the constructor and applied on first connect; initialisation runs once, so moving the element keeps its state.
 - `src/mixer.js` registers itself on import via `registerMixer`; connected pickers are tracked in a live set and re-render. Paint mixing uses the vendored `src/vendor/spectral.js`.
 - `src/color.js` is pure functions (OKLab/OKLCH, Okhsl, CIELAB D65, CMYK, HSV), unit-tested without a browser. `src/xkcd.js` and `src/icons.js` are generated data tables.
-- Types are hand-written: `index.d.ts` (component, colour, palettes) and `mixer.d.ts`.
+- Types are hand-written, one file per published subpath: `index.d.ts` (component; re-exports the other two), `color.d.ts`, `palettes.d.ts` and `mixer.d.ts`, mapped in the `exports` field of `package.json`.
 - `demo/index.html` + `demo/configurator.js` + `demo/configurator.css`: a `GROUPS` schema of form fields; each change rebuilds the picker and the generated code; settings live in the URL hash as a diff from defaults. It imports `../src/`, so the published site runs main. `demo/examples.html` is the original demo. The header picture is `demo/img/magpie.jpg` (Gemini-generated, outside the MIT licence, `THIRD_PARTY_NOTICES.md`).
-- Tests: `tests/unit/` (node:test: colour math, SSR import), `tests/picker.spec.mjs` and `tests/configurator.spec.mjs` (Playwright, Chromium), served by `tests/server.mjs` on 127.0.0.1:4173 with `tests/fixture.html`.
+- Tests: `tests/unit/` (node:test: colour math, SSR import); `tests/types/` (compile-only: each subpath resolves to its declarations); `tests/picker.spec.mjs` and `tests/configurator.spec.mjs` (Playwright, Chromium), served by `tests/server.mjs` on 127.0.0.1:4173 with `tests/fixture.html`; `tests/snippets.spec.mjs` runs the README example and the configurator's generated code in `tests/blank.html`, with the CDN URLs served from the checkout.
 - Known weaknesses are listed in `docs/reviews/2026-12-03-code-review.md`.
 
 ## Rules in force
 
 - No runtime dependencies and no build step: the package's promise in README (D001).
 - `src/vendor/`, `src/xkcd.js` and `src/icons.js` are excluded from Prettier: vendored or generated data kept byte-for-byte (`.prettierignore`).
-- An API change updates `index.d.ts` / `mixer.d.ts` and passes `tsc --noEmit --strict` on them; no test enforces this.
+- An API change updates the matching `.d.ts` file. `npm run test:types` checks that the subpaths resolve, but not that the declarations match the code.
+- The CDN version in the README and in `demo/configurator.js` equals `package.json`'s version (enforced by `tests/snippets.spec.mjs`), so a release bumps all three.
 - `GOALS.md` and `docs/goals-archive.md` stay out of the public repo (`.gitignore`): they hold the Owner's working notes.
 - An npm release uploaded with a token is staged until the Owner approves it on npmjs.com with their own two-factor check (D007).
 
 ## Operations
 
-- Test: `npm test` (unit then e2e); `npm run format:check`. CI runs both: `.github/workflows/ci.yml`.
+- Test: `npm test` (unit, types, then e2e); `npm run format:check`. CI runs all of them: `.github/workflows/ci.yml`. Release notes go in `CHANGELOG.md`.
 - Run locally: `npm run serve`, then http://localhost:4173/demo/.
 - Configurator deploy: every push to main, `.github/workflows/pages.yml` (D004).
 - Release: bump `package.json` version, tag `vX.Y.Z`, push, `npm publish --access public` with the Owner's token, then the Owner approves the staged release.

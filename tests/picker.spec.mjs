@@ -640,3 +640,141 @@ test.describe("open-source review fixes (2026-12-03)", () => {
     expect(r.chroma).toBeGreaterThan(60);
   });
 });
+
+test.describe("full-evaluation fixes (2026-12-04)", () => {
+  test("writing back the committed colour keeps the swatch that was picked", async ({ page }) => {
+    await mount(page, { confirm: "false" }, { palettes: "dup" });
+    await shadow(page, '.cell[aria-label^="02"]').click(); // Red B, same hex as Red A
+    const r = await page.evaluate(() => {
+      const el = document.getElementById("p");
+      el.current = el.current; // a framework echoing the value back
+      return el.selected;
+    });
+    expect(r).toEqual({ hex: "#FF0000", id: "b", paletteId: "dup" });
+  });
+
+  test("setting current to a swatch colour selects that swatch, as the attribute does at start", async ({ page }) => {
+    await mount(page, { current: "#0000FF", confirm: "false" }, { palettes: "dup" });
+    const r = await page.evaluate(() => {
+      const el = document.getElementById("p");
+      const atStart = el.selected;
+      el.current = "#808080";
+      return { atStart, set: el.selected };
+    });
+    expect(r.atStart).toEqual({ hex: "#0000FF", id: "c", paletteId: "dup" });
+    expect(r.set).toEqual({ hex: "#808080", id: "d", paletteId: "dup" });
+  });
+
+  test("an empty numeric attribute falls back to the default", async ({ page }) => {
+    await mount(page, { "grey-chroma": "", "default-tolerance": " " });
+    const r = await page.evaluate(() => {
+      const el = document.getElementById("p");
+      return { grey: el._get("greyChroma"), tol: el.tolerance };
+    });
+    expect(r).toEqual({ grey: 0.03, tol: 15 });
+  });
+
+  test("with confirm off, a swatch pick previews before it commits", async ({ page }) => {
+    await mount(page, { confirm: "false" }, { palettes: "dup" });
+    await shadow(page, '.cell[aria-label^="10"]').click();
+    const ev = (await events(page)).filter((e) => e.type === "preview" || e.type === "commit");
+    expect(ev.map((e) => e.type)).toEqual(["preview", "commit"]);
+    expect(ev[0].detail).toEqual(ev[1].detail);
+  });
+
+  test("a field drag frame queued before removal does nothing after it", async ({ page }) => {
+    await mount(page, { confirm: "false" });
+    await shadow(page, "[data-act=tab-all]").click();
+    const box = await shadow(page, ".sv").boundingBox();
+    await page.mouse.move(box.x + 10, box.y + 10);
+    await page.mouse.down();
+    const r = await page.evaluate(async () => {
+      const el = document.getElementById("p");
+      const sv = el.shadowRoot.querySelector(".sv");
+      const r = sv.getBoundingClientRect();
+      sv.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: r.x + 60, clientY: r.y + 40, pointerId: 1 }));
+      el.remove(); // the frame is still queued
+      const n = window.events.length;
+      await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)));
+      return window.events.length - n;
+    });
+    await page.mouse.up();
+    expect(r).toBe(0);
+  });
+
+  test("a three-digit hex is accepted on Enter", async ({ page }) => {
+    await mount(page, { confirm: "false" });
+    await shadow(page, "[data-act=tab-all]").click();
+    const hex = shadow(page, ".hex");
+    await hex.fill("#abc");
+    await hex.press("Enter");
+    expect(await page.evaluate(() => document.getElementById("p").current)).toBe("#AABBCC");
+  });
+
+  test("a real colour never shows the Lab out-of-gamut flag, and a Lab nudge and back returns it", async ({ page }) => {
+    // #000011's rounded Lab converts back slightly outside sRGB
+    await mount(page, { current: "#000011", "default-model": "lab" });
+    await shadow(page, "[data-act=tab-all]").click();
+    await expect(shadow(page, ".gamut")).toHaveClass(/invisible/);
+    const L = shadow(page, '.sr[data-i="0"]');
+    await L.focus();
+    await L.press("ArrowRight");
+    await L.press("ArrowLeft");
+    await page.evaluate(() => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))));
+    expect(await page.evaluate(() => document.getElementById("p").selected.hex)).toBe("#000011");
+    await expect(shadow(page, ".gamut")).toHaveClass(/invisible/);
+  });
+
+  test("a Lab nudge and back keeps the swatch identity", async ({ page }) => {
+    await mount(page, { "default-model": "lab" }, { palettes: "dup" });
+    await shadow(page, '.cell[aria-label^="02"]').click();
+    await shadow(page, "[data-act=tab-all]").click();
+    const L = shadow(page, '.sr[data-i="0"]');
+    await L.focus();
+    await L.press("ArrowRight");
+    await L.press("ArrowLeft");
+    await page.evaluate(() => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))));
+    expect(await page.evaluate(() => document.getElementById("p").selected)).toEqual({ hex: "#FF0000", id: "b", paletteId: "dup" });
+  });
+
+  test("malformed palettes are skipped with a warning instead of breaking the picker", async ({ page }) => {
+    const warnings = [];
+    page.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
+    await mount(page, {});
+    const r = await page.evaluate(() => {
+      const el = document.getElementById("p");
+      el.palettes = [
+        null,
+        { id: "x", name: "X", swatches: [null, { hex: "zz" }, { name: "ok", hex: "#123456" }] },
+        { id: "y", name: "Y", swatches: "nope" },
+      ];
+      return { cells: el.shadowRoot.querySelectorAll(".cell").length, tabs: el.palettes.length };
+    });
+    expect(r).toEqual({ cells: 1, tabs: 2 });
+    expect(warnings.length).toBeGreaterThanOrEqual(4);
+    expect(warnings.every((w) => w.startsWith("<pica-pica-picker>"))).toBe(true);
+  });
+
+  test("two palettes with the same id get separate tabs and paletteIds", async ({ page }) => {
+    await mount(page, { confirm: "false" });
+    const r = await page.evaluate(() => {
+      const el = document.getElementById("p");
+      const mk = (hex) => ({ id: "same", name: "Same", swatches: [{ id: "s", name: "S", hex }] });
+      el.palettes = [mk("#111111"), mk("#222222")];
+      return { ids: el._allPalettes().map((p) => p.id), sw: el._allPalettes()[1].swatches[0].paletteId };
+    });
+    expect(r.ids).toEqual(["same", "same-1"]);
+    expect(r.sw).toBe("same-1");
+  });
+
+  test("swapping palettes drops a selected swatch id that no longer exists", async ({ page }) => {
+    await mount(page, { confirm: "false" }, { palettes: "dup" });
+    await shadow(page, '.cell[aria-label^="10"]').click();
+    const r = await page.evaluate(() => {
+      const el = document.getElementById("p");
+      el.palettes = [{ id: "z", name: "Z", swatches: [{ id: "blue2", name: "Blue", hex: "#0000FF" }] }];
+      return { sel: el.selected, cur: el.current };
+    });
+    expect(r.sel).toEqual({ hex: "#0000FF", id: "blue2", paletteId: "z" });
+  });
+});

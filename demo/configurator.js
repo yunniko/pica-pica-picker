@@ -3,6 +3,8 @@
 import { BASIC, PICO8, GAMEBOY, DEFAULT_STRINGS } from "../src/index.js";
 
 const TAG = "pica-pica-picker";
+// The release the generated code loads from the CDN; keep in step with package.json.
+const CDN = "https://cdn.jsdelivr.net/npm/pica-pica-picker@0.7.1/src/";
 
 /* ---------- demo palettes ---------- */
 
@@ -483,19 +485,28 @@ function showCurrent(hex) {
   curHex.textContent = hex;
 }
 
+// A color committed in the preview survives option changes until "Current color" itself changes.
+let committed = null,
+  committedFor = null;
+
 function buildPicker() {
   const el = document.createElement(TAG);
   for (const f of FIELDS) {
     const a = attrValue(f, state[f.key]);
     if (a !== null) el.setAttribute(f.attr, a);
   }
+  if (committed && committedFor === state.current) el.setAttribute("current", committed);
   const pals = currentPalettes();
   if (pals) el.palettes = pals;
   if (state.marks) Object.assign(el, exampleMarks());
   el.style.width = state.width + "px";
   for (const [k, v] of Object.entries(cssVars())) el.style.setProperty(k, v);
   for (const t of EVENTS) el.addEventListener(t, (e) => say(t, e.detail));
-  el.addEventListener("commit", (e) => showCurrent(e.detail.hex));
+  el.addEventListener("commit", (e) => {
+    committed = e.detail.hex;
+    committedFor = state.current;
+    showCurrent(e.detail.hex);
+  });
   el.addEventListener("eyedropper", async () => {
     if (!("EyeDropper" in window))
       return say("note", { eyedropper: "this browser has no EyeDropper API; read a color from your own canvas" });
@@ -512,24 +523,51 @@ function buildPicker() {
 
 /* ---------- generated code ---------- */
 
+function escAttr(v) {
+  return String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
 function codeFor() {
   const attrs = [];
   for (const f of FIELDS) {
     const a = attrValue(f, state[f.key]);
     if (a === null) continue;
-    attrs.push(a === "" ? f.attr : `${f.attr}="${a}"`);
+    attrs.push(a === "" ? f.attr : `${f.attr}="${escAttr(a)}"`);
   }
   const vars = cssVars();
   const style = [`width: ${state.width}px`, ...Object.entries(vars).map(([k, v]) => `${k}: ${v}`)];
   const open = `<${TAG} id="picker"${attrs.length ? "\n  " + attrs.join("\n  ") + "\n" : ""}></${TAG}>`;
 
   const js = [];
+  // Runs as pasted in a plain page: the import map resolves the package names from the CDN.
+  // With a bundler, drop the import map; the imports stay the same.
+  const map = { "pica-pica-picker": CDN + "index.js" };
+  if (state.mixer) map["pica-pica-picker/mixer"] = CDN + "mixer.js";
+  const importMap = [
+    '<script type="importmap">',
+    "  " + JSON.stringify({ imports: map }, null, 2).replace(/\n/g, "\n  "),
+    "</script>",
+  ].join("\n");
   js.push(`import ${state.paletteSet === "pico8" ? "{ PICO8 } from " : ""}"pica-pica-picker";`);
   if (state.mixer) js.push(`import "pica-pica-picker/mixer";`);
   js.push("");
   js.push(`const picker = document.getElementById("picker");`);
-  if (state.paletteSet === "threads") js.push(`picker.palettes = [threads]; // { id, name, swatches: [{ id, code, name, hex }] }`);
-  else if (state.paletteSet === "pico8") js.push(`picker.palettes = [PICO8];`);
+  if (state.paletteSet === "threads") {
+    const sample = THREADS.swatches.slice(0, 3).map((c) => "    " + JSON.stringify(c) + ",");
+    js.push(
+      [
+        "const threads = {",
+        '  id: "threads",',
+        '  name: "Threads",',
+        "  swatches: [",
+        ...sample,
+        "    // … your other swatches: { id, code, name, hex }",
+        "  ],",
+        "};",
+      ].join("\n")
+    );
+    js.push(`picker.palettes = [threads];`);
+  } else if (state.paletteSet === "pico8") js.push(`picker.palettes = [PICO8];`);
   else if (state.paletteSet === "custom" && customPalettes())
     js.push(`picker.palettes = ${JSON.stringify(customPalettes(), null, 2).replace(/\n/g, "\n")};`);
   if (state.marks) {
@@ -550,6 +588,7 @@ function codeFor() {
     "",
     open,
     "",
+    importMap,
     `<script type="module">`,
     ...js.map((l) => (l ? "  " + l.replace(/\n/g, "\n  ") : "")),
     `</script>`,

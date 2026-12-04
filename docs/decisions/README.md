@@ -7,3 +7,4 @@
 - D005 — Distributed from GitHub tags, not the npm registry — superseded by D007
 - D006 — The `cancel` event keeps its name; the dialog collision is documented — active
 - D007 — Published on the npm registry — active
+- D011 — Version path: 0.7.1, 0.8.0, 0.9.0, then 1.0.0 — active

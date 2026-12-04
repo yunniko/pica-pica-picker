@@ -14,35 +14,43 @@ A compact color picker web component, `<pica-pica-picker>`, for pixel-art tools.
 
 ## Install
 
+**In a plain HTML page, no bundler:** load it from a CDN. This page runs as it is:
+
+```html
+<pica-pica-picker id="picker" current="#E34234" style="width:300px"></pica-pica-picker>
+<output id="out"></output>
+<script type="module">
+  import "https://cdn.jsdelivr.net/npm/pica-pica-picker@0.7.1/src/index.js"; // registers <pica-pica-picker>
+  const picker = document.getElementById("picker");
+  const out = document.getElementById("out");
+  picker.addEventListener("preview", (e) => (out.textContent = "trying " + e.detail.hex)); // while choosing
+  picker.addEventListener("commit", (e) => (out.textContent = "chose " + e.detail.hex)); // { hex, id, paletteId }
+  picker.addEventListener("cancel", () => (out.textContent = "kept " + picker.current));
+</script>
+```
+
+The optional Mixer is `https://cdn.jsdelivr.net/npm/pica-pica-picker@0.7.1/src/mixer.js`.
+
+**With npm and a bundler** (Vite, webpack, esbuild…):
+
 ```sh
 npm install pica-pica-picker
 ```
 
-Or load it without a build step from a CDN:
-
-```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/pica-pica-picker@0.7.0/src/index.js"></script>
-```
-
-Or copy `src/` into your project. TypeScript declarations ship in `index.d.ts` and `mixer.d.ts`.
-
 ```js
 import "pica-pica-picker"; // registers <pica-pica-picker>
-import "pica-pica-picker/mixer"; // optional: adds the Mixer tab (~25 KB incl. paint mixing)
+import "pica-pica-picker/mixer"; // optional: adds the Mixer tab (about 16 KB gzipped, with paint mixing)
 ```
 
-## Basic use
+**With npm but no bundler:** browsers cannot resolve the bare name `pica-pica-picker` on their own. Add an import map before your module script:
 
 ```html
-<pica-pica-picker id="picker" current="#E34234" style="width:300px"></pica-pica-picker>
-<script type="module">
-  import "pica-pica-picker";
-  const picker = document.getElementById("picker");
-  picker.addEventListener("preview", (e) => brush.preview(e.detail.hex)); // while choosing
-  picker.addEventListener("commit", (e) => brush.set(e.detail)); // { hex, id, paletteId }
-  picker.addEventListener("cancel", () => brush.preview(brush.color));
+<script type="importmap">
+  { "imports": { "pica-pica-picker": "/node_modules/pica-pica-picker/src/index.js" } }
 </script>
 ```
+
+Or copy `src/` into your project. TypeScript declarations ship with the package.
 
 ## Palettes and swatches
 
@@ -74,7 +82,7 @@ Every option can be set as an attribute (kebab-case) or a property (camelCase). 
 
 | Option                              | Default                      | Meaning                                                                                                                                                                                                                                                                                                                                                                                           |
 | ----------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `current`                           | `#E34234`                    | Applied color. Setting it resets the selection (as a free color).                                                                                                                                                                                                                                                                                                                                 |
+| `current`                           | `#E34234`                    | Applied color. Setting it resets the selection to that color; a color that is a swatch selects that swatch, and writing back the committed color keeps the swatch that was picked.                                                                                                                                                                                                                |
 | `selectedId`                        | —                            | Applied swatch by id.                                                                                                                                                                                                                                                                                                                                                                             |
 | `palettes` _(property)_             | Basic, PICO-8, Game Boy      | `[{ id, name, swatches: [{ id?, name, hex, code? }] }]`                                                                                                                                                                                                                                                                                                                                           |
 | `inUse`, `chosen` _(properties)_    | `[]`                         | Swatch ids.                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -128,7 +136,7 @@ All events are `CustomEvent`s that bubble and are `composed`.
 | `similarchange`            | `{ similar, tolerance }`                     | A Similar button was toggled, Clear turned them off, or the tolerance slider was released. `similar` is in `defaultSimilar` form, e.g. `['hue', 'light']`.                                                                                                                                                            |
 | `lockchange`               | `{ lockCorners, lockPosition }`              | Mixer lock buttons                                                                                                                                                                                                                                                                                                    |
 
-**`cancel` inside a `<dialog>`:** the event bubbles and is composed, and `<dialog>` also listens for an event named `cancel`. Call `e.stopPropagation()` in your listener if the picker sits in a dialog that should stay open.
+**Inside a `<dialog>`:** the picker's `cancel` event bubbles and is composed, so a listener for the dialog's own `cancel` event also receives it (with `event.target` set to the picker); check `e.target === dialog` there. While `confirm` is on, or the search field has text, Escape inside the picker is handled by the picker and does not close the dialog; close it from your `cancel` listener if you want that.
 
 `id` and `paletteId` are `null` for a color picked freely (field, sliders, hex). A typed or slid color that exactly matches a swatch keeps that swatch's id.
 

@@ -1,6 +1,6 @@
 {
   "name": "pica-pica-picker",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Compact color picker web component for pixel-art and craft tools: swatch palettes with ids and codes, OKLCH comparison, Lab/RGB/CMYK/OKHSL sliders, XKCD color names, keyboard support, optional paint/light Mixer. No dependencies, no build step.",
   "type": "module",
   "main": "./src/index.js",
@@ -16,11 +16,11 @@
       "default": "./src/mixer.js"
     },
     "./color": {
-      "types": "./index.d.ts",
+      "types": "./color.d.ts",
       "default": "./src/color.js"
     },
     "./palettes": {
-      "types": "./index.d.ts",
+      "types": "./palettes.d.ts",
       "default": "./src/palettes.js"
     },
     "./package.json": "./package.json"
@@ -29,6 +29,9 @@
     "src",
     "index.d.ts",
     "mixer.d.ts",
+    "color.d.ts",
+    "palettes.d.ts",
+    "CHANGELOG.md",
     "README.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md"
@@ -39,8 +42,9 @@
     "./src/mixer.js"
   ],
   "scripts": {
-    "test": "npm run test:unit && npm run test:e2e",
+    "test": "npm run test:unit && npm run test:types && npm run test:e2e",
     "test:unit": "node --test tests/unit/color.test.mjs tests/unit/ssr.test.mjs",
+    "test:types": "tsc -p tests/types",
     "test:e2e": "playwright test",
     "serve": "node tests/server.mjs",
     "format": "prettier --write .",
@@ -48,7 +52,8 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.48.0",
-    "prettier": "3.3.3"
+    "prettier": "3.3.3",
+    "typescript": "5.6.3"
   },
   "keywords": [
     "color",

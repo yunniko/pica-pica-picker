@@ -403,7 +403,6 @@ class Mixer {
   wire() {
     const f = this.field;
     let drag = null,
-      raf = 0,
       last = null;
     const local = (e) => {
       const r = f.getBoundingClientRect(),
@@ -477,21 +476,16 @@ class Mixer {
     f.addEventListener("pointermove", (e) => {
       if (!drag || e.pointerId !== pid) return;
       last = e;
-      if (!raf)
-        raf = requestAnimationFrame(() => {
-          raf = 0;
-          if (last && drag) apply(last);
-        });
+      // through the picker's frame queue, which its disconnectedCallback clears
+      this.p._frame("mixerField", () => {
+        if (last && drag) apply(last);
+      });
     });
     const end = (e) => {
       if (!drag || (e && e.pointerId !== pid)) return;
       drag = null;
       pid = null;
       last = null;
-      if (raf) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-      }
       this.p._endDrag();
     };
     f.addEventListener("pointerup", end);
