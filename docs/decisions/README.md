@@ -18,3 +18,4 @@
 - D016 — Roving keyboard groups, Escape not swallowed, one warning per host mistake — active
 - D017 — Typed string keys, generated element manifest, types-only React subpath — active
 - D018 — Testing: unit per pure module, seeded fuzz, three browser engines — active
+- D020 — The Mixer reaches the picker only through PickerHost, versioned by MIXER_PROTOCOL — active

@@ -21,8 +21,9 @@ const DEFAULTS = /** @type {const} */ ({
 });
 
 /**
- * Put a value into a setting's state; `v` is an assigned value or its default-* option's.
- * @type {Record<Setting, (this: Picker, v: unknown) => void>}
+ * Put a value into a setting's state; `v` is an assigned value or its default-* option's. Returns false
+ * when the value was refused, so it does not count as the host's choice.
+ * @type {Record<Setting, (this: Picker, v: unknown) => boolean | void>}
  */
 const APPLY = {
   palette(v) {
@@ -43,7 +44,8 @@ const APPLY = {
     this._s.tol = toleranceOf(v, this._s.tol);
   },
   model(v) {
-    if (MODELS.includes(/** @type {string} */ (v))) this._s.model = /** @type {string} */ (v);
+    if (!MODELS.includes(/** @type {string} */ (v))) return false;
+    this._s.model = /** @type {string} */ (v);
   },
 };
 
@@ -53,9 +55,12 @@ const APPLY = {
  * @this {Picker}
  * @param {Setting} setting
  * @param {boolean} [force]
+ * @returns {boolean} whether it moved
  */
 export function applyDefault(setting, force = false) {
-  if (force || !this._touched.has(setting)) APPLY[setting].call(this, this._opts.get(DEFAULTS[setting]));
+  if (!force && this._touched.has(setting)) return false;
+  APPLY[setting].call(this, this._opts.get(DEFAULTS[setting]));
+  return true;
 }
 
 /**
@@ -73,9 +78,12 @@ export const settingOfDefault = (option) =>
  * @param {unknown} v
  */
 function assign(setting, v) {
-  if (v == null) this._touched.delete(setting);
-  else this._touched.add(setting);
-  APPLY[setting].call(this, v ?? this._opts.get(DEFAULTS[setting]));
+  if (v != null) {
+    if (APPLY[setting].call(this, v) !== false) this._touched.add(setting);
+    return;
+  }
+  this._touched.delete(setting);
+  APPLY[setting].call(this, this._opts.get(DEFAULTS[setting]));
 }
 
 /** @type {Record<Setting, { get(this: Picker): unknown, set(this: Picker, v: unknown): void }>} */

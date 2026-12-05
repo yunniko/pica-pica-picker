@@ -53,16 +53,18 @@ export class Marks {
   }
 
   /**
-   * Turn one swatch's mark on or off. Off also removes a bare-id entry that marked it.
+   * Turn one swatch's mark on or off. When a bare id marked it, off turns that id into one entry for each
+   * other palette in `sharing`, so only this swatch loses its mark.
    * @param {MarkedSwatch} sw
+   * @param {string[]} [sharing] the ids of the palettes that have a swatch with this id
    * @returns {boolean} whether it is now marked
    */
-  toggle(sw) {
+  toggle(sw, sharing = []) {
     if (!this.has(sw)) {
       this.#add({ id: sw.id, paletteId: sw.paletteId });
       return true;
     }
-    this.#entries.delete(idKey(sw.id));
+    if (this.#entries.delete(idKey(sw.id))) for (const p of sharing) if (p !== sw.paletteId) this.#add({ id: sw.id, paletteId: p });
     if (this.#entries.delete(pairKey(sw.paletteId, sw.id))) this.#pairs--;
     return false;
   }

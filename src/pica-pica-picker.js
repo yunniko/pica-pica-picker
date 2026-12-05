@@ -105,6 +105,7 @@ export class PicaPicaPicker extends Base {
       return;
     }
     if (this._idInBatch) return; // a selectedId assigned in the same batch wins
+    this._pendingId = null; // a later current replaces an id still waiting for its palette
     const who = this._identityFor(h);
     const s = this._s;
     if (h === this._current && h === s.sel && who.id === this._currentId && s.selId === who.id && s.selPal === who.paletteId) return;
@@ -299,7 +300,11 @@ export class PicaPicaPicker extends Base {
     if (name === "theme") return;
     if (name === "nameSource" || name === "showName") loadNames(this[CONTEXT]);
     const setting = settingOfDefault(name);
-    if (setting) applyDefault.call(this, setting);
+    // a new defaultPalette is shown, as an assigned palette is (0.8 did the same)
+    if (setting && applyDefault.call(this, setting) && setting === "palette") {
+      this._s.mode = "sw";
+      this._updates.schedule("scroll");
+    }
     if (name === "sortOptions" && !this._sortOffered()) applyDefault.call(this, "sort", true);
     this._updates.schedule("render");
   }
@@ -375,7 +380,9 @@ export class PicaPicaPicker extends Base {
     const sw = id == null ? null : this._swatchById(id);
     if (!sw) return;
     this._pendingId = null;
+    // the flag lasts until the batch's flush, so a flush is always scheduled
     this._idInBatch = true;
+    this._updates.schedule("update");
     const s = this._s;
     if (sw.id === this._currentId && sw.paletteId === this._currentPal && s.selId === sw.id && s.selPal === sw.paletteId) return;
     this._pendingCommit = false;
@@ -420,7 +427,12 @@ export class PicaPicaPicker extends Base {
   /** @param {NormSwatch | null | undefined} sw */
   _toggleUse(sw) {
     if (!sw || this._opts.get("inUseMode") !== "edit") return;
-    const on = this._inUse.toggle(sw);
+    const on = this._inUse.toggle(
+      sw,
+      this._allPalettes()
+        .filter((p) => p.swatches.some((x) => x.id === sw.id))
+        .map((p) => p.id)
+    );
     this._update();
     this._emit("inusechange", { id: sw.id, paletteId: sw.paletteId, hex: sw.hex, inUse: on, all: this._inUse.list() });
   }

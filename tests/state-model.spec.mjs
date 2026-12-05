@@ -1,7 +1,7 @@
 // 0.9.0 state model (D010) and the non-bubbling cancel (D016): one live value per option, current values that
 // behave like `<input>.value`, swatch identity keyed by (paletteId, id), and batched DOM updates.
 import { test, expect } from "./helpers/test.mjs";
-import { openFixture, mount, shadow, run } from "./helpers/picker.mjs";
+import { openFixture, mount, shadow, run, collectWarnings } from "./helpers/picker.mjs";
 
 test.beforeEach(async ({ page }) => openFixture(page));
 
@@ -104,6 +104,51 @@ test.describe("current values", () => {
     expect(r).toEqual(["c", "#0000FF"]);
   });
 
+  test("reassigning the applied selectedId does not block a later current", async ({ page }) => {
+    await mount(page, {}, { palettes: "dup", selectedId: "a" });
+    const r = await run(page, async (el) => {
+      await el.updateComplete;
+      el.selectedId = "a";
+      await el.updateComplete;
+      el.current = "#0000FF";
+      return el.current;
+    });
+    expect(r).toBe("#0000FF");
+  });
+
+  test("a current assigned after a waiting selectedId wins when the palette arrives", async ({ page }) => {
+    await mount(page);
+    const r = await run(page, async (el) => {
+      el.selectedId = "c";
+      await el.updateComplete;
+      el.current = "#123456";
+      el.palettes = [window.palettes.dup];
+      return el.current;
+    });
+    expect(r).toBe("#123456");
+  });
+
+  test("an invalid model is not a host choice: defaultModel still moves it", async ({ page }) => {
+    await mount(page);
+    const r = await run(page, (el) => {
+      el.model = "hsv";
+      el.defaultModel = "okhsl";
+      return el.model;
+    });
+    expect(r).toBe("okhsl");
+  });
+
+  test("a new defaultPalette shows its swatches, as palette does", async ({ page }) => {
+    await mount(page, {}, { palettes: "dup,BASIC" });
+    await shadow(page, '[data-act="tab-all"]').click();
+    const r = await run(page, async (el) => {
+      el.defaultPalette = "basic";
+      await el.updateComplete;
+      return el.shadowRoot.querySelector('[role="tab"][aria-selected="true"]')?.dataset.act;
+    });
+    expect(r).toBe("tab-pal");
+  });
+
   test("palette shows a tab without locking it", async ({ page }) => {
     await mount(page, {}, { palettes: "dup,BASIC", palette: "dup" });
     await shadow(page, '[data-act="tab-pal"][data-id="basic"]').click();
@@ -155,6 +200,15 @@ test.describe("palettes and marks", () => {
     );
     expect(r).toEqual([0, 1]);
   });
+});
+
+test("a Mixer of another protocol is refused with a warning", async ({ page }) => {
+  const warnings = collectWarnings(page);
+  await mount(page);
+  await page.evaluate(async () =>
+    (await import(/* not a module of the suite */ "/src/view/" + "context.js")).registerMixer({ protocol: 999 })
+  );
+  expect(warnings.join("\n")).toMatch(/protocol/);
 });
 
 test("cancel does not bubble out of the picker", async ({ page }) => {

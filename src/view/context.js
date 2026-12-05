@@ -1,6 +1,7 @@
 // The boundary between the element and the modules that draw it. The element builds one context
 // and stores it under a module-private symbol; views and the Mixer receive it instead of reaching
 // into the element's private fields.
+import { warnOnce } from "../core/diagnostics.js";
 
 export const CONTEXT = Symbol("pica-pica-picker context");
 
@@ -42,7 +43,13 @@ export const registry = (shared[KEY] ??= { mixer: null, live: new Set() });
  * @param {MixerRegistration} mixer
  */
 export function registerMixer(mixer) {
-  if (mixer.protocol !== MIXER_PROTOCOL) return;
+  if (mixer.protocol !== MIXER_PROTOCOL) {
+    warnOnce(
+      "mixer-protocol",
+      `mixer: protocol ${mixer.protocol} does not match this picker's ${MIXER_PROTOCOL}; load the Mixer from the same version`
+    );
+    return;
+  }
   registry.mixer = mixer;
   registry.live.forEach((ctx) => ctx.render());
 }

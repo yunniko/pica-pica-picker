@@ -12,7 +12,7 @@ The picker now holds its settings like a native form control. **This release cha
 - `current`, `selectedId`, `palette`, `sort`, `similar`, `tolerance` and `model` behave like `<input>.value`: assigning one applies it and fires no event, the person may change it later, and `null` hands it back to its `default*` option. `sort`, `similar` and `tolerance` can now be assigned. A `default*` option no longer overrides what the person has chosen.
 - `palette` no longer locks the tab: the person can switch palettes. Use `only` to keep one.
 - `palettes = []` shows no palettes; `null` brings back the built-ins.
-- `inUse` and `chosen` also accept `{ id, paletteId }` to mark one palette's swatch, and a swatch the person marks is reported that way.
+- `inUse` and `chosen` also accept `{ id, paletteId }` to mark one palette's swatch, and a swatch the person marks is reported that way. Unmarking a swatch that a bare id marked keeps the id marked in the other palettes.
 - When `selectedId` and `current` are assigned together, `selectedId` wins, in either order. An id no palette has yet applies when its palette arrives.
 - `cancel` no longer bubbles; listen for it on the picker.
 - Each slider label is its own `strings` key (`ch_rgb_g`, `ch_okhsl_l`…). The packed 0.8 keys (`ch_rgb: "R|G|B"`) still work with a warning until 0.10.

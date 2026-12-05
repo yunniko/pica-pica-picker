@@ -30,7 +30,7 @@ Assigning `undefined` also restores the default.
 ## Palettes and marks
 
 - **`palettes = []` shows no palettes.** In 0.8 it brought back the built-ins; `palettes = null` does that now.
-- **Marks are per palette.** `inUse` and `chosen` accept an id, which marks that id in every palette as before, or `{ id, paletteId }`, which marks one swatch. Reading them, and `inusechange`'s `all`, gives the same mix. Code that expects only strings should check for objects. A swatch the person marks is stored as `{ id, paletteId }`.
+- **Marks are per palette.** `inUse` and `chosen` accept an id, which marks that id in every palette as before, or `{ id, paletteId }`, which marks one swatch. Reading them, and `inusechange`'s `all`, gives the same mix. Code that expects only strings should check for objects. A swatch the person marks is stored as `{ id, paletteId }`. When the person unmarks a swatch that a bare id marked, the id stays marked in the other palettes, as `{ id, paletteId }` entries.
 - **`id` and `name` are optional** on palettes and swatches, in the types as well as at run time.
 
 ## Events
