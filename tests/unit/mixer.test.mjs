@@ -60,7 +60,7 @@ test("the corner pigment cache stays under its cap", () => {
   assert.equal(pigmentCacheSize(), 0);
 });
 
-test("the Mixer stylesheet has no colour outside the theme tokens and the rings", () => {
+test("the Mixer stylesheet has no color outside the theme tokens and the rings", () => {
   const found = MIXER_STYLE.match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/gi) || [];
   assert.deepEqual(
     found.filter((x) => !["#fff", "#000"].includes(x.toLowerCase())),

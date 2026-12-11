@@ -1,4 +1,4 @@
-// The keyboard (D016): confirm shortcuts, Escape, the colour field's arrows, the grid, and the roving
+// The keyboard (D016): confirm shortcuts, Escape, the color field's arrows, the grid, and the roving
 // groups (tabs, sort, similar, model), which are one tab stop each with manual activation.
 import { clamp } from "../util.js";
 import { gridKey, selectedItem } from "./grid.js";

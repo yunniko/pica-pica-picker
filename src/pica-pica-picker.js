@@ -37,7 +37,7 @@ export { DEFAULT_STRINGS };
 // Typed to declare the CONTEXT property the constructor sets.
 const Base = /** @type {new () => HTMLElement & ContextOwner} */ (typeof HTMLElement === "undefined" ? class {} : HTMLElement);
 // Public properties a framework may set on the element before this module upgrades it, in the order they
-// apply: palettes and options first, then the current values, the swatch id and the colour.
+// apply: palettes and options first, then the current values, the swatch id and the color.
 const UPGRADE_PROPS = ["palettes", "inUse", "chosen", "strings", ...Object.keys(OPTIONS), ...CURRENT_VALUES, "selectedId", "current"];
 // Attributes that set a current value rather than an option.
 const VALUE_ATTRS = ["current", "selected-id", "palette"];
@@ -49,7 +49,7 @@ export class PicaPicaPicker extends Base {
   _inUse = new Marks();
   _chosen = new Marks();
   /** @type {Record<string, string>} */ _strings = { ...DEFAULT_STRINGS };
-  // The applied colour and, when it is a swatch, that swatch's identity.
+  // The applied color and, when it is a swatch, that swatch's identity.
   _current = "#E34234";
   /** @type {string | null} */ _currentId = null;
   /** @type {string | null} */ _currentPal = null;
@@ -92,8 +92,8 @@ export class PicaPicaPicker extends Base {
 
   /**
    * Applied color "#RRGGBB". Like `<input>.value`: an assignment applies at once, the person may change it
-   * later, and no event fires for it. The colour keeps the identity of the live or applied swatch with that
-   * hex, else the active palette's match, else it is a free colour (D010).
+   * later, and no event fires for it. The color keeps the identity of the live or applied swatch with that
+   * hex, else the active palette's match, else it is a free color (D010).
    */
   get current() {
     return this._current;
@@ -101,7 +101,7 @@ export class PicaPicaPicker extends Base {
   set current(v) {
     const h = normalizeHex(v);
     if (!h) {
-      if (v != null) warnOnce("current", `current: ${JSON.stringify(v)} is not a colour`);
+      if (v != null) warnOnce("current", `current: ${JSON.stringify(v)} is not a color`);
       return;
     }
     if (this._idInBatch) return; // a selectedId assigned in the same batch wins
@@ -221,7 +221,7 @@ export class PicaPicaPicker extends Base {
     return best ? fmt(this._t("approx"), best) : "";
   }
 
-  /** Resolves once nearest-colour names are available and shown (at once unless `nameSource` is "xkcd"). */
+  /** Resolves once nearest-color names are available and shown (at once unless `nameSource` is "xkcd"). */
   get namesReady() {
     return this._opts.get("nameSource") === "xkcd" ? loadXkcd().then(() => this._updates.complete) : Promise.resolve();
   }
@@ -238,7 +238,7 @@ export class PicaPicaPicker extends Base {
       this._preUpgrade = [];
       const s = this._s;
       for (const setting of CURRENT_VALUES) applyDefault.call(this, setting);
-      // the starting colour, given or default, selects the swatch it matches
+      // the starting color, given or default, selects the swatch it matches
       if (this._currentId == null) this._setCurrent(this._current, this._idFor(this._current));
       if (s.sel === this._current && s.selId == null)
         this._setSel(this._current, { id: this._currentId, paletteId: this._currentPal }, false);
@@ -363,8 +363,8 @@ export class PicaPicaPicker extends Base {
     this._currentPal = who.paletteId ?? null;
   }
   /**
-   * The identity a colour assigned to `current` keeps: the live or applied swatch with that hex, else the
-   * active palette's match, else none (a free colour).
+   * The identity a color assigned to `current` keeps: the live or applied swatch with that hex, else the
+   * active palette's match, else none (a free color).
    * @param {string} hex
    * @returns {{ id?: string | null, paletteId?: string | null }}
    */

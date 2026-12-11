@@ -57,7 +57,7 @@ test.describe("current values", () => {
     expect(await run(page, (el) => ((el.current = "#FF0000"), [el.selectedId, el.selected.id]))).toEqual(["b", "b"]);
   });
 
-  test("writing the committed colour back keeps its swatch", async ({ page }) => {
+  test("writing the committed color back keeps its swatch", async ({ page }) => {
     await mount(page, { confirm: "false" }, { palettes: "dup" });
     await shadow(page, '.cell[aria-label^="02"]').click();
     expect(

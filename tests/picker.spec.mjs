@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("swatch ids", () => {
-  test("events carry hex, id and paletteId; free colours have null ids", async ({ page }) => {
+  test("events carry hex, id and paletteId; free colors have null ids", async ({ page }) => {
     await mount(page, {}, { palettes: "dup" });
     await shadow(page, '.cell[aria-label^="02"]').click();
     let [ev] = (await events(page, "preview")).slice(-1);
@@ -21,7 +21,7 @@ test.describe("swatch ids", () => {
     expect(ev.detail).toEqual({ hex: "#123456", id: null, paletteId: null });
   });
 
-  test("two swatches with the same colour stay separate (selected + in use by id)", async ({ page }) => {
+  test("two swatches with the same color stay separate (selected + in use by id)", async ({ page }) => {
     await mount(page, {}, { palettes: "dup", inUse: ["a"] });
     await shadow(page, '.cell[aria-label^="02"]').click();
     await expect(shadow(page, ".cell.sel")).toHaveCount(1);
@@ -90,7 +90,7 @@ test.describe("touch size", () => {
 });
 
 test.describe("keyboard", () => {
-  test("colour field: arrows 1%, Shift+arrows 10%", async ({ page }) => {
+  test("color field: arrows 1%, Shift+arrows 10%", async ({ page }) => {
     await mount(page, { current: "#808080" }, {});
     await shadow(page, "[data-act=tab-all]").click();
     const sv = shadow(page, ".sv");
@@ -486,7 +486,7 @@ test.describe("mixer corners and locks", () => {
     await openMixer(page, { "lock-corners": "" });
     await expect(shadow(page, ".mx-h")).toHaveCount(0);
   });
-  test("lock position: outside colours do not turn the shape; marker is hollow; lightness follows", async ({ page }) => {
+  test("lock position: outside colors do not turn the shape; marker is hollow; lightness follows", async ({ page }) => {
     await openMixer(page, { "lock-position": "", current: "#E34234" });
     const rot = () => shadow(page, ".mx-shape").evaluate((el) => el.style.transform);
     const before = await rot();
@@ -630,7 +630,7 @@ test.describe("open-source review fixes (2026-12-03)", () => {
     expect(r).toEqual({ pal: "dup", confirm: false, current: "#0000FF", ownPal: false });
   });
 
-  test("moving the element keeps the committed colour, sort and similar choices", async ({ page }) => {
+  test("moving the element keeps the committed color, sort and similar choices", async ({ page }) => {
     await mount(page, { current: "#FF0000", confirm: "false" }, { palettes: "dup" });
     await shadow(page, '.cell[aria-label^="10"]').click();
     await shadow(page, '[data-act="sort"][data-key="light"]').click();
@@ -649,7 +649,7 @@ test.describe("open-source review fixes (2026-12-03)", () => {
     expect(after).toEqual(before);
   });
 
-  test("selectedId does not snap back over a committed free colour when palettes change", async ({ page }) => {
+  test("selectedId does not snap back over a committed free color when palettes change", async ({ page }) => {
     await mount(page, { "selected-id": "a", confirm: "false" }, { palettes: "dup" });
     expect(await page.evaluate(() => document.getElementById("p").current)).toBe("#FF0000");
     await page.evaluate(() => {
@@ -745,7 +745,7 @@ test.describe("open-source review fixes (2026-12-03)", () => {
 });
 
 test.describe("full-evaluation fixes (2026-12-04)", () => {
-  test("writing back the committed colour keeps the swatch that was picked", async ({ page }) => {
+  test("writing back the committed color keeps the swatch that was picked", async ({ page }) => {
     await mount(page, { confirm: "false" }, { palettes: "dup" });
     await shadow(page, '.cell[aria-label^="02"]').click(); // Red B, same hex as Red A
     const r = await page.evaluate(() => {
@@ -757,7 +757,7 @@ test.describe("full-evaluation fixes (2026-12-04)", () => {
     expect(r).toEqual({ hex: "#FF0000", id: "b", paletteId: "dup" });
   });
 
-  test("setting current to a swatch colour selects that swatch, as the attribute does at start", async ({ page }) => {
+  test("setting current to a swatch color selects that swatch, as the attribute does at start", async ({ page }) => {
     await mount(page, { current: "#0000FF", confirm: "false" }, { palettes: "dup" });
     const r = await page.evaluate(() => {
       const el = document.getElementById("p");
@@ -815,7 +815,7 @@ test.describe("full-evaluation fixes (2026-12-04)", () => {
     expect(await page.evaluate(() => document.getElementById("p").current)).toBe("#AABBCC");
   });
 
-  test("a real colour never shows the Lab out-of-gamut flag, and a Lab nudge and back returns it", async ({ page }) => {
+  test("a real color never shows the Lab out-of-gamut flag, and a Lab nudge and back returns it", async ({ page }) => {
     // #000011's rounded Lab converts back slightly outside sRGB
     await mount(page, { current: "#000011", "default-model": "lab" });
     await shadow(page, "[data-act=tab-all]").click();

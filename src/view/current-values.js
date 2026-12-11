@@ -131,7 +131,7 @@ const ACCESSORS = {
       this._updates.schedule("update");
     },
   },
-  // The colour model the sliders show.
+  // The color model the sliders show.
   model: {
     get() {
       return modelOf(this[CONTEXT]);

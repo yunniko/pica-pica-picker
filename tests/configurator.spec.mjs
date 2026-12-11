@@ -90,11 +90,48 @@ test("editing a start value shows it even after the person changed that setting"
   await expect(p).toHaveJSProperty("sort", "name");
 });
 
-test("a colour committed in the preview survives an option change", async ({ page }) => {
+test("a color committed in the preview survives an option change", async ({ page }) => {
   await page.goto("/demo/");
   await page.locator("#f-confirm").uncheck();
   await picker(page).locator(".cell").nth(3).click();
   const chosen = await picker(page).evaluate((el) => el.current);
   await page.locator("#f-touch").check();
   expect(await picker(page).evaluate((el) => el.current)).toBe(chosen);
+});
+
+test("a Current color that is not a color says so, and the message clears once it is one", async ({ page }) => {
+  await page.goto("/demo/");
+  const msg = page.locator("#current-err");
+  await page.locator("#f-current").fill("#12");
+  await expect(msg).toHaveText("Not a color. Use #RGB or #RRGGBB.");
+  await expect(page.locator("#f-current")).toHaveAttribute("aria-invalid", "true");
+  await page.locator("#f-current").fill("#123456");
+  await expect(msg).toHaveText("");
+  await expect(page.locator("#f-current")).not.toHaveAttribute("aria-invalid", "true");
+});
+
+test("the event log is not read aloud, and repeated events share one line with a count", async ({ page }) => {
+  await page.goto("/demo/");
+  await expect(page.locator("#log")).not.toHaveAttribute("aria-live", /./);
+  const cells = picker(page).locator(".cell");
+  for (const i of [1, 2, 3]) await cells.nth(i).click();
+  const previews = page.locator("#log li", { hasText: /^preview/ });
+  await expect(previews).toHaveCount(1);
+  await expect(previews).toContainText("×3");
+});
+
+test("the page follows a dark color scheme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/demo/");
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const [r, g, b] = bg.match(/\d+/g).map(Number);
+  expect(r + g + b).toBeLessThan(200);
+});
+
+test("phone width: checkboxes are at least 24 px", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/demo/");
+  const box = await page.locator("#f-confirm").boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(24);
+  expect(box.height).toBeGreaterThanOrEqual(24);
 });

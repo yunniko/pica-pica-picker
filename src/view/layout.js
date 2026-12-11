@@ -1,4 +1,4 @@
-// Which layout the picker shows: the `only` lock, the tab mode, the colour model and the active palette.
+// Which layout the picker shows: the `only` lock, the tab mode, the color model and the active palette.
 import { MODELS } from "../core/options.js";
 import { registry } from "./context.js";
 

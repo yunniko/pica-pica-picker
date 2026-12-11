@@ -2,6 +2,8 @@
 
 **[Try it in the configurator →](https://yunniko.github.io/pica-pica-picker/)** · [examples](https://yunniko.github.io/pica-pica-picker/demo/examples.html)
 
+![The picker in its dark theme on the color field, and in its light theme on a swatch palette](docs/img/picker.png)
+
 A compact color picker web component, `<pica-pica-picker>`, for pixel-art tools. It has no runtime dependencies and no build step, and works in plain JS, React, Vue, Svelte, Electron, Tauri and Capacitor.
 
 - **All colors:** a saturation/brightness field, a hue bar, a hex field and a color name. Below them are Lab / RGB / CMYK / OKHSL sliders.
@@ -9,7 +11,7 @@ A compact color picker web component, `<pica-pica-picker>`, for pixel-art tools.
 - **Comparison:** a chip, plus perceptual (OKLCH) "x% lighter/darker" and "x% more/less saturated" readouts.
 - **Commit modes:** preview → OK/Cancel, or `confirm="false"` to apply each pick at once. A drag commits once, on release.
 - **Keyboard:** full keyboard support, with ARIA roles, a roving tabindex in the grid, and Escape to cancel.
-- **Touch:** 44 px touch mode, adjustable with a CSS variable.
+- **Touch:** 44 px touch mode, adjustable with a CSS variable. Swiping up or down over the picker scrolls the page; a tap picks, and a sideways or held drag drags.
 - **Optional Mixer add-on:** shapes inside a hue ring, mixing like light or like paint.
 
 Upgrading from 0.8? 0.9 changes how settings behave: see [docs/migrating-to-0.9.md](docs/migrating-to-0.9.md) and the [changelog](CHANGELOG.md).
@@ -41,7 +43,7 @@ npm install pica-pica-picker
 
 ```js
 import "pica-pica-picker"; // registers <pica-pica-picker>
-import "pica-pica-picker/mixer"; // optional: adds the Mixer tab (about 16 KB gzipped, with paint mixing)
+import "pica-pica-picker/mixer"; // optional: adds the Mixer tab (about 15 kB gzipped, with paint mixing)
 ```
 
 **With npm but no bundler:** browsers cannot resolve the bare name `pica-pica-picker` on their own. Add an import map before your module script:
@@ -54,7 +56,7 @@ import "pica-pica-picker/mixer"; // optional: adds the Mixer tab (about 16 KB gz
 
 Or copy `src/` into your project. TypeScript declarations and a [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (`custom-elements.json`, for editor completion) ship with the package.
 
-**Colour names:** the "≈ name" of a free colour comes from the XKCD colour survey list, about 12 KB gzipped. It loads on its own the first time a picker shows names; `await picker.namesReady` waits for it, and `import "pica-pica-picker/xkcd"` bundles it with your code instead.
+**Color names:** the "≈ name" of a free color comes from the XKCD color survey list, about 12 KB gzipped. It loads on its own the first time a picker shows names; `await picker.namesReady` waits for it, and `import "pica-pica-picker/xkcd"` bundles it with your code instead.
 
 ## Palettes and swatches
 
@@ -159,6 +161,18 @@ picker.addEventListener("eyedropper", async () => {
 });
 ```
 
+## Methods and read-only properties
+
+| Member                                             | What it does                                                                                                                      |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `commit()`                                         | Applies the color being previewed, as OK does, and fires `commit`.                                                                |
+| `cancel()`                                         | Drops the preview and goes back to `current`, as Cancel does, and fires `cancel`.                                                 |
+| `selected`                                         | The color being previewed: `{ hex, id, paletteId }`. It differs from `current` until the person confirms.                         |
+| `colorName(hex)`                                   | The swatch name for `hex`, else "≈ nearest name" per `nameSource`; `""` when there is none, or before the XKCD names have loaded. |
+| `updateComplete`                                   | A promise that resolves once the picker's DOM reflects every assignment made so far.                                              |
+| `namesReady`                                       | A promise that resolves once the XKCD names have loaded and are shown (at once for the other name sources).                       |
+| `sort`, `similar`, `tolerance`, `model`, `palette` | The person's current choices; see "Current values" above.                                                                         |
+
 ## Keyboard
 
 | Where                                        | Keys                                                                                                                       |
@@ -178,11 +192,53 @@ The picker's size doesn't change when the selection, the search or the filters c
 
 Minimum width: 240 px, or 300 px with `touch`.
 
+## Browser support
+
+Current Chrome, Edge, Firefox and Safari; every change is tested in Chromium, Firefox and WebKit. Full support starts at Chrome and Edge 125, Firefox 126 and Safari 17.4, which have CSS custom states (`:state()`). Down to Chrome and Edge 111, Firefox 113 and Safari 16.4 the picker works with its light theme and compact controls only: `theme` and `touch` have no effect there.
+
+Sizes, gzipped, from the CDN build: the picker 30 kB, the Mixer 15 kB more, the XKCD names 12 kB when first shown.
+
 ## Theming
 
 The picker has a dark and a light theme, chosen by `theme` (`auto` by default, following `prefers-color-scheme`). Both meet WCAG AA contrast for text (4.5:1) and controls (3:1). In Windows high-contrast (forced colors) mode, swatches and color surfaces keep their real colors.
 
-CSS variables you can set on the element to adjust either theme: `--ppp-bg`, `--ppp-bg-sunken`, `--ppp-button`, `--ppp-button-text`, `--ppp-border`, `--ppp-rule`, `--ppp-selected`, `--ppp-text`, `--ppp-muted`, `--ppp-accent`, `--ppp-on-accent`, `--ppp-warn`, `--ppp-cell-edge`, `--ppp-focus`, `--ppp-control-size`, `--ppp-cell-size`, `--ppp-touch-size`, `--ppp-grid-height`.
+Set these CSS variables on the element to adjust either theme. Colors default per theme; sizes are the same in both.
+
+| Variable             | Dark                   | Light             | Used for                                     |
+| -------------------- | ---------------------- | ----------------- | -------------------------------------------- |
+| `--ppp-bg`           | `#26272D`              | `#FFFFFF`         | Background                                   |
+| `--ppp-bg-sunken`    | `#1B1C20`              | `#F1F2F5`         | Grid and input backgrounds                   |
+| `--ppp-button`       | `#2F3037`              | `#F6F7F9`         | Buttons                                      |
+| `--ppp-button-text`  | `#E6E6EA`              | `#1F2024`         | Button text and icons                        |
+| `--ppp-text`         | `#E6E6EA`              | `#1F2024`         | Text                                         |
+| `--ppp-muted`        | `#A3A3AE`              | `#5D606B`         | Labels and readouts                          |
+| `--ppp-border`       | `#777883`              | `#868994`         | Control borders                              |
+| `--ppp-rule`         | `#3A3B42`              | `#DCDDE2`         | Dividers                                     |
+| `--ppp-selected`     | `#3F4049`              | `#E3E5EA`         | The selected tab                             |
+| `--ppp-accent`       | `#4C8DFF`              | `#2563EB`         | Pressed buttons, OK, the selected tab's line |
+| `--ppp-on-accent`    | `#0B1020`              | `#FFFFFF`         | Text on the accent                           |
+| `--ppp-warn`         | `#F5A524`              | `#9A5700`         | "Not a color", out-of-gamut notes            |
+| `--ppp-cell-edge`    | `rgba(255,255,255,.1)` | `rgba(0,0,0,.14)` | Swatch and chip outlines                     |
+| `--ppp-focus`        | the accent             | the accent        | Focus ring                                   |
+| `--ppp-control-size` | `22px`                 | `22px`            | Button and field height                      |
+| `--ppp-cell-size`    | `20px`                 | `20px`            | Swatch size                                  |
+| `--ppp-touch-size`   | `44px`                 | `44px`            | Control and swatch size with `touch`         |
+| `--ppp-grid-height`  | `110px`                | `110px`           | Swatch grid height                           |
+
+A light theme in your own colors: fix the theme, then override what differs. Keep text at 4.5:1 against its background and control edges at 3:1.
+
+```css
+pica-pica-picker {
+  --ppp-bg: #fffaf2;
+  --ppp-bg-sunken: #f4ecdf;
+  --ppp-button: #fbf4e9;
+  --ppp-accent: #b4451f; /* or the accent attribute, which also picks a readable --ppp-on-accent */
+}
+```
+
+```html
+<pica-pica-picker theme="light"></pica-pica-picker>
+```
 
 ## Remembering the user's sort and Similar buttons
 
@@ -224,16 +280,9 @@ The math is exported from `pica-pica-picker/color`:
   - CMYK %, simple device CMYK with no profile
   - **OKHSL** (Ottosson)
 
-## Tests
+## Contributing
 
-```sh
-npm ci
-npx playwright install chromium
-npm test                # unit tests (node:test) then browser tests (Playwright)
-npm run format:check    # Prettier
-```
-
-`tests/unit/` checks the color math against reference values and that the package imports on a server with no DOM. `tests/configurator.spec.mjs` covers the configurator page. `tests/picker.spec.mjs` covers swatch ids and events, touch sizes, keyboard paths, commit-on-release, search by code, chosen and in-use marks, sorting, fade and bands, strings, options, layout stability, performance with 3000 swatches, and the Mixer. `tests/fixture.html` provides a `window.mount(attrs, props)` helper for your own tests.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and tests, and [SECURITY.md](SECURITY.md) to report a vulnerability. `tests/fixture.html` provides a `window.mount(attrs, props)` helper you can reuse in your own tests.
 
 ## Configurator and examples
 

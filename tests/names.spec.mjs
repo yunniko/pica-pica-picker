@@ -1,4 +1,4 @@
-// Lazy XKCD names (D013): the table is fetched only when names are shown, and the name of a free colour
+// Lazy XKCD names (D013): the table is fetched only when names are shown, and the name of a free color
 // appears once it has arrived; `namesReady` says when.
 import { test, expect } from "./helpers/test.mjs";
 import { P, openFixture, mount, shadow } from "./helpers/picker.mjs";
@@ -19,7 +19,7 @@ test("with names hidden the XKCD table is never fetched", async ({ page }) => {
   expect(fetched).toEqual([]);
 });
 
-test("a free colour's XKCD name appears once the table has loaded", async ({ page }) => {
+test("a free color's XKCD name appears once the table has loaded", async ({ page }) => {
   const fetched = await openCounting(page);
   await mount(page, {}, { current: "#123457" });
   await shadow(page, "[data-act=tab-all]").click(); // the name sits beside the hex field

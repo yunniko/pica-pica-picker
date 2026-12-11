@@ -6,7 +6,7 @@ All notable changes to `pica-pica-picker`. Versions follow [semantic versioning]
 
 ### Fixed
 
-- On a phone, swiping up or down over the colour field, a slider or the Mixer scrolls the page instead of changing the colour. A tap still picks, a sideways drag still drags, and holding a finger still for a moment drags in any direction. A mouse or pen drags at once, as before.
+- On a phone, swiping up or down over the color field, a slider or the Mixer scrolls the page instead of changing the color. A tap still picks, a sideways drag still drags, and holding a finger still for a moment drags in any direction. A mouse or pen drags at once, as before.
 
 ## 0.9.0 — 2026-12-04
 
@@ -22,7 +22,7 @@ The picker now holds its settings like a native form control. **This release cha
 - When `selectedId` and `current` are assigned together, `selectedId` wins, in either order. An id no palette has yet applies when its palette arrives.
 - `cancel` no longer bubbles; listen for it on the picker.
 - Each slider label is its own `strings` key (`ch_rgb_g`, `ch_okhsl_l`…). The packed 0.8 keys (`ch_rgb: "R|G|B"`) still work with a warning until 0.10.
-- The XKCD colour names load on their own the first time a picker shows names, so pages that never show them no longer download them.
+- The XKCD color names load on their own the first time a picker shows names, so pages that never show them no longer download them.
 - `rgbToHex` throws a `TypeError` unless it is given three channels.
 
 ### Removed
@@ -32,7 +32,7 @@ The picker now holds its settings like a native form control. **This release cha
 ### Added
 
 - `updateComplete`: resolves once the picker's DOM shows every change made so far.
-- `namesReady`: resolves once colour names can be shown. `pica-pica-picker/xkcd` bundles the names instead of loading them later.
+- `namesReady`: resolves once color names can be shown. `pica-pica-picker/xkcd` bundles the names instead of loading them later.
 - Minified bundles for CDNs in `dist/` (`dist/index.min.js`, `dist/mixer.min.js`).
 - `custom-elements.json`, for editor completion of the tag's attributes, properties, events and CSS variables.
 - TypeScript: `PickerStrings` types every `strings` key; `pica-pica-picker/react` types the tag for React 19; `ResolvedSwatch` has `okhsl`; `id` and `name` are optional on palettes and swatches.
@@ -75,12 +75,12 @@ Rendering, accessibility and theming. No API is removed; behaviour that changed 
 
 ### Fixed
 
-- Writing `current` back with the colour the picker just committed (as frameworks do) no longer drops the swatch that was picked. A colour that matches a swatch now selects that swatch, both when set and from the `current` attribute at start.
+- Writing `current` back with the color the picker just committed (as frameworks do) no longer drops the swatch that was picked. A color that matches a swatch now selects that swatch, both when set and from the `current` attribute at start.
 - With `confirm="false"`, picking a swatch now sends `preview` before `commit`, as documented.
 - An empty numeric attribute, such as `grey-chroma=""`, now uses the default instead of 0.
-- The hex field accepts three-digit colours like `#abc` on Enter or when it loses focus.
-- The Lab "out of gamut" warning no longer appears for ordinary colours, and nudging a Lab slider and back returns the colour you started from.
-- Removing the picker during a colour-field or Mixer drag no longer runs a queued update afterwards.
+- The hex field accepts three-digit colors like `#abc` on Enter or when it loses focus.
+- The Lab "out of gamut" warning no longer appears for ordinary colors, and nudging a Lab slider and back returns the color you started from.
+- Removing the picker during a color-field or Mixer drag no longer runs a queued update afterwards.
 - Malformed palettes (a missing entry, a swatch without a valid hex, swatches that are not a list) are skipped with a console warning instead of breaking the picker. A swatch id that no longer exists after `palettes` changes is dropped, and a repeated palette id gets its position appended so each tab stays separate.
 - TypeScript: `pica-pica-picker/color` and `pica-pica-picker/palettes` now have their own declarations.
 

@@ -24,7 +24,7 @@ const done: Promise<void> = el.updateComplete;
 // @ts-expect-error registering a Mixer is internal (D014)
 PicaPicaPicker.registerMixer;
 type M = typeof Mixer;
-// @ts-expect-error the colour module has no element class
+// @ts-expect-error the color module has no element class
 import type { PicaPicaPicker as Wrong } from "pica-pica-picker/color";
 export type { M, Wrong };
 export { lab, ok, hex, done };

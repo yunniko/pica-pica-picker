@@ -2,7 +2,7 @@
 
 - D001 — Vanilla JS custom element, node:test units, Playwright e2e — active (narrowed by D013)
 - D002 — Renamed pixel-color-picker to pica-pica-picker, including tag and CSS prefix — active
-- D003 — Configurator keeps its colours in one CSS file, not a tokens file — active
+- D003 — Configurator keeps its colors in one CSS file, not a tokens file — active
 - D004 — Configurator published on GitHub Pages by an Actions workflow — active
 - D005 — Distributed from GitHub tags, not the npm registry — superseded by D007
 - D006 — The `cancel` event keeps its name; the dialog collision is documented — active
@@ -14,10 +14,11 @@
 - D012 — Persistent shell, region updates, one windowed grid — active
 - D013 — Lazy XKCD names, split icons, generated tables, a minified `dist/` for CDNs — active
 - D014 — The Mixer extension point is withdrawn; the Mixer talks to a narrow host — active
-- D015 — Colours are tokens; dark, light and auto themes; forced colours honoured — active
+- D015 — Colors are tokens; dark, light and auto themes; forced colors honoured — active
 - D016 — Roving keyboard groups, Escape not swallowed, one warning per host mistake — active
 - D017 — Typed string keys, generated element manifest, types-only React subpath — active
 - D018 — Testing: unit per pure module, seeded fuzz, three browser engines — active
+- D019 — Open-source basics, a gated release workflow, one spelling, neutral records — active
 - D020 — The Mixer reaches the picker only through PickerHost, versioned by MIXER_PROTOCOL — active
 - D021 — A touch changes a control only after a tap, a sideways move or a hold — active
 - D022 — The CDN build mangles private names, collapses markup whitespace and shares icon attributes — active

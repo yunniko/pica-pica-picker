@@ -1,5 +1,5 @@
-// The Mixer's stylesheet, adopted next to the picker's own (D012). The only colour literals are the
-// black and white rings drawn over user colours (D015).
+// The Mixer's stylesheet, adopted next to the picker's own (D012). The only color literals are the
+// black and white rings drawn over user colors (D015).
 
 const STYLE = `
 .mx-field{position:relative;margin:0 auto;touch-action:pan-y;cursor:crosshair}

@@ -1,4 +1,4 @@
-// The selection: the colour being chosen, its swatch identity, and its value in every colour model.
+// The selection: the color being chosen, its swatch identity, and its value in every color model.
 import { hexToHsv, hexToLab, hexToCmyk, hexToOkhsl } from "../color.js";
 
 /** @typedef {{ h: number, s: number, v: number }} Hsv */
@@ -36,7 +36,7 @@ import { hexToHsv, hexToLab, hexToCmyk, hexToOkhsl } from "../color.js";
  */
 
 /**
- * @param {string} cur the starting colour
+ * @param {string} cur the starting color
  * @returns {ViewState}
  */
 export function initialState(cur) {
@@ -79,7 +79,7 @@ export function applySelection(s, hex, opts) {
   if (!opts.hsv && s.hsv.s === 0) s.hsv.h = prevH; // greys keep the hue the person was on
   s.lab = opts.lab || hexToLab(hex);
   s.labRaw = opts.lab || null;
-  // Lab sliders show rounded values; returning to them must give back the colour they came from.
+  // Lab sliders show rounded values; returning to them must give back the color they came from.
   if (!opts.lab) s.labAnchor = { hex, id: s.selId, paletteId: s.selPal };
   s.cmyk = opts.cmyk || hexToCmyk(hex);
   s.okhsl = opts.okhsl || hexToOkhsl(hex, s.okhsl ? s.okhsl[0] : 0);

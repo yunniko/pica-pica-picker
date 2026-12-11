@@ -5,7 +5,7 @@ import { P, openFixture, mount, events, shadow, run, token, state, collectWarnin
 test.beforeEach(async ({ page }) => openFixture(page));
 
 test.describe("theme", () => {
-  test("auto follows the colour scheme; dark and light fix it; the host sees a state, not an attribute", async ({ page }) => {
+  test("auto follows the color scheme; dark and light fix it; the host sees a state, not an attribute", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await mount(page);
     await expect.poll(() => token(page, "--ppp-bg")).toBe("#FFFFFF");
@@ -28,7 +28,7 @@ test.describe("theme", () => {
     await expect.poll(() => token(page, "--ppp-bg")).toBe("#FFFFFF");
   });
 
-  test("a hex accent gets a readable on-accent colour inside the picker; the host's own inline tokens are left alone", async ({ page }) => {
+  test("a hex accent gets a readable on-accent color inside the picker; the host's own inline tokens are left alone", async ({ page }) => {
     await mount(page, { accent: "#FFE000" });
     await expect.poll(() => token(page, "--ppp-on-accent")).toBe("#0B1020");
     await run(page, (el) => (el.accent = "#1E3A8A"));
@@ -54,7 +54,7 @@ test.describe("theme", () => {
     expect(await shadow(page, ".cell").count()).toBeGreaterThan(0);
   });
 
-  test("forced colours keep the colour surfaces", async ({ page, browserName }) => {
+  test("forced colors keep the color surfaces", async ({ page, browserName }) => {
     // eslint-disable-next-line playwright/no-skipped-test -- the emulation exists in one engine
     test.skip(browserName !== "chromium", "forced-colors emulation is Chromium only");
     await page.emulateMedia({ forcedColors: "active" });
@@ -141,7 +141,7 @@ test.describe("confirm keys", () => {
     expect(await events(page, "commit")).toHaveLength(1);
   });
 
-  test("Enter in the hex field confirms; a value that is not a colour stays, flagged, and commits nothing", async ({ page }) => {
+  test("Enter in the hex field confirms; a value that is not a color stays, flagged, and commits nothing", async ({ page }) => {
     await sliders(page, { current: "#336699" });
     const hex = shadow(page, ".hex");
     await hex.fill("#zz12");
@@ -193,7 +193,7 @@ test.describe("mixer (0.8.0)", () => {
     await shadow(page, "[data-act=tab-mixer]").click();
   };
 
-  test("shape and mix buttons change the view, not the selected colour", async ({ page }) => {
+  test("shape and mix buttons change the view, not the selected color", async ({ page }) => {
     await openMixer(page);
     for (const sel of ["[data-shape=square]", "[data-mix=paint]", "[data-shape=circle]", "[data-mix=light]"])
       await shadow(page, sel).click();

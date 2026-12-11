@@ -64,7 +64,7 @@ const PALETTE_SETS = {
 };
 
 /* ---------- option schema ---------- */
-// kind: bool | text | num | range | select | chips | colour | json
+// kind: bool | text | num | range | select | chips | color | json
 // attr: the element attribute (null = property only or configurator-only). def: the picker's own default.
 
 const SORTS = ["default", "name", "hue", "sat", "light"];
@@ -333,7 +333,7 @@ function control(f) {
     case "text":
       return `<div class="field"><label for="${id}">${esc(f.label)}</label><input type="text" id="${id}" data-k="${f.key}" value="${esc(v)}" placeholder="${esc(f.placeholder || "")}"></div>`;
     case "color":
-      return `<div class="field"><label for="${id}">${esc(f.label)}</label><span class="color-in"><span class="sw" style="background:${esc(v || f.placeholder || "transparent")}"></span><input type="text" id="${id}" data-k="${f.key}" value="${esc(v)}" placeholder="${esc(f.placeholder || "")}" spellcheck="false" maxlength="7"></span></div>`;
+      return `<div class="field"><label for="${id}">${esc(f.label)}</label><span class="color-in"><span class="sw" style="background:${esc(v || f.placeholder || "transparent")}"></span><input type="text" id="${id}" data-k="${f.key}" value="${esc(v)}" placeholder="${esc(f.placeholder || "")}" spellcheck="false" maxlength="7" aria-describedby="${f.key}-err"${colorNote(v) ? ' aria-invalid="true"' : ""}></span><p class="error" id="${f.key}-err">${esc(colorNote(v))}</p></div>`;
     case "num":
       return `<div class="field"><label for="${id}">${esc(f.label)}</label><input type="number" id="${id}" data-k="${f.key}" value="${v}" min="${f.min}" max="${f.max}" step="${f.step}"></div>`;
     case "range":
@@ -397,7 +397,13 @@ function onInput(e) {
   }
   const typing = e.type === "input" && (f.kind === "text" || f.kind === "color" || f.kind === "json");
   if (f.kind === "range") el.previousElementSibling.querySelector("small").textContent = el.value;
-  if (f.kind === "color") el.previousElementSibling.style.background = el.value || f.placeholder || "transparent";
+  if (f.kind === "color") {
+    el.previousElementSibling.style.background = el.value || f.placeholder || "transparent";
+    const note = colorNote(el.value);
+    document.getElementById(f.key + "-err").textContent = note;
+    if (note) el.setAttribute("aria-invalid", "true");
+    else el.removeAttribute("aria-invalid");
+  }
   if (!typing || f.kind !== "json") {
     if (
       !typing &&
@@ -432,6 +438,13 @@ const curSw = document.getElementById("cur-sw");
 const curHex = document.getElementById("cur-hex");
 let mixerLoaded = false;
 
+const isColor = (v) => /^#([0-9a-f]{3}){1,2}$/i.test(v);
+
+// Says why a typed color is not used yet (the picker keeps the last valid one); "" for a color or empty (the default).
+function colorNote(v) {
+  return !v || isColor(v) ? "" : "Not a color. Use #RGB or #RRGGBB.";
+}
+
 function attrValue(f, v) {
   // Returns the attribute string to set, or null to leave the attribute off (the picker's default applies).
   if (f.attr === null) return null;
@@ -445,7 +458,7 @@ function attrValue(f, v) {
   }
   if (v === "" || v === null || v === undefined) return null;
   if (String(v) === String(f.def)) return null;
-  if (f.kind === "color" && !/^#[0-9a-f]{6}$/i.test(v) && !/^#[0-9a-f]{3}$/i.test(v)) return null;
+  if (f.kind === "color" && !isColor(v)) return null;
   return String(v);
 }
 
@@ -457,13 +470,22 @@ function cssVars() {
   return vars;
 }
 
+// A run of the same event (a drag fires preview on every step) shares one line: its count and latest detail.
+// The log is not a live region, so a screen reader does not read each step aloud.
 function say(type, detail) {
-  const li = document.createElement("li");
-  li.innerHTML = `<b></b> <span></span>`;
-  li.firstChild.textContent = type;
+  let li = log.firstElementChild;
+  if (li?.dataset.type === type) li.dataset.n = String(+li.dataset.n + 1);
+  else {
+    li = document.createElement("li");
+    li.dataset.type = type;
+    li.dataset.n = "1";
+    li.innerHTML = `<b></b> <i></i> <span></span>`;
+    li.firstChild.textContent = type;
+    log.prepend(li);
+    while (log.children.length > 60) log.lastChild.remove();
+  }
+  li.children[1].textContent = li.dataset.n === "1" ? "" : "×" + li.dataset.n;
   li.lastChild.textContent = detail && Object.keys(detail).length ? JSON.stringify(detail) : "";
-  log.prepend(li);
-  while (log.children.length > 60) log.lastChild.remove();
 }
 
 const EVENTS = [
@@ -487,7 +509,7 @@ function showCurrent(hex) {
 }
 
 // The picker is built once and each option change is written to it in place, so what the person did in it
-// (the committed colour and its swatch, the sort, the palette tab) survives the change (D010).
+// (the committed color and its swatch, the sort, the palette tab) survives the change (D010).
 let picker = null,
   appliedCurrent = null,
   palettesKey = null,
@@ -530,8 +552,8 @@ function syncPicker() {
     else el.setAttribute(f.attr, a);
     if (STARTS[f.attr] && el.isConnected) el[STARTS[f.attr]] = null;
   }
-  // "Current color" is written only when it changes to a valid colour, as a host would write a value.
-  if (/^#([0-9a-f]{3}){1,2}$/i.test(state.current) && state.current !== appliedCurrent) {
+  // "Current color" is written only when it changes to a valid color, as a host would write a value.
+  if (isColor(state.current) && state.current !== appliedCurrent) {
     el.current = appliedCurrent = state.current;
     showCurrent(el.current);
   }

@@ -44,7 +44,7 @@ export type InUseMode = "edit" | "show" | "off";
 /** A mark: a bare id marks that id in every palette; `{ id, paletteId }` marks one palette's swatch. */
 export type MarkEntry = string | { id: string; paletteId: string };
 
-/** Selection details carried by preview / commit / cancel. id and paletteId are null for a freely picked colour. */
+/** Selection details carried by preview / commit / cancel. id and paletteId are null for a freely picked color. */
 export interface PickerSelection {
   hex: string;
   id: string | null;
@@ -217,7 +217,7 @@ export declare const DEFAULT_STRINGS: Readonly<PickerStrings>;
 
 export declare class PicaPicaPicker extends HTMLElement {
   /**
-   * Applied colour "#RRGGBB". Like `<input>.value`: an assignment applies at once and fires nothing. It keeps
+   * Applied color "#RRGGBB". Like `<input>.value`: an assignment applies at once and fires nothing. It keeps
    * the identity of the selected or applied swatch with that hex, else the active palette's match. Attribute: `current`.
    */
   current: string;
@@ -235,7 +235,7 @@ export declare class PicaPicaPicker extends HTMLElement {
   /** Resolves once the DOM shows every change made so far (assignments are applied in one batch). */
   readonly updateComplete: Promise<void>;
   /**
-   * Resolves once nearest-colour names are available and shown. The XKCD names load on demand at first
+   * Resolves once nearest-color names are available and shown. The XKCD names load on demand at first
    * connect (import "pica-pica-picker/xkcd" to install them at once); other name sources resolve at once.
    */
   readonly namesReady: Promise<void>;
@@ -258,9 +258,9 @@ export declare class PicaPicaPicker extends HTMLElement {
   showTabs: boolean;
   /** Show the hex field. Attribute: `show-hex="false"`. */
   showHex: boolean;
-  /** Show the colour name. Attribute: `show-name="false"`. */
+  /** Show the color name. Attribute: `show-name="false"`. */
   showName: boolean;
-  /** Name for colours that are not swatches: XKCD names, the nearest palette swatch, or none. Attribute: `name-source`. */
+  /** Name for colors that are not swatches: XKCD names, the nearest palette swatch, or none. Attribute: `name-source`. */
   nameSource: NameSource;
   /** Lighter/darker + saturation readouts and the comparison chip. Attribute: `show-compare="false"`. */
   showCompare: boolean;
@@ -268,7 +268,7 @@ export declare class PicaPicaPicker extends HTMLElement {
   confirm: boolean;
   /** 44 px targets (CSS variable --ppp-touch-size). Attribute: `touch`. */
   touch: boolean;
-  /** Accent colour for selected buttons and OK; a hex also sets a readable on-accent text colour. Attribute: `accent`. */
+  /** Accent color for selected buttons and OK; a hex also sets a readable on-accent text color. Attribute: `accent`. */
   accent: string | null;
   /** "auto" follows prefers-color-scheme; "dark" or "light" fixes it. Attribute: `theme`. Style with `:state(dark)`, `:state(light)`. */
   theme: "auto" | "dark" | "light";
@@ -316,7 +316,7 @@ export declare class PicaPicaPicker extends HTMLElement {
         }
       ) => boolean)
     | null;
-  /** OKLCH chroma below which a colour counts as grey. Default 0.03. */
+  /** OKLCH chroma below which a color counts as grey. Default 0.03. */
   greyChroma: number;
   /** In-use marks: `edit` shows them and lets the person toggle them, `show` only shows them, `off` hides them. Attribute: `in-use-mode`. */
   inUseMode: InUseMode;
@@ -340,7 +340,7 @@ export declare class PicaPicaPicker extends HTMLElement {
 
   /** Confirm the selection: fires `commit` and makes it current. */
   commit(): void;
-  /** Drop the selection: fires `cancel` and goes back to the current colour. */
+  /** Drop the selection: fires `cancel` and goes back to the current color. */
   cancel(): void;
   /**
    * Exact swatch name, else "≈ nearest" per nameSource. "" for none, and for an XKCD nearest name until

@@ -1,11 +1,12 @@
-/* Configurator page styles. Colours are defined once here; the picker itself keeps its own look. */
+/* Configurator page styles. Colors are defined once here; the picker itself keeps its own look. */
 :root {
   /* Paper, ink and the magpie's sheen, taken from the header illustration. */
   --paper: #f2eddf;
   --surface: #ebe5d5;
   --surface-raised: #faf7ef;
   --surface-sunken: #f2eddf;
-  --border: #d6cdb8;
+  --border: #d6cdb8; /* panels and rules: decoration */
+  --control-border: #857d6b; /* inputs and ghost buttons: 3:1 against their surface */
   --text: #1a1a22;
   --text-muted: #57545f;
   --accent: #1c5f7a;
@@ -15,7 +16,31 @@
   --error: #a3261b;
   --radius: 8px;
   --gap: 16px;
-  color-scheme: light;
+  color-scheme: light dark;
+}
+
+/* Dark: the same roles, darker. The header keeps its paper and ink, because the illustration is painted on paper. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #17181c;
+    --surface-raised: #202127;
+    --surface-sunken: #15161a;
+    --border: #45474f;
+    --control-border: #7c7e88;
+    --text: #e7e6ea;
+    --text-muted: #a9a7b2;
+    --accent: #6fb3d2;
+    --on-accent: #0b1a22;
+    --focus: #8cc8e3;
+    --error: #ff8a7a;
+    --stage: #0f1013;
+  }
+  .top {
+    --text: #1a1a22;
+    --text-muted: #57545f;
+    --accent: #1c5f7a;
+    color: var(--text);
+  }
 }
 
 * {
@@ -66,7 +91,7 @@ h3 {
   margin: 16px 0 6px;
 }
 
-/* Header: the magpie illustration on its own paper colour, title in the empty left of the picture. */
+/* Header: the magpie illustration on its own paper color, title in the empty left of the picture. */
 .top {
   position: relative;
   min-height: clamp(240px, 26vw, 400px);
@@ -83,7 +108,7 @@ h3 {
   max-width: none;
   /* the picture's left fifth is plain paper; keep the bird clear of the title */
   right: max(-8vw, -120px);
-  /* the picture's paper is not one flat colour: fade its edge into the band instead of showing a seam */
+  /* the picture's paper is not one flat color: fade its edge into the band instead of showing a seam */
   -webkit-mask-image: linear-gradient(to right, transparent, #000 18%);
   mask-image: linear-gradient(to right, transparent, #000 18%);
 }
@@ -199,7 +224,7 @@ h3 {
 .btn.ghost {
   background: transparent;
   color: var(--text);
-  border-color: var(--border);
+  border-color: var(--control-border);
 }
 
 .btn:hover {
@@ -256,7 +281,7 @@ textarea {
   font-size: 13px;
   width: 100%;
   padding: 4px 6px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 5px;
   background: var(--surface-sunken);
   color: var(--text);
@@ -273,6 +298,15 @@ input[type="checkbox"],
 input[type="radio"] {
   accent-color: var(--accent);
   margin: 0;
+}
+
+/* Fingers need a bigger box than the browser's 13 px default (WCAG 2.5.8 asks for 24 px). */
+@media (max-width: 720px), (pointer: coarse) {
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 24px;
+    height: 24px;
+  }
 }
 
 input[type="range"] {
@@ -304,6 +338,7 @@ input[type="range"] {
 }
 
 .error {
+  grid-column: 1 / -1;
   color: var(--error);
   font-size: 12px;
   min-height: 1.45em;
@@ -360,6 +395,10 @@ input[type="range"] {
     Consolas,
     monospace;
   color: var(--text-muted);
+}
+
+.log i {
+  font-style: normal;
 }
 
 .log b {

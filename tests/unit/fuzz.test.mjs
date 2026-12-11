@@ -1,4 +1,4 @@
-// Seeded fuzz over the pure colour and selection logic. Replay a failure with FUZZ_SEED=<seed printed>.
+// Seeded fuzz over the pure color and selection logic. Replay a failure with FUZZ_SEED=<seed printed>.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as C from "../../src/color.js";
@@ -32,8 +32,8 @@ test(`OKHSL round trip is exact to 1 inside the gamut, 3 on its edge (seed ${SEE
   }
 });
 
-test(`every sRGB colour is in gamut as the Lab view sees it (seed ${SEED})`, () => {
-  // The out-of-gamut flag reads only Lab values the person set (labRaw). Selecting a real colour, or
+test(`every sRGB color is in gamut as the Lab view sees it (seed ${SEED})`, () => {
+  // The out-of-gamut flag reads only Lab values the person set (labRaw). Selecting a real color, or
   // returning the sliders to it, must leave none, even where its rounded Lab is a hair outside sRGB.
   const rand = rng();
   for (let i = 0; i < N; i++) {
@@ -48,7 +48,7 @@ test(`every sRGB colour is in gamut as the Lab view sees it (seed ${SEED})`, () 
   }
 });
 
-test(`a Lab nudge and back returns the colour and its identity (seed ${SEED})`, () => {
+test(`a Lab nudge and back returns the color and its identity (seed ${SEED})`, () => {
   const rand = rng();
   for (let i = 0; i < N; i++) {
     const hex = randomHex(rand);

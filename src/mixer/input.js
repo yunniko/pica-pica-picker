@@ -157,7 +157,7 @@ export function wireMixer(mx) {
     }
   });
 
-  // Shape, lock and mix buttons change how the Mixer shows colours, never which colour is selected (D014).
+  // Shape, lock and mix buttons change how the Mixer shows colors, never which color is selected (D014).
   mx.host.addEventListener("click", (e) => {
     const b = hit(e, ".mx-shp");
     if (!b) return;
@@ -182,7 +182,7 @@ export function wireMixer(mx) {
       picker.setOption("mixMode", mx.mode);
       picker.emit("mixchange", { mode: mx.mode });
     } else return;
-    mx.syncFrom(picker.selection()); // the marker moves to where the selected colour sits in the new view
+    mx.syncFrom(picker.selection()); // the marker moves to where the selected color sits in the new view
     picker.update();
   });
 

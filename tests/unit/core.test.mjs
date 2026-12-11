@@ -163,7 +163,7 @@ test("search: names, codes, and numeric codes with leading zeros", () => {
   );
 });
 
-test("similar: hue keeps colours near the reference and leaves greys out", () => {
+test("similar: hue keeps colors near the reference and leaves greys out", () => {
   const [p] = normalizePalettes([P1]);
   const base = { sel: "#FF0000", query: "", fH: true, fS: false, fL: false, tol: 15, grey: 0.03, bands: null, units: "oklab", test: null };
   const r = matchSwatches(p.swatches, base);
@@ -226,7 +226,7 @@ test("slider specs exist for every model with one range per channel", () => {
   assert.equal(sliderSpec("rgb", s).resolve([51, 102, 153]).hex, "#336699");
 });
 
-test("colour names: nearest swatch names with their palette", () => {
+test("color names: nearest swatch names with their palette", () => {
   const pals = [pal("p1", [{ name: "Brick", hex: "#B22222" }]), pal("p2", [{ name: "Sky", hex: "#87CEEB" }])];
   assert.equal(nearestSwatchName("#B02020", pals), "Brick · P1");
   assert.equal(nearestSwatchName("#B02020", pals.slice(0, 1)), "Brick");

@@ -7,8 +7,8 @@
 **An attribute and its property are one value.** In 0.8 a property set from script hid the attribute for good. Now whichever was written last wins:
 
 ```js
-picker.heading = "Thread colour";
-picker.setAttribute("heading", "Paint colour"); // 0.8: still "Thread colour". 0.9: "Paint colour"
+picker.heading = "Thread color";
+picker.setAttribute("heading", "Paint color"); // 0.8: still "Thread color". 0.9: "Paint color"
 picker.removeAttribute("heading"); // 0.9: back to the default
 ```
 
@@ -25,7 +25,7 @@ Assigning `undefined` also restores the default.
 - **`palette` is no longer a lock.** In 0.8 it was controlled: the tab only moved if you wrote back the id from `palettechange`. Now the person can switch tabs freely. To keep a single palette, use `only="<palette id>"`. Remove any `palettechange` handler that only wrote `palette` back.
 - **`sort`, `similar` and `tolerance` can be assigned.** They were read-only. To restore a saved view, assign them instead of `defaultSort`, `defaultSimilar` and `defaultTolerance`.
 - **`default*` options move only untouched settings.** Changing `defaultSort` after the person has picked a sort no longer overrides their choice.
-- **`selectedId` wins over `current`.** When both are assigned together, the swatch id decides the colour, in either order. An id that no palette has yet is kept and applied when its palette arrives.
+- **`selectedId` wins over `current`.** When both are assigned together, the swatch id decides the color, in either order. An id that no palette has yet is kept and applied when its palette arrives.
 
 ## Palettes and marks
 
@@ -54,13 +54,13 @@ The packed form still works in 0.9, with a console warning, and is removed in 0.
 
 The `Mixer` export, its types and `registerMixer` are removed. `import "pica-pica-picker/mixer"` still adds the Mixer tab to every picker, and its options and events are unchanged.
 
-## Colour names and loading
+## Color names and loading
 
-The XKCD colour-name list (about 12 KB gzipped) now loads on its own the first time a picker shows names. Until then a free colour shows no "≈ name", and `colorName()` returns no nearest name. `await picker.namesReady` waits for the list; `import "pica-pica-picker/xkcd"` bundles it with your code so it is there from the start.
+The XKCD color-name list (about 12 KB gzipped) now loads on its own the first time a picker shows names. Until then a free color shows no "≈ name", and `colorName()` returns no nearest name. `await picker.namesReady` waits for the list; `import "pica-pica-picker/xkcd"` bundles it with your code so it is there from the start.
 
 For CDN use, load the minified bundles in `dist/`, for example `https://cdn.jsdelivr.net/npm/pica-pica-picker@0.9.0/dist/index.min.js`. The `src/` paths still work.
 
-## Colour functions
+## Color functions
 
 `rgbToHex` throws a `TypeError` unless it is given an array of three channels. In 0.8, `rgbToHex([1, 2])` returned a broken string.
 

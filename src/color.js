@@ -20,13 +20,13 @@ export function normalizeHex(input) {
 }
 
 /**
- * "#RRGGBB" or "#RGB" → [r, g, b] in 0–255. Throws a TypeError naming the input when it is not a hex colour.
+ * "#RRGGBB" or "#RGB" → [r, g, b] in 0–255. Throws a TypeError naming the input when it is not a hex color.
  * @param {string} hex
  * @returns {number[]}
  */
 export function hexToRgb(hex) {
   const n = normalizeHex(hex);
-  if (!n) throw new TypeError(`pica-pica-picker: not a hex colour: ${JSON.stringify(hex)}`);
+  if (!n) throw new TypeError(`pica-pica-picker: not a hex color: ${JSON.stringify(hex)}`);
   return [1, 3, 5].map((i) => parseInt(n.slice(i, i + 2), 16));
 }
 

@@ -1,4 +1,4 @@
-// Slider specifications for the four colour models of the "All colors" view.
+// Slider specifications for the four color models of the "All colors" view.
 import { hexToRgb, rgbToHex, hexToLab, labToRgb, okhslToRgb, cmykToRgb } from "../color.js";
 
 /** @typedef {{ hex: string, id: string | null, paletteId: string | null }} Anchor */
@@ -21,7 +21,7 @@ import { hexToRgb, rgbToHex, hexToLab, labToRgb, okhslToRgb, cmykToRgb } from ".
  * @property {string} sel
  * @property {number[]} lab rounded Lab of `sel`
  * @property {number[] | null} labRaw Lab values the person set (may be outside sRGB)
- * @property {Anchor | null} labAnchor the colour the Lab sliders started from
+ * @property {Anchor | null} labAnchor the color the Lab sliders started from
  * @property {number[]} okhsl
  * @property {number[]} cmyk
  */
@@ -54,7 +54,7 @@ export function sliderSpec(model, s) {
       ],
       toRgb: (v) => labToRgb(v[0], v[1], v[2]),
       samples: 9,
-      // Lab sliders show rounded values; returning to them must give back the colour they came from.
+      // Lab sliders show rounded values; returning to them must give back the color they came from.
       resolve: (v) => {
         const a = s.labAnchor;
         if (a && hexToLab(a.hex).every((x, i) => x === v[i]))

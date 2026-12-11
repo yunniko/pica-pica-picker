@@ -1,4 +1,4 @@
-// Types for "pica-pica-picker/color": the colour conversions the picker uses, with no DOM dependency.
+// Types for "pica-pica-picker/color": the color conversions the picker uses, with no DOM dependency.
 
 export declare function normalizeHex(input: string): string | null;
 export declare function hexToRgb(hex: string): [number, number, number];

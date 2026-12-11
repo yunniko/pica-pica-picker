@@ -1,9 +1,9 @@
-// The picker's stylesheet: one constructable sheet shared by every picker (D012), colours only through
+// The picker's stylesheet: one constructable sheet shared by every picker (D012), colors only through
 // `--ppp-*` tokens with dark and light presets (D015). The presets are data so a unit test can check
-// their contrast; the only colour literals outside token declarations are the black and white rings
-// drawn over user colours.
+// their contrast; the only color literals outside token declarations are the black and white rings
+// drawn over user colors.
 
-/** Theme presets: token → colour. Text pairs keep 4.5:1, control edges and states 3:1 (D015). */
+/** Theme presets: token → color. Text pairs keep 4.5:1, control edges and states 3:1 (D015). */
 export const THEMES = {
   dark: {
     bg: "#26272D",

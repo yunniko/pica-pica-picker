@@ -6,7 +6,7 @@ import { textOn } from "../core/contrast.js";
 import { warnOnce } from "../core/diagnostics.js";
 
 /**
- * Apply `accent` (any CSS colour; a hex also gets a computed on-accent text colour), or undo it.
+ * Apply `accent` (any CSS color; a hex also gets a computed on-accent text color), or undo it.
  * @param {HTMLElement | null} root the picker's internal root (null before the first render)
  * @param {unknown} accent
  */
@@ -15,7 +15,7 @@ export function applyAccent(root, accent) {
   const a = typeof accent === "string" && accent.trim() ? accent.trim() : null;
   const hex = a && normalizeHex(a);
   if (a && !hex && typeof CSS !== "undefined" && !CSS.supports("color", a))
-    warnOnce("accent", `accent is not a colour: ${JSON.stringify(a)}`);
+    warnOnce("accent", `accent is not a color: ${JSON.stringify(a)}`);
   const on = hex ? textOn(hex, "#0B1020", "#FFFFFF") : null;
   for (const [prop, v] of /** @type {[string, string | null][]} */ ([
     ["--ppp-accent", a],

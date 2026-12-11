@@ -1,4 +1,4 @@
-// Colour names for colours that are not swatches: the nearest XKCD survey name, or the nearest swatch.
+// Color names for colors that are not swatches: the nearest XKCD survey name, or the nearest swatch.
 import { hexToOklab, oklabDistance2 } from "../color.js";
 
 /** @typedef {{ L: number, a: number, b: number }} Oklab */
@@ -30,7 +30,7 @@ export function loadXkcd() {
   if (XKCD) return Promise.resolve();
   return (loading ??= import("../xkcd.js").then(
     (m) => installXkcd(m.XKCD_RAW),
-    (err) => console.warn("pica-pica-picker: the XKCD colour names failed to load", err)
+    (err) => console.warn("pica-pica-picker: the XKCD color names failed to load", err)
   ));
 }
 
@@ -38,7 +38,7 @@ export function loadXkcd() {
 export const xkcdLoaded = () => XKCD != null;
 
 /**
- * Nearest XKCD colour-survey name (OKLab distance), or "" while the table has not loaded.
+ * Nearest XKCD color-survey name (OKLab distance), or "" while the table has not loaded.
  * @param {string} hex normalised "#RRGGBB"
  * @returns {string}
  */

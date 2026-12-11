@@ -29,7 +29,7 @@ export function listen(ctx) {
     if (hit(e, ".sv")) ctx.endDrag();
   });
 
-  // the colour field; a touch scroll over it changes nothing (D021)
+  // the color field; a touch scroll over it changes nothing (D021)
   /** @type {HTMLElement | null} */
   let sv = null;
   /** @param {PointerEvent} e */
@@ -127,8 +127,8 @@ function onChange(ctx, e) {
 }
 
 /**
- * Apply what is in the hex field. A value that is not a colour stays in the field, flagged, and selects
- * nothing. Returns whether it was a colour.
+ * Apply what is in the hex field. A value that is not a color stays in the field, flagged, and selects
+ * nothing. Returns whether it was a color.
  * @param {PickerContext} ctx
  * @param {string} text
  */
@@ -148,7 +148,7 @@ export function applyHex(ctx, text) {
 }
 
 /**
- * Select a colour picked in HSV (the field, the hue slider, the field's keys) as a drag step.
+ * Select a color picked in HSV (the field, the hue slider, the field's keys) as a drag step.
  * @param {PickerContext} ctx
  * @param {{ h: number, s: number, v: number }} hsv
  */

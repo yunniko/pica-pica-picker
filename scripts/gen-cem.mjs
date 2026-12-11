@@ -85,7 +85,7 @@ export function buildManifest() {
             name: "PicaPicaPicker",
             tagName: "pica-pica-picker",
             customElement: true,
-            description: "A colour picker for fixed palettes and free colours.",
+            description: "A color picker for fixed palettes and free colors.",
             superclass: { name: "HTMLElement" },
             attributes,
             members: [...members.values()],

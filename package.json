@@ -106,7 +106,7 @@
   "keywords": [
     "color",
     "color-picker",
-    "colour",
+    "color",
     "custom-element",
     "eyedropper",
     "okhsl",
@@ -125,8 +125,5 @@
   "homepage": "https://yunniko.github.io/pica-pica-picker/",
   "bugs": {
     "url": "https://github.com/yunniko/pica-pica-picker/issues"
-  },
-  "engines": {
-    "node": ">=18"
   }
 }

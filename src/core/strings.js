@@ -69,7 +69,7 @@ export const DEFAULT_STRINGS = {
 };
 
 /**
- * A colour model's slider labels, one string per channel ("ch_rgb_g"). The packed 0.8 form a host may
+ * A color model's slider labels, one string per channel ("ch_rgb_g"). The packed 0.8 form a host may
  * still give ("ch_rgb": "Red|Green|Blue") is read, with a warning, until 0.10 (D017).
  * @param {(key: string) => string} t the picker's lookup, which returns the key itself when nothing is set
  * @param {string} model

@@ -1,4 +1,4 @@
-// Mixer colour mixing: like light (hue vectors averaged, toward grey) or like paint (Kubelka–Munk
+// Mixer color mixing: like light (hue vectors averaged, toward grey) or like paint (Kubelka–Munk
 // through spectral.js, with one pigment per hue at equal tinting strength).
 import spectral from "../vendor/spectral.js";
 import { maxChroma } from "../color.js";
@@ -50,7 +50,7 @@ export const clearPigmentCache = () => CPIG.clear();
 /** @param {number} h @param {number} r */
 function cornerPigment(h, r) {
   if (r >= 0.995) return pigment(h);
-  // Mix at the quantised distance the cache is keyed on, so a state always gives the same colour.
+  // Mix at the quantised distance the cache is keyed on, so a state always gives the same color.
   const rq = Math.round(r * 40) / 40;
   const key = (((Math.round(h) % 360) + 360) % 360) + "|" + Math.round(r * 40);
   let col = CPIG.get(key);
@@ -66,7 +66,7 @@ function cornerPigment(h, r) {
 export const pigmentCacheSize = () => CPIG.size;
 
 /**
- * Hue and relative saturation of the colour at a point of the shape.
+ * Hue and relative saturation of the color at a point of the shape.
  * @param {{ phi: number, x: number, y: number }} tri rotation in degrees and the point on the unit disc
  * @param {Corner[] | null} corners null for the circle
  * @param {string} mode "light" or "paint"

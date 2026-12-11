@@ -1,4 +1,4 @@
-// Unit tests for the pure colour math (node:test, no browser). Run: npm run test:unit
+// Unit tests for the pure color math (node:test, no browser). Run: npm run test:unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as C from "../../src/color.js";
@@ -14,7 +14,7 @@ test("normalizeHex accepts #RGB, RRGGBB and rejects everything else", () => {
 test("hexToRgb reads short hex and names the bad input", () => {
   assert.deepEqual(C.hexToRgb("#fff"), [255, 255, 255]);
   assert.deepEqual(C.hexToRgb("#E34234"), [227, 66, 52]);
-  assert.throws(() => C.hexToRgb("nope"), /not a hex colour: "nope"/);
+  assert.throws(() => C.hexToRgb("nope"), /not a hex color: "nope"/);
   assert.throws(() => C.hexToRgb(null), TypeError);
 });
 
@@ -54,7 +54,7 @@ test("HSV round-trips every 8-bit grey and the primaries exactly", () => {
   for (const hex of ["#FF0000", "#00FF00", "#0000FF", "#E34234"]) assert.equal(C.hsvToHex(C.hexToHsv(hex)), hex);
 });
 
-test("OKHSL round-trips within one 8-bit level for typical colours", () => {
+test("OKHSL round-trips within one 8-bit level for typical colors", () => {
   for (const hex of ["#E34234", "#1D7A8C", "#808080", "#FFF1E8", "#0F380F"]) {
     const [h, s, l] = C.hexToOkhsl(hex);
     const back = C.okhslToRgb(h, s, l);

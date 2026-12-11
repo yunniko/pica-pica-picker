@@ -1,4 +1,4 @@
-// The theme presets keep WCAG contrast, and the stylesheet has no colour outside its tokens (D015).
+// The theme presets keep WCAG contrast, and the stylesheet has no color outside its tokens (D015).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { THEMES, STYLE } from "../../src/view/styles.js";
@@ -36,7 +36,7 @@ for (const [name, t] of Object.entries(THEMES)) {
   });
 }
 
-test("stylesheet: no colour literal outside the tokens, the hue gradient and the rings over user colours", () => {
+test("stylesheet: no color literal outside the tokens, the hue gradient and the rings over user colors", () => {
   let css = STYLE;
   for (const t of Object.values(THEMES)) for (const v of Object.values(t)) css = css.split(v).join("");
   css = css.replace(/--hue-grad:[^;]+;/, "");

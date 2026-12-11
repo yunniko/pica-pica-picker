@@ -50,7 +50,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const [name, sel] of [
-  ["colour field", ".sv"],
+  ["color field", ".sv"],
   ["hue slider", ".huein"],
   ["channel slider", '.sr[data-i="0"]'],
 ]) {
@@ -76,14 +76,14 @@ test("a vertical swipe over the Mixer field scrolls the page and changes nothing
   expect(await events(page, "preview")).toHaveLength(n);
 });
 
-test("a tap on the colour field picks the point tapped", async ({ page }) => {
+test("a tap on the color field picks the point tapped", async ({ page }) => {
   const b = await shadow(page, ".sv").boundingBox();
   await page.touchscreen.tap(b.x + b.width - 4, b.y + 4);
   await expect.poll(() => run(page, (el) => el.current)).not.toBe("#808080");
   expect(await events(page, "commit")).toHaveLength(1);
 });
 
-test("a sideways drag on the colour field moves the colour and does not scroll", async ({ page }) => {
+test("a sideways drag on the color field moves the color and does not scroll", async ({ page }) => {
   await page.evaluate(() => window.scrollTo(0, 0));
   const b = await shadow(page, ".sv").boundingBox();
   await swipe(page, { x: b.x + 20, y: b.y + b.height / 2 }, { dx: 150, dy: 10 });

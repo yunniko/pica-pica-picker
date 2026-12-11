@@ -70,9 +70,9 @@ export class Mixer {
       ringW = touch ? 22 : 14;
     return { D, ringW, R: D / 2 - ringW };
   }
-  // Marker + lightness for a colour that arrives from elsewhere (other tab, hex, host).
+  // Marker + lightness for a color that arrives from elsewhere (other tab, hex, host).
   // Position unlocked: the shape turns so corner 0 carries the hue. Locked: the shape stays and the marker
-  // sits where the colour is on the wheel (angle = hue, distance = saturation), even outside the shape.
+  // sits where the color is on the wheel (angle = hue, distance = saturation), even outside the shape.
   /** @param {string} hex */
   syncFrom(hex) {
     const r = hexToRel(hex, this.tri.phi),

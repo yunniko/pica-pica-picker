@@ -1,4 +1,4 @@
-// WCAG 2 contrast between two sRGB colours, and the text colour that reads on a given background.
+// WCAG 2 contrast between two sRGB colors, and the text color that reads on a given background.
 import { hexToRgb } from "../color.js";
 
 /**
@@ -24,7 +24,7 @@ export function contrast(a, b) {
 }
 
 /**
- * Of a dark and a light text colour, the one with more contrast on `bg`.
+ * Of a dark and a light text color, the one with more contrast on `bg`.
  * @param {string} bg
  * @param {string} dark
  * @param {string} light

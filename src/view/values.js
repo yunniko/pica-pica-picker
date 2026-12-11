@@ -103,7 +103,7 @@ export function updateSliders(ctx) {
   const sp = sliderSpec(ctx.model(), s);
   if (!sp) return;
   const g = ctx.q(".gamut");
-  // Only Lab values the person set can leave sRGB; rounding a real colour's Lab must not raise the flag.
+  // Only Lab values the person set can leave sRGB; rounding a real color's Lab must not raise the flag.
   if (g) g.classList.toggle("invisible", !(ctx.model() === "lab" && s.labRaw && !isInGamut(sp.toRgb(s.labRaw))));
   sp.vals.forEach((val, i) => {
     const [lo, hi] = sp.ranges[i];

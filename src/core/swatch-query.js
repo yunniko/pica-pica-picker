@@ -53,13 +53,13 @@ export function byCodeTier(list, q) {
  */
 /**
  * @typedef {object} QueryInput
- * @property {string} sel the selected colour, the "similar" reference
+ * @property {string} sel the selected color, the "similar" reference
  * @property {string} query raw search text ("" when search is off)
  * @property {boolean} fH
  * @property {boolean} fS
  * @property {boolean} fL
  * @property {number} tol tolerance 3–40
- * @property {number} grey chroma below which a colour counts as grey
+ * @property {number} grey chroma below which a color counts as grey
  * @property {SimilarBands | null} bands explicit bands, overriding the tolerance
  * @property {"oklab" | "okhsl"} units
  * @property {((ref: object, swatch: NormSwatch, filter: object) => boolean) | null} test custom similarity test
@@ -131,7 +131,7 @@ const NAMES = new Intl.Collator();
  * @param {NormSwatch[]} swatches
  * @param {string} key a built-in sort name or a custom sort id
  * @param {1 | -1} dir
- * @param {number} grey greys sort after colours by hue, dark to light
+ * @param {number} grey greys sort after colors by hue, dark to light
  * @param {SortOption | undefined} custom the custom sort for `key`, if it is one
  */
 export function sortSwatches(swatches, key, dir, grey, custom) {

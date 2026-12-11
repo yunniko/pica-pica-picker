@@ -1,0 +1,15 @@
+name: Feature idea
+description: Something the picker should do that it doesn't.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: The task in your app, not the solution. It helps to know who picks the colors and why.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
