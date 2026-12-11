@@ -2,7 +2,7 @@
 // black and white rings drawn over user colours (D015).
 
 const STYLE = `
-.mx-field{position:relative;margin:0 auto;touch-action:none;cursor:crosshair}
+.mx-field{position:relative;margin:0 auto;touch-action:pan-y;cursor:crosshair}
 .mx-ring{position:absolute;inset:0;border-radius:50%}
 .mx-cover{position:absolute;border-radius:50%;background:var(--ppp-bg)}
 .mx-rk{position:absolute;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #000;pointer-events:none}

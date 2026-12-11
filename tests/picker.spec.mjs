@@ -159,6 +159,19 @@ test.describe("confirm off (pick at once)", () => {
     expect(await events(page, "commit")).toHaveLength(1);
     expect((await events(page, "preview")).length).toBeGreaterThan(1);
   });
+  test("a mouse drag along the hue slider follows the pointer and commits once (D021)", async ({ page }) => {
+    await mount(page, { confirm: "false", current: "#CC3333" }, {});
+    await shadow(page, "[data-act=tab-all]").click();
+    const box = await shadow(page, ".track.hue").boundingBox();
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width / 4, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + (box.width * 3) / 4, y, { steps: 5 });
+    await page.mouse.up();
+    await expect(shadow(page, ".huein")).toHaveValue(String(Math.round(359 * 0.75)));
+    await expect(shadow(page, ".huein")).toBeFocused();
+    expect(await events(page, "commit")).toHaveLength(1);
+  });
   test("keyboard steps commit on key release", async ({ page }) => {
     await mount(page, { confirm: "false" }, {});
     await shadow(page, "[data-act=tab-all]").click();

@@ -7,6 +7,7 @@ import { cellSwatch, rovingTo, scrollToSelected } from "./grid.js";
 import { updateInfo } from "./swatches.js";
 import { onKey } from "./keys.js";
 import { hit } from "./html.js";
+import { pointerDrag, rangeDrag } from "../gesture.js";
 
 /** @typedef {import("./context.js").PickerContext} PickerContext */
 /** @typedef {import("../core/palette-model.js").NormSwatch} NormSwatch */
@@ -28,46 +29,31 @@ export function listen(ctx) {
     if (hit(e, ".sv")) ctx.endDrag();
   });
 
-  // the colour field: one drag at a time per picker
+  // the colour field; a touch scroll over it changes nothing (D021)
   /** @type {HTMLElement | null} */
   let sv = null;
-  /** @type {PointerEvent | null} */
-  let last = null;
   /** @param {PointerEvent} e */
   const at = (e) => {
     if (!sv) return;
     const r = sv.getBoundingClientRect();
     selectHsv(ctx, { h: ctx.s.hsv.h, s: clamp((e.clientX - r.left) / r.width, 0, 1), v: 1 - clamp((e.clientY - r.top) / r.height, 0, 1) });
   };
-  root.addEventListener("pointerdown", (ev) => {
-    const e = /** @type {PointerEvent} */ (ev),
-      el = hit(e, ".sv");
-    if (!el) return;
-    e.preventDefault();
-    el.focus();
-    try {
-      el.setPointerCapture(e.pointerId);
-    } catch {
-      /* the pointer is already gone */
-    }
-    sv = el;
-    at(e);
+  pointerDrag(root, (e) => hit(e, ".sv"), {
+    start(el, e) {
+      el.focus({ preventScroll: true });
+      sv = el;
+      at(e);
+    },
+    move: at,
+    // the picker's frame queue, which disconnectedCallback clears
+    frame: (fn) => ctx.frame("sv", fn),
+    end() {
+      sv = null;
+      ctx.endDrag();
+    },
   });
-  root.addEventListener("pointermove", (ev) => {
-    if (!sv) return;
-    last = /** @type {PointerEvent} */ (ev);
-    // through the picker's frame queue, which disconnectedCallback clears
-    ctx.frame("sv", () => last && sv && at(last));
-  });
-  /** @param {Event} e */
-  const end = (e) => {
-    if (!sv) return;
-    // a release applies the last move first; a cancel drops it (the queued frame sees sv === null)
-    if (e.type === "pointerup") ctx.flush();
-    sv = null;
-    ctx.endDrag();
-  };
-  for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) root.addEventListener(t, end);
+  // the sliders: driven here, not natively, so that a touch scroll over one leaves it alone (D021)
+  rangeDrag(root, ".track, .tolw");
 
   // the grid: hover shows a swatch's name; the context menu marks it in use
   root.addEventListener("mouseover", (e) => {

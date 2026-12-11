@@ -35,7 +35,10 @@ export function html(strings, ...vals) {
  * @param {Record<string, string>} [set]
  */
 export const ico = (name, cls = "", set = ICONS) =>
-  new Raw(`<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${set[name] ?? ""}</svg>`);
+  new Raw(
+    // the fill and stroke style every icon element shares, left out of the tables (D022)
+    `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" aria-hidden="true" focusable="false">${set[name] ?? ""}</svg>`
+  );
 
 /**
  * The closest element matching `sel` from an event's target (delegated listeners).

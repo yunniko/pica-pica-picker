@@ -85,14 +85,14 @@ input[aria-invalid="true"]{border-color:var(--ppp-warn)}
 .strip{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--ppp-rule) transparent}
 .strip .tab{flex:none}
 .spacer{flex:1}
-.sv{position:relative;height:var(--sv-h);border-radius:2px;cursor:crosshair;touch-action:none}
+.sv{position:relative;height:var(--sv-h);border-radius:2px;cursor:crosshair;touch-action:pan-y}
 .svk{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border:2px solid #fff;box-shadow:0 0 0 1px #000;pointer-events:none}
-.track{position:relative;height:var(--ctrl)}
+.track{position:relative;height:var(--ctrl);cursor:pointer;touch-action:pan-y}
 .track.hue{height:var(--hue-h)}
 .bar{position:absolute;left:0;right:0;top:50%;height:min(12px,calc(var(--ctrl) * .45));transform:translateY(-50%);border-radius:2px;box-shadow:inset 0 0 0 1px var(--ppp-cell-edge)}
 .hue .bar{height:min(14px,100%);background:var(--hue-grad)}
 .knob{position:absolute;top:50%;height:min(20px,calc(var(--ctrl) * .8));width:6px;margin-left:-3px;transform:translateY(-50%);border:2px solid #fff;box-shadow:0 0 0 1px #000;pointer-events:none}
-.track input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;padding:0;border:0}
+.track input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;padding:0;border:0;pointer-events:none}
 .track:focus-within .knob{box-shadow:0 0 0 1px #000,0 0 0 3px var(--ppp-focus,var(--ppp-accent))}
 .hexrow{display:flex;align-items:center;gap:8px;min-height:var(--ctrl)}
 .hex{width:76px;flex:none}
@@ -109,7 +109,7 @@ input[aria-invalid="true"]{border-color:var(--ppp-warn)}
 .search input{width:100%;padding-left:calc(var(--ico) + 12px);font-family:Inter,system-ui,sans-serif}
 .count{margin-left:auto;color:var(--ppp-muted);min-width:5ch;text-align:right}
 .clear{margin-left:4px}
-.tol{flex:1;min-width:40px;margin:0 6px;height:var(--ctrl);accent-color:var(--ppp-accent);padding:0;border:0;background:none}
+.tolw{flex:1;min-width:40px;margin:0 6px;display:flex;cursor:pointer;touch-action:pan-y}
 .tolv{width:4.5ch;text-align:right}
 .dimc{opacity:.4}
 .grid{position:relative;height:var(--grid-h);overflow-y:auto;padding:2px;background:var(--ppp-bg-sunken);border-radius:2px;outline-offset:-2px}

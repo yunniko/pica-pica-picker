@@ -2,6 +2,12 @@
 
 All notable changes to `pica-pica-picker`. Versions follow [semantic versioning](https://semver.org/); before 1.0, a minor version may change the API.
 
+## Unreleased
+
+### Fixed
+
+- On a phone, swiping up or down over the colour field, a slider or the Mixer scrolls the page instead of changing the colour. A tap still picks, a sideways drag still drags, and holding a finger still for a moment drags in any direction. A mouse or pen drags at once, as before.
+
 ## 0.9.0 — 2026-12-04
 
 The picker now holds its settings like a native form control. **This release changes the API**; [docs/migrating-to-0.9.md](docs/migrating-to-0.9.md) lists every change and what to do.

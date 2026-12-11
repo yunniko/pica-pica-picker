@@ -236,14 +236,15 @@ export function swPanel(ctx) {
               </span>
               ${bands
                 ? ""
-                : html`<input
-                      type="range"
-                      class="tol"
-                      min="3"
-                      max="40"
-                      aria-label="${ctx.t("tolerance")}"
-                      title="${ctx.t("tolerance")}"
-                    /><span class="tolv mono muted" aria-hidden="true"></span>`}
+                : html`<span class="tolw"
+                      ><input
+                        type="range"
+                        class="tol"
+                        min="3"
+                        max="40"
+                        aria-label="${ctx.t("tolerance")}"
+                        title="${ctx.t("tolerance")}" /></span
+                    ><span class="tolv mono muted" aria-hidden="true"></span>`}
             </div>`
           : ""}
         <div class="grid" role="listbox" aria-label="${ctx.t("swatches")}">

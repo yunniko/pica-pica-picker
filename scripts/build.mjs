@@ -45,6 +45,9 @@ const result = await build({
   splitting: true,
   format: "esm",
   minify: true,
+  // Underscore members are private and reached only through `this` (D009, which ESLint enforces), so the
+  // CDN build shortens their names; src/, which `exports` serves, keeps them. See D022.
+  mangleProps: /^_[a-zA-Z]/,
   target: "es2022",
   legalComments: "none",
   charset: "utf8",
@@ -53,10 +56,16 @@ const result = await build({
   logLevel: "warning",
 });
 
+// Minified code is one line, so a line break left in it sits inside a template literal, and every
+// template literal in src/ is markup or CSS, where a break and its indent are whitespace like one
+// space. Collapsing them saves about 0.3 kB gzip in the core (D022); the dist e2e run checks the result.
+/** @param {string} code */
+const collapse = (code) => code.trimEnd().replace(/\n[ \t]*/g, " ");
+
 for (const f of result.outputFiles) {
   const meta = result.metafile.outputs[relative(root, f.path).replaceAll("\\", "/")];
   mkdirSync(dirname(f.path), { recursive: true });
-  writeFileSync(f.path, notice(Object.keys(meta.inputs)) + f.text);
+  writeFileSync(f.path, notice(Object.keys(meta.inputs)) + collapse(f.text) + "\n");
 }
 
 if (process.argv.includes("--size")) {

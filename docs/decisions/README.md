@@ -19,3 +19,5 @@
 - D017 — Typed string keys, generated element manifest, types-only React subpath — active
 - D018 — Testing: unit per pure module, seeded fuzz, three browser engines — active
 - D020 — The Mixer reaches the picker only through PickerHost, versioned by MIXER_PROTOCOL — active
+- D021 — A touch changes a control only after a tap, a sideways move or a hold — active
+- D022 — The CDN build mangles private names, collapses markup whitespace and shares icon attributes — active

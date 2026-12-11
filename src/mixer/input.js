@@ -4,6 +4,7 @@ import { moveCorner, verts, polyWeights } from "./geometry.js";
 import { hexToRel, relToHex, warpVal } from "./gamut.js";
 import { wrapDeg } from "../util.js";
 import { hit } from "../view/html.js";
+import { pointerDrag } from "../gesture.js";
 
 /** @typedef {import("./panel.js").Mixer} Mixer */
 /** @typedef {import("./geometry.js").Corner} Corner */
@@ -48,8 +49,6 @@ export function wireMixer(mx) {
     picker = mx.picker;
   /** @type {string | null} */
   let drag = null;
-  /** @type {PointerEvent | null} */
-  let last = null;
   /** @param {PointerEvent} e */
   const local = (e) => {
     const r = f.getBoundingClientRect(),
@@ -98,47 +97,25 @@ export function wireMixer(mx) {
     }
     mx.pick(true);
   };
-  /** @type {number | null} */
-  let pid = null; // one pointer drives a drag; a second finger or pen is ignored until it ends
-  f.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    if (drag) return;
-    f.focus();
-    drag = target(e);
-    if (!drag) return;
-    pid = e.pointerId;
-    last = null;
-    mx.dragging = true;
-    try {
-      f.setPointerCapture(e.pointerId);
-    } catch {
-      /* the pointer is already gone */
-    }
-    apply(e);
+  // One pointer drags at a time, and a touch scroll over the field changes nothing (D021).
+  pointerDrag(f, () => f, {
+    start(_, e) {
+      f.focus({ preventScroll: true });
+      drag = target(e);
+      if (!drag) return false;
+      mx.dragging = true;
+      apply(e);
+    },
+    move: apply,
+    // the picker's frame queue, which its disconnectedCallback clears
+    frame: (fn) => picker.frame("mixerField", fn),
+    end() {
+      drag = null;
+      mx.dragging = false;
+      mx.image(); // back to full resolution
+      picker.endDrag();
+    },
   });
-  f.addEventListener("pointermove", (e) => {
-    if (!drag || e.pointerId !== pid) return;
-    last = e;
-    // through the picker's frame queue, which its disconnectedCallback clears
-    picker.frame("mixerField", () => {
-      if (last && drag) apply(last);
-    });
-  });
-  /** @param {PointerEvent} [e] */
-  const end = (e) => {
-    if (!drag || (e && e.pointerId !== pid)) return;
-    // A release applies the last move first; a cancel drops it (the queued frame sees drag === null).
-    if (e && e.type === "pointerup") picker.flush();
-    drag = null;
-    pid = null;
-    last = null;
-    mx.dragging = false;
-    mx.image(); // back to full resolution
-    picker.endDrag();
-  };
-  f.addEventListener("pointerup", end);
-  f.addEventListener("pointercancel", end);
-  f.addEventListener("lostpointercapture", end);
 
   // Only a key that moved something ends a step; Tab arriving from elsewhere must not commit.
   let keyMoved = false;
