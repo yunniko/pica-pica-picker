@@ -22,3 +22,4 @@
 - D020 — The Mixer reaches the picker only through PickerHost, versioned by MIXER_PROTOCOL — active
 - D021 — A touch changes a control only after a tap, a sideways move or a hold — active
 - D022 — The CDN build mangles private names, collapses markup whitespace and shares icon attributes — active
+- D023 — The release workflow publishes with an Environment-scoped npm token until trusted publishing is linked — active

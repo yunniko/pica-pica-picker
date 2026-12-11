@@ -1,6 +1,7 @@
-# Publishes a release from a `vX.Y.Z` tag (D019): the full CI suite, then a pause until a reviewer of the
-# `npm` Environment approves, then `npm publish` through npm trusted publishing (no stored token; npm
-# adds provenance) and a GitHub release whose notes are the tag's CHANGELOG section.
+# Publishes a release from a `vX.Y.Z` tag (D019, D023): the full CI suite, then a pause until a reviewer of
+# the `npm` Environment approves, then `npm publish` and a GitHub release whose notes are the tag's
+# CHANGELOG section. npm authenticates with the Environment's NPM_TOKEN secret; once trusted publishing
+# is linked on npmjs.com, it is used instead and the secret can be deleted.
 name: Release
 on:
   push:
@@ -32,6 +33,8 @@ jobs:
       - name: Release notes (fails unless the tag matches package.json and CHANGELOG.md has its section)
         run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
       - run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
         env:
           GH_TOKEN: ${{ github.token }}
