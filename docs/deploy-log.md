@@ -9,3 +9,5 @@
 | 2026-12-04 | 727c3cd | Configurator for 0.8.0 on GitHub Pages; tag v0.8.0       | Pages workflow green; npm 0.8.0 publish staged, awaiting the Owner's approval on npmjs.com (D007)                                                 |
 | 2026-12-04 | 727c3cd | 0.8.0 published to npm, approved by the Owner            | `npm view`: latest 0.8.0; clean install imports `/color` (incl. `maxChroma`) and `/palettes`, 4 `.d.ts`; jsDelivr 0.8.0 index.js and mixer.js 200 |
 | 2026-12-05 | 7e4bc4b | Configurator for 0.9.0 on GitHub Pages; tag v0.9.0       | Pages workflow green; CI green on all 7 jobs; npm 0.9.0 publish staged, awaiting the Owner's approval on npmjs.com (D007)                         |
+| 2026-12-05 | 7e4bc4b | 0.9.0 published to npm, approved by the Owner            | `npm view`: latest 0.9.0 (checked 2026-12-11); clean install imports `/color`; jsDelivr 0.9.0 `dist/index.min.js` 200                             |
+| 2026-12-11 | 7344d81 | Configurator with the touch-scroll fix on GitHub Pages   | Pages workflow green; CI green; not yet on npm                                                                                                    |
